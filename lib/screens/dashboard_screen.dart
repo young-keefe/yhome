@@ -3590,29 +3590,42 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               } else if (entityId.startsWith('light.') &&
                   effectivePrimaryEntityId == null) {
                 effectivePrimaryEntityId = entityId;
+              } else if (entityId.startsWith('lock.') &&
+                  effectivePrimaryEntityId == null) {
+                effectivePrimaryEntityId = entityId;
               }
             }
           }
 
-          // If still null, check if primaryEntityId is a switch/light entity
+          // If still null, check if primaryEntityId is a switch/light/lock entity
           if (effectivePrimaryEntityId == null &&
               primaryEntityId != null &&
               (primaryEntityId.startsWith('switch.') ||
-                  primaryEntityId.startsWith('light.'))) {
+                  primaryEntityId.startsWith('light.') ||
+                  primaryEntityId.startsWith('lock.'))) {
             effectivePrimaryEntityId = primaryEntityId;
           }
         }
 
-        // Check if the effective entity ID indicates it's a switch or light
-        final isEntitySwitchOrLight =
+        // Add logging for capabilities
+        if (kDebugMode) {
+          print('Device: $deviceName (ID: $deviceId)');
+          print('Capabilities: $capabilities');
+          print('Exposed entities: ${exposedEntities.map((e) => e['entity_id']?.toString()).toList()}');
+          print('Effective primary entity ID: $effectivePrimaryEntityId');
+        }
+
+        // Check if the effective entity ID indicates it's a switch, light, or lock
+        final isEntitySwitchOrLightOrLock =
             effectivePrimaryEntityId != null &&
             (effectivePrimaryEntityId.startsWith('switch.') ||
-                effectivePrimaryEntityId.startsWith('light.'));
+                effectivePrimaryEntityId.startsWith('light.') ||
+                effectivePrimaryEntityId.startsWith('lock.'));
 
-        // Show widgets if we have a valid switch/light entity ID
+        // Show widgets if we have a valid switch/light/lock entity ID
         // This ensures we only show controls when we can actually control the device
         final shouldShowSwitchWidgets =
-            effectivePrimaryEntityId != null && isEntitySwitchOrLight;
+            effectivePrimaryEntityId != null && isEntitySwitchOrLightOrLock;
 
         return InkWell(
           onTap: () {
@@ -3897,6 +3910,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         success = await viewModel.callLightService(entityId, service);
       } else if (domain == 'switch') {
         success = await viewModel.callSwitchService(entityId, service);
+      } else if (domain == 'lock') {
+        success = await viewModel.callLockService(entityId, service);
       }
 
       if (success) {
@@ -3940,7 +3955,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     }
   }
 
-  // Build switch/light widgets for device cards
+  // Build switch/light/lock widgets for device cards
   Widget _buildSwitchLightWidgets({
     required String entityId,
     required String deviceName,
@@ -3952,20 +3967,73 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
       listenable: viewModel,
       builder: (context, child) {
         final state = viewModel.getEntityState(entityId);
-        final isOn = state?['state']?.toString() == 'on';
         final isLoading = _loadingEntities[entityId] ?? false;
 
         // Determine domain based on entity ID prefix or device type
         final domain = entityId.startsWith('light.')
             ? 'light'
-            : (entityId.startsWith('switch.')
-                  ? 'switch'
-                  : (deviceType == 'light' ? 'light' : 'switch'));
+            : (entityId.startsWith('lock.')
+                  ? 'lock'
+                  : (entityId.startsWith('switch.')
+                      ? 'switch'
+                      : (deviceType == 'light' ? 'light' : 'switch')));
+
+        // For lock devices, check state differently (locked/unlocked)
+        final bool isOn;
+        final String statusText;
+        if (domain == 'lock') {
+          final lockState = state?['state']?.toString() ?? 'unknown';
+          isOn = lockState == 'unlocked';
+          statusText = isOn ? 'unlocked' : 'locked';
+          
+          // Log lock capabilities
+          if (kDebugMode) {
+            print('Lock device: $deviceName');
+            print('Lock entity ID: $entityId');
+            print('Lock state: $lockState');
+            print('Lock state map: $state');
+            print('Lock attributes: ${state?['attributes']}');
+          }
+        } else {
+          isOn = state?['state']?.toString() == 'on';
+          statusText = isOn ? 'on' : 'off';
+        }
 
         // Determine icon based on domain
-        final IconData switchIcon = domain == 'light'
-            ? (isOn ? Icons.lightbulb : Icons.lightbulb_outline)
-            : (isOn ? Icons.toggle_on : Icons.toggle_off);
+        Widget iconWidget;
+        if (domain == 'lock') {
+          // Use lock SVG icons
+          final isDarkMode = AppTheme.isDarkMode;
+          iconWidget = SvgPicture.asset(
+            isOn
+                ? (isDarkMode
+                    ? 'assets/images/lock_dark_open.svg'
+                    : 'assets/images/lock_light_open.svg')
+                : (isDarkMode
+                    ? 'assets/images/lock_dark_close.svg'
+                    : 'assets/images/lock_light_close.svg'),
+            width: ResponsiveUtils.getResponsiveIconSize(context, 32),
+            height: ResponsiveUtils.getResponsiveIconSize(context, 32),
+            colorFilter: ColorFilter.mode(
+              isOn
+                  ? AppTheme.switchOnIconColor
+                  : AppTheme.switchOffIconColor,
+              BlendMode.srcIn,
+            ),
+          );
+        } else {
+          // Use Material icons for light/switch
+          final IconData switchIcon = domain == 'light'
+              ? (isOn ? Icons.lightbulb : Icons.lightbulb_outline)
+              : (isOn ? Icons.toggle_on : Icons.toggle_off);
+          iconWidget = Icon(
+            switchIcon,
+            size: ResponsiveUtils.getResponsiveIconSize(context, 32),
+            color: isOn
+                ? AppTheme.switchOnIconColor
+                : AppTheme.switchOffIconColor,
+          );
+        }
 
         // Show only SwitchWidget (on/off), no ToggleWidget
         // Loading overlay should only cover the SwitchWidget, not the entire Row
@@ -3983,29 +4051,31 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                       opacity: isLoading ? 0.5 : 1.0,
                       child: SwitchWidget(
                         key: ValueKey('switch_$entityId'),
-                        icon: Icon(
-                          switchIcon,
-                          size: ResponsiveUtils.getResponsiveIconSize(
-                            context,
-                            32,
-                          ),
-                          color: isOn
-                              ? AppTheme.switchOnIconColor
-                              : AppTheme.switchOffIconColor,
-                        ),
+                        icon: iconWidget,
                         title: deviceName,
-                        text: isOn ? 'on' : 'off',
+                        text: statusText,
                         isOn: isOn,
                         onChanged: isLoading
                             ? (value) {}
                             : (value) {
-                                _callDeviceService(
-                                  context,
-                                  viewModel,
-                                  domain,
-                                  value ? 'turn_on' : 'turn_off',
-                                  entityId,
-                                );
+                                // For lock devices, use lock/unlock services
+                                if (domain == 'lock') {
+                                  _callDeviceService(
+                                    context,
+                                    viewModel,
+                                    domain,
+                                    value ? 'unlock' : 'lock',
+                                    entityId,
+                                  );
+                                } else {
+                                  _callDeviceService(
+                                    context,
+                                    viewModel,
+                                    domain,
+                                    value ? 'turn_on' : 'turn_off',
+                                    entityId,
+                                  );
+                                }
                               },
                         backgroundColor: isOn
                             ? AppTheme.switchOnBackgroundColor

@@ -2063,6 +2063,41 @@ class DashboardViewModel extends ChangeNotifier {
     }
   }
 
+  Future<bool> callLockService(
+    String entityId,
+    String service,
+  ) async {
+    // If WebSocket is not connected, try to reconnect first
+    if (_websocket == null || !_isWebSocketConnected) {
+      await initializeWebSocketConnection();
+
+      // Check again after reconnection attempt
+      if (_websocket == null || !_isWebSocketConnected) {
+        return false;
+      }
+    }
+
+    try {
+      final serviceData = <String, dynamic>{'entity_id': entityId};
+
+      final response = await _websocket!.callService(
+        'lock',
+        service,
+        serviceData,
+      );
+
+      if (response != null && response['success'] == true) {
+        // Refresh states after successful service call
+        await Future.delayed(Duration(milliseconds: 300));
+        refreshStates();
+        return true;
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
   // Call remote service (for Android TV Remote)
   // Get remote entity information using WebSocket APIs (following Scene Editor pattern)
   Future<Map<String, dynamic>?> getRemoteEntityInfo(String entityId) async {
