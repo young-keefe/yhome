@@ -1462,7 +1462,7 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
         : AppTheme.switchOffIconColor;
 
     // Increased default sizes to match SwitchWidget/ToggleWidget
-    final defaultWidth = width ?? ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s120);
+    final defaultWidth = width ?? ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s128);
     final defaultHeight = height ?? ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s96);
 
     return Opacity(
