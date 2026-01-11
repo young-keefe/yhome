@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../viewmodels/welcome_viewmodel.dart';
+
 import '../theme/app_theme.dart';
+import '../utils/responsive_utils.dart';
+import '../widgets/responsive_widgets.dart';
+import '../viewmodels/welcome_viewmodel.dart';
 import 'create_profile_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -21,134 +24,172 @@ class _WelcomeScreenContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Set status bar style
+    AppTheme.updateStatusBarStyle();
+    
     return Scaffold(
-      backgroundColor: AppTheme.backgroundWhite,
+      backgroundColor: AppTheme.welcomeBackground,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Column(
-            children: [
-              const SizedBox(height: 60),
-              
-              // Page indicator dots
-              _buildPageIndicator(),
-              
-              const SizedBox(height: 80),
-              
-              // App Logo
-              Image.asset(
-                'assets/images/young_logo.png',
-                width: 100,
-                height: 50,
-              ),
-              
-              const SizedBox(height: 20),
-              
-              // Welcome title
-              const Text(
-                'Welcome',
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-              
-              const Spacer(),
-              
-              // Start button
-              Consumer<WelcomeViewModel>(
-                builder: (context, viewModel, child) {
-                  return Container(
-                    width: double.infinity,
-                    height: 50,
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryGray,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.shadowColor,
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: ResponsiveUtils.getResponsiveContainerWidth(context),
+            ),
+            child: Padding(
+              padding: ResponsiveUtils.getResponsiveHorizontalPadding(context),
+              child: Column(
+                children: [
+                  // Top spacing - responsive based on screen height
+                  SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48)),
+
+                  // Page indicator dots
+                  _buildPageIndicator(context),
+
+                  // Flexible spacer to push content to center
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // Welcome title
+                        Text(
+                          'Welcome',
+                          style: AppTextStyles.h1(color: AppTheme.welcomeTextColor).copyWith(
+                            fontSize: ResponsiveUtils.getResponsiveFontSize(context, 48),
+                          ),
+                        ),
+
+                        // Spacing between title and button
+                        SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s32)),
+
+                        // Start button
+                        Consumer<WelcomeViewModel>(
+                          builder: (context, viewModel, child) {
+                            return Container(
+                              width: ResponsiveUtils.getResponsiveButtonWidth(context),
+                              height: ResponsiveUtils.getResponsiveButtonHeight(context),
+                              decoration: BoxDecoration(
+                                color: AppTheme.welcomeStartButtonBg,
+                                borderRadius: BorderRadius.circular(
+                                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppTheme.shadowColor,
+                                    blurRadius: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+                                    offset: Offset(0, ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s2)),
+                                  ),
+                                ],
+                              ),
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: viewModel.isLoading
+                                      ? null
+                                      : () {
+                                          viewModel.startOnboarding();
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (context) =>
+                                                  const CreateProfileScreen(),
+                                            ),
+                                          );
+                                        },
+                                  borderRadius: BorderRadius.circular(
+                                    ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+                                  ),
+                                  child: Center(
+                                    child: viewModel.isLoading
+                                        ? SizedBox(
+                                            width: ResponsiveUtils.getResponsiveIconSize(context, 20),
+                                            height: ResponsiveUtils.getResponsiveIconSize(context, 20),
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: ResponsiveUtils.isMobile(context) ? 2 : 3,
+                                              valueColor: AlwaysStoppedAnimation<Color>(
+                                                AppTheme.welcomeStartButtonText,
+                                              ),
+                                            ),
+                                          )
+                                        : Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.arrow_forward_rounded,
+                                                size: ResponsiveUtils.getResponsiveIconSize(context, 24),
+                                                color: AppTheme.welcomeStartButtonText,
+                                              ),
+                                              SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)),
+                                              Text(
+                                                'Start',
+                                                style: AppTextStyles.button(color: AppTheme.welcomeStartButtonText).copyWith(
+                                                  fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ],
                     ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: viewModel.isLoading ? null : () {
-                          viewModel.startOnboarding();
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const CreateProfileScreen(),
-                            ),
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(12),
-                        child: Center(
-                          child: viewModel.isLoading
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      AppTheme.textWhite,
-                                    ),
-                                  ),
-                                )
-                              : const Text(
-                                  'Start',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppTheme.textWhite,
-                                  ),
-                                ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
+                  ),
+
+                  // Bottom spacing - responsive based on screen height
+                  SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s32)),
+                ],
               ),
-              
-              const SizedBox(height: 40),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildPageIndicator() {
+  Widget _buildPageIndicator(BuildContext context) {
+    final dotSize = ResponsiveUtils.getResponsiveSpacing(context, 8);
+    final dotSpacing = ResponsiveUtils.getResponsiveSpacing(context, 8);
+    final activeDotWidth = ResponsiveUtils.getResponsiveSpacing(context, 16);
+    final inactiveDotWidth = ResponsiveUtils.getResponsiveSpacing(context, 36);
+    
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Container(
-          width: 8,
-          height: 8,
-          decoration: const BoxDecoration(
-            color: AppTheme.primaryGray,
-            shape: BoxShape.circle,
+          width: activeDotWidth,
+          height: dotSize,
+          decoration: BoxDecoration(
+            color: AppTheme.welcomeTabBarActive,
+            borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: dotSpacing),
         Container(
-          width: 8,
-          height: 8,
+          width: inactiveDotWidth,
+          height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.secondaryLightGray,
-            shape: BoxShape.circle,
+            color: AppTheme.welcomeTabBarInactive,
+            borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: dotSpacing),
         Container(
-          width: 8,
-          height: 8,
+          width: inactiveDotWidth,
+          height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.secondaryLightGray,
-            shape: BoxShape.circle,
+            color: AppTheme.welcomeTabBarInactive,
+            borderRadius: BorderRadius.circular(dotSize / 2),
+          ),
+        ),
+        SizedBox(width: dotSpacing),
+        Container(
+          width: inactiveDotWidth,
+          height: dotSize,
+          decoration: BoxDecoration(
+            color: AppTheme.welcomeTabBarInactive,
+            borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
       ],

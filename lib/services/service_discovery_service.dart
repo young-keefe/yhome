@@ -26,8 +26,6 @@ class ServiceDiscoveryServiceImpl implements ServiceDiscoveryService {
 
   @override
   Future<void> startDiscovery() async {
-    debugPrint('Starting mDNS service discovery...');
-    
     // Clear previous results
     _discoveredServers.clear();
     _serversController.add([]);
@@ -42,19 +40,19 @@ class ServiceDiscoveryServiceImpl implements ServiceDiscoveryService {
       ).listen(
         _onServiceFound,
         onError: (error) {
-          debugPrint('mDNS lookup error: $error');
+          // mDNS lookup error: $error');
           _serversController.addError(error);
         },
       );
       
       // Set discovery timeout
       _discoveryTimer = Timer(_discoveryTimeout, () {
-        debugPrint('Discovery timeout reached');
+        // Discovery timeout reached');
         stopDiscovery();
       });
       
     } catch (e) {
-      debugPrint('Failed to start mDNS discovery: $e');
+      // Failed to start mDNS discovery: $e');
       // Fallback to simulated discovery for testing
       _startSimulatedDiscovery();
     }
@@ -62,8 +60,6 @@ class ServiceDiscoveryServiceImpl implements ServiceDiscoveryService {
 
   @override
   Future<void> stopDiscovery() async {
-    debugPrint('Stopping service discovery...');
-    
     await _ptrSubscription?.cancel();
     _ptrSubscription = null;
     
@@ -76,12 +72,12 @@ class ServiceDiscoveryServiceImpl implements ServiceDiscoveryService {
 
   void _onServiceFound(PtrResourceRecord ptrRecord) async {
     try {
-      debugPrint('Found service: ${ptrRecord.domainName}');
+      // Found service: ${ptrRecord.domainName}');
       
       // For now, use simulated data since mDNS API is complex
       // In a real implementation, you would resolve SRV, A, and TXT records
       final server = DiscoveredServer(
-        name: 'Home Assistant',
+        name: 'Young Home',
         ipAddress: '192.168.1.${_discoveredServers.length + 1}',
         baseUrl: 'http://192.168.1.${_discoveredServers.length + 1}:8123',
         version: '2024.1.0',
@@ -92,42 +88,41 @@ class ServiceDiscoveryServiceImpl implements ServiceDiscoveryService {
       if (!_discoveredServers.any((s) => s.ipAddress == server.ipAddress)) {
         _discoveredServers.add(server);
         _serversController.add(List.from(_discoveredServers));
-        debugPrint('Added server: ${server.name} at ${server.ipAddress}');
+        // Added server: ${server.name} at ${server.ipAddress}');
       }
       
     } catch (e) {
-      debugPrint('Error processing service: $e');
+      // Error processing service: $e');
     }
   }
 
   void _startSimulatedDiscovery() {
-    debugPrint('Starting simulated discovery for testing...');
     
     // Simulate discovering servers over time
     final mockServers = [
       DiscoveredServer(
-        name: 'Home Assistant',
+        name: 'Young Home',
         ipAddress: '192.168.1.1',
         baseUrl: 'http://192.168.1.1:8123',
         version: '2024.1.0',
         locationName: 'Living Room',
       ),
       DiscoveredServer(
-        name: 'Home Assistant',
+        name: 'Young Home',
         ipAddress: '192.168.1.2',
         baseUrl: 'http://192.168.1.2:8123',
         version: '2024.1.0',
         locationName: 'Bedroom',
       ),
       DiscoveredServer(
-        name: 'Home Assistant',
+        name: 'Young Home',
         ipAddress: '192.168.1.3',
         baseUrl: 'http://192.168.1.3:8123',
         version: '2024.1.0',
         locationName: 'Kitchen',
       ),
       DiscoveredServer(
-        name: 'Home Assistant',
+        name: 'Young Home',
         ipAddress: '192.168.1.4',
         baseUrl: 'http://192.168.1.4:8123',
         version: '2024.1.0',
@@ -142,7 +137,7 @@ class ServiceDiscoveryServiceImpl implements ServiceDiscoveryService {
         final newServer = mockServers[currentIndex];
         _discoveredServers.add(newServer);
         _serversController.add(List.from(_discoveredServers));
-        debugPrint('Simulated discovery: Added ${newServer.name} at ${newServer.ipAddress}');
+        // Simulated discovery: Added ${newServer.name} at ${newServer.ipAddress}');
         currentIndex++;
       } else {
         timer.cancel();

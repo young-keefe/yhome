@@ -1,6 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Location permissions -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Internet permission for map tiles -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    
     <application
-        android:label="young_home"
+        android:label="Young Home"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
