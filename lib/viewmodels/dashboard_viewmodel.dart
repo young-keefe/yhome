@@ -2067,18 +2067,39 @@ class DashboardViewModel extends ChangeNotifier {
     String entityId,
     String service,
   ) async {
+    if (kDebugMode) {
+      print('🔐 callLockService called');
+      print('   Entity ID: $entityId');
+      print('   Service: $service');
+      print('   WebSocket connected: $_isWebSocketConnected');
+    }
+    
     // If WebSocket is not connected, try to reconnect first
     if (_websocket == null || !_isWebSocketConnected) {
+      if (kDebugMode) {
+        print('   WebSocket not connected, attempting to reconnect...');
+      }
       await initializeWebSocketConnection();
 
       // Check again after reconnection attempt
       if (_websocket == null || !_isWebSocketConnected) {
+        if (kDebugMode) {
+          print('   ❌ Failed to connect WebSocket');
+        }
         return false;
+      }
+      if (kDebugMode) {
+        print('   ✅ WebSocket connected');
       }
     }
 
     try {
       final serviceData = <String, dynamic>{'entity_id': entityId};
+      
+      if (kDebugMode) {
+        print('   Calling WebSocket service...');
+        print('   Service data: $serviceData');
+      }
 
       final response = await _websocket!.callService(
         'lock',
@@ -2086,14 +2107,35 @@ class DashboardViewModel extends ChangeNotifier {
         serviceData,
       );
 
+      if (kDebugMode) {
+        print('   WebSocket response: $response');
+      }
+
       if (response != null && response['success'] == true) {
+        if (kDebugMode) {
+          print('   ✅ Service call successful');
+        }
         // Refresh states after successful service call
         await Future.delayed(Duration(milliseconds: 300));
         refreshStates();
         return true;
+      } else {
+        if (kDebugMode) {
+          print('   ❌ Service call failed or returned false');
+          if (response != null) {
+            print('   Response details: $response');
+            if (response.containsKey('error')) {
+              print('   Error: ${response['error']}');
+            }
+          }
+        }
       }
       return false;
-    } catch (e) {
+    } catch (e, stackTrace) {
+      if (kDebugMode) {
+        print('   ❌ Exception in callLockService: $e');
+        print('   Stack trace: $stackTrace');
+      }
       return false;
     }
   }

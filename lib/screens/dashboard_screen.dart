@@ -3898,6 +3898,19 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     String service,
     String entityId,
   ) async {
+    if (kDebugMode) {
+      print('📞 _callDeviceService called');
+      print('   Domain: $domain');
+      print('   Service: $service');
+      print('   Entity ID: $entityId');
+    }
+    
+    // Get current state before service call
+    final stateBefore = viewModel.getEntityState(entityId);
+    if (kDebugMode && domain == 'lock') {
+      print('   State before call: ${stateBefore?['state']}');
+      print('   Attributes before: ${stateBefore?['attributes']}');
+    }
     
     // Set loading state
     setState(() {
@@ -3911,22 +3924,55 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
       } else if (domain == 'switch') {
         success = await viewModel.callSwitchService(entityId, service);
       } else if (domain == 'lock') {
+        if (kDebugMode) {
+          print('   Calling callLockService...');
+        }
         success = await viewModel.callLockService(entityId, service);
+        if (kDebugMode) {
+          print('   callLockService result: $success');
+        }
+      }
+
+      if (kDebugMode) {
+        print('   Service call success: $success');
       }
 
       if (success) {
+        if (kDebugMode) {
+          print('   Service call succeeded, refreshing states...');
+        }
         // Wait for Home Assistant to process the state change
         // Then refresh states multiple times to ensure we get the updated state
         // This matches the behavior in device capabilities dialog
         await Future.delayed(const Duration(milliseconds: 500));
         await viewModel.refreshStates();
 
+        // Check state after first refresh
+        final stateAfterFirst = viewModel.getEntityState(entityId);
+        if (kDebugMode && domain == 'lock') {
+          print('   State after first refresh: ${stateAfterFirst?['state']}');
+        }
+
         // Check state and refresh again if needed (with retries)
         for (int i = 0; i < 3; i++) {
           await Future.delayed(const Duration(milliseconds: 300));
           await viewModel.refreshStates();
+          final stateAfterRefresh = viewModel.getEntityState(entityId);
+          if (kDebugMode && domain == 'lock') {
+            print('   State after refresh ${i + 1}: ${stateAfterRefresh?['state']}');
+          }
+        }
+        
+        // Final state check
+        final finalState = viewModel.getEntityState(entityId);
+        if (kDebugMode && domain == 'lock') {
+          print('   Final state: ${finalState?['state']}');
+          print('   Final attributes: ${finalState?['attributes']}');
         }
       } else if (context.mounted) {
+        if (kDebugMode) {
+          print('   ❌ Service call failed!');
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to $service $domain'),
@@ -3935,7 +3981,11 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           ),
         );
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      if (kDebugMode) {
+        print('   ❌ Exception in _callDeviceService: $e');
+        print('   Stack trace: $stackTrace');
+      }
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -3951,6 +4001,9 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         setState(() {
           _loadingEntities[entityId] = false;
         });
+      }
+      if (kDebugMode) {
+        print('   ✅ _callDeviceService completed');
       }
     }
   }
@@ -3986,13 +4039,16 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           isOn = lockState == 'unlocked';
           statusText = isOn ? 'unlocked' : 'locked';
           
-          // Log lock capabilities
+          // Log lock capabilities and state
           if (kDebugMode) {
-            print('Lock device: $deviceName');
-            print('Lock entity ID: $entityId');
-            print('Lock state: $lockState');
-            print('Lock state map: $state');
-            print('Lock attributes: ${state?['attributes']}');
+            print('🔒 Lock widget building');
+            print('   Device: $deviceName');
+            print('   Entity ID: $entityId');
+            print('   Raw state: $lockState');
+            print('   Computed isOn: $isOn');
+            print('   Status text: $statusText');
+            print('   Full state map: $state');
+            print('   Attributes: ${state?['attributes']}');
           }
         } else {
           isOn = state?['state']?.toString() == 'on';
@@ -4060,6 +4116,14 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                             : (value) {
                                 // For lock devices, use lock/unlock services
                                 if (domain == 'lock') {
+                                  if (kDebugMode) {
+                                    print('🔒 Lock widget clicked');
+                                    print('   Device: $deviceName');
+                                    print('   Entity ID: $entityId');
+                                    print('   Current state: $statusText (isOn: $isOn)');
+                                    print('   New value: $value');
+                                    print('   Service to call: ${value ? 'unlock' : 'lock'}');
+                                  }
                                   _callDeviceService(
                                     context,
                                     viewModel,
