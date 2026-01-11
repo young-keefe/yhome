@@ -478,6 +478,7 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
               icon: cmd['icon']!,
               label: cmd['name']!,
               onTap: () => _sendRemoteCommand(entityId, cmd['command']!),
+              isOn: null, // Neutral button
             );
           }).toList(),
         ),
@@ -530,8 +531,7 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
             entityId,
             isPlaying ? 'media_pause' : 'media_play',
           ),
-          width: 90,
-          height: 90,
+          isOn: isPlaying,
         ),
       );
     }
@@ -543,8 +543,7 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
           icon: 'skip_previous',
           label: 'Previous',
           onTap: () => _callMediaPlayerService(entityId, 'media_previous_track'),
-          width: 90,
-          height: 90,
+          isOn: null, // Neutral button
         ),
       );
     }
@@ -556,8 +555,7 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
           icon: 'stop',
           label: 'Stop',
           onTap: () => _callMediaPlayerService(entityId, 'media_stop'),
-          width: 90,
-          height: 90,
+          isOn: null, // Neutral button
         ),
       );
     }
@@ -569,8 +567,7 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
           icon: 'skip_next',
           label: 'Next',
           onTap: () => _callMediaPlayerService(entityId, 'media_next_track'),
-          width: 90,
-          height: 90,
+          isOn: null, // Neutral button
         ),
       );
     }
@@ -581,8 +578,7 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
         icon: 'power_settings_new',
         label: 'Power',
         onTap: () => _callMediaPlayerService(entityId, 'turn_off'),
-        width: 90,
-        height: 90,
+        isOn: null, // Neutral button
       ),
     );
     
@@ -593,8 +589,7 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
           icon: 'volume_down',
           label: 'Vol Down',
           onTap: () => _callMediaPlayerService(entityId, 'volume_down'),
-          width: 90,
-          height: 90,
+          isOn: null, // Neutral button
         ),
       );
     }
@@ -605,8 +600,7 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
           icon: 'volume_mute',
           label: 'Mute',
           onTap: () => _callMediaPlayerService(entityId, 'volume_mute'),
-          width: 90,
-          height: 90,
+          isOn: null, // Neutral button
         ),
       );
     }
@@ -617,8 +611,7 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
           icon: 'volume_up',
           label: 'Vol Up',
           onTap: () => _callMediaPlayerService(entityId, 'volume_up'),
-          width: 90,
-          height: 90,
+          isOn: null, // Neutral button
         ),
       );
     }
@@ -1097,11 +1090,13 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
                     isOn ? 'turn_off' : 'turn_on',
                     entityId,
                   ),
+                  isOn: isOn,
                 ),
                 _buildCommandButton(
                   icon: 'sync',
                   label: 'Toggle',
                   onTap: () => _callService('fan', 'toggle', entityId),
+                  isOn: null, // Neutral button
                 ),
               ],
             ),
@@ -1133,16 +1128,19 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
               icon: 'arrow_upward',
               label: 'Open',
               onTap: () => _callService('cover', 'open_cover', entityId),
+              isOn: null, // Neutral button
             ),
             _buildCommandButton(
               icon: 'stop',
               label: 'Stop',
               onTap: () => _callService('cover', 'stop_cover', entityId),
+              isOn: null, // Neutral button
             ),
             _buildCommandButton(
               icon: 'arrow_downward',
               label: 'Close',
               onTap: () => _callService('cover', 'close_cover', entityId),
+              isOn: null, // Neutral button
             ),
           ],
         ),
@@ -1208,6 +1206,7 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
                     entityId,
                     {'temperature': 25},
                   ),
+                  isOn: null, // Neutral button
                 ),
                 _buildCommandButton(
                   icon: 'arrow_downward',
@@ -1218,6 +1217,7 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
                     entityId,
                     {'temperature': 20},
                   ),
+                  isOn: null, // Neutral button
                 ),
               ],
             ),
@@ -1350,11 +1350,13 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
                 isOn ? 'turn_off' : 'turn_on',
                 entityId,
               ),
+              isOn: isOn,
             ),
             _buildCommandButton(
               icon: 'sync',
               label: 'Toggle',
               onTap: () => _callService(domain, 'toggle', entityId),
+              isOn: null, // Neutral button
             ),
           ]);
         }
@@ -1435,63 +1437,90 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
     required VoidCallback onTap,
     double? width,
     double? height,
+    bool? isOn, // Optional state for on/off buttons
   }) {
+    // Determine colors based on state or use default theme colors
+    final backgroundColor = isOn != null
+        ? (isOn
+            ? AppTheme.switchOnBackgroundColor
+            : AppTheme.switchOffBackgroundColor)
+        : AppTheme.switchOffBackgroundColor; // Default to off color for neutral buttons
+    final borderColor = isOn != null
+        ? (isOn
+            ? AppTheme.switchOnBorderColor
+            : AppTheme.switchOffBorderColor)
+        : AppTheme.switchOffBorderColor;
+    final textColor = isOn != null
+        ? (isOn
+            ? AppTheme.switchOnTextColor
+            : AppTheme.switchOffTextColor)
+        : AppTheme.switchOffTextColor;
+    final iconColor = isOn != null
+        ? (isOn
+            ? AppTheme.switchOnIconColor
+            : AppTheme.switchOffIconColor)
+        : AppTheme.switchOffIconColor;
+
+    // Increased default sizes to match SwitchWidget/ToggleWidget
+    final defaultWidth = width ?? ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s120);
+    final defaultHeight = height ?? ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s96);
+
     return Opacity(
       opacity: _isLoading ? 0.5 : 1.0,
       child: GestureDetector(
-      onTap: _isLoading ? null : onTap,
-      child: Container(
-        width: width,
-        height: height,
-        constraints: width == null && height == null
-            ? BoxConstraints(
-                minWidth: ResponsiveUtils.isMobile(context) ? 60 : 70,
-                maxWidth: ResponsiveUtils.isMobile(context) ? 80 : 90,
-              )
-            : null,
-        padding: EdgeInsets.symmetric(
-          vertical: ResponsiveUtils.getResponsiveSpacing(
-            context,
-            AppSpacing.s12,
-          ),
-          horizontal: ResponsiveUtils.getResponsiveSpacing(
-            context,
-            AppSpacing.s8,
-          ),
-        ),
-        decoration: BoxDecoration(
-          color: AppTheme.serverCardBackground,
-          borderRadius: BorderRadius.circular(
-            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
-          ),
-          border: Border.all(
-            color: AppTheme.textColor.withValues(alpha: 0.2),
-            width: 1,
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              _getIconData(icon),
-              color: AppTheme.textColor,
-              size: ResponsiveUtils.getResponsiveIconSize(context, 20),
+        onTap: _isLoading ? null : onTap,
+        child: Container(
+          width: defaultWidth,
+          height: defaultHeight,
+          padding: EdgeInsets.symmetric(
+            vertical: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
             ),
-            SizedBox(
-              height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4),
+            horizontal: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s12,
             ),
-            Flexible(
-              child: Text(
-                label,
-                style: AppTextStyles.bodySmall(color: AppTheme.textColor),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+          ),
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            borderRadius: BorderRadius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+            ),
+            border: Border.all(
+              color: borderColor,
+              width: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s2,
               ),
             ),
-          ],
-        ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                _getIconData(icon),
+                color: iconColor,
+                size: ResponsiveUtils.getResponsiveIconSize(context, 32),
+              ),
+              SizedBox(
+                height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+              ),
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppTextStyles.body(color: textColor).copyWith(
+                    fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
+                    fontWeight: FontWeight.w400,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
