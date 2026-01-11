@@ -3910,6 +3910,14 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     if (kDebugMode && domain == 'lock') {
       print('   State before call: ${stateBefore?['state']}');
       print('   Attributes before: ${stateBefore?['attributes']}');
+      // Check if lock requires a code
+      final attrs = stateBefore?['attributes'] as Map<String, dynamic>? ?? {};
+      if (attrs.containsKey('code_format')) {
+        print('   ⚠️ Lock requires code! Code format: ${attrs['code_format']}');
+      }
+      if (attrs.containsKey('supported_features')) {
+        print('   Supported features: ${attrs['supported_features']}');
+      }
     }
     
     // Set loading state
@@ -3941,25 +3949,43 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         if (kDebugMode) {
           print('   Service call succeeded, refreshing states...');
         }
-        // Wait for Home Assistant to process the state change
-        // Then refresh states multiple times to ensure we get the updated state
-        // This matches the behavior in device capabilities dialog
-        await Future.delayed(const Duration(milliseconds: 500));
+        // For locks, wait longer as they may take time to physically lock/unlock
+        final waitTime = domain == 'lock' 
+            ? const Duration(milliseconds: 2000) 
+            : const Duration(milliseconds: 500);
+        await Future.delayed(waitTime);
         await viewModel.refreshStates();
 
         // Check state after first refresh
         final stateAfterFirst = viewModel.getEntityState(entityId);
         if (kDebugMode && domain == 'lock') {
           print('   State after first refresh: ${stateAfterFirst?['state']}');
+          print('   Last changed timestamp: ${stateAfterFirst?['last_changed']}');
+          print('   Last updated timestamp: ${stateAfterFirst?['last_updated']}');
         }
 
         // Check state and refresh again if needed (with retries)
+        // For locks, wait longer between refreshes
+        final refreshWaitTime = domain == 'lock' 
+            ? const Duration(milliseconds: 1000) 
+            : const Duration(milliseconds: 300);
         for (int i = 0; i < 3; i++) {
-          await Future.delayed(const Duration(milliseconds: 300));
+          await Future.delayed(refreshWaitTime);
           await viewModel.refreshStates();
           final stateAfterRefresh = viewModel.getEntityState(entityId);
           if (kDebugMode && domain == 'lock') {
             print('   State after refresh ${i + 1}: ${stateAfterRefresh?['state']}');
+            print('   Last changed: ${stateAfterRefresh?['last_changed']}');
+            print('   Last updated: ${stateAfterRefresh?['last_updated']}');
+            // Check if state actually changed
+            if (stateAfterRefresh != null && stateBefore != null) {
+              final oldState = stateBefore['state']?.toString();
+              final newState = stateAfterRefresh['state']?.toString();
+              final oldTimestamp = stateBefore['last_changed'];
+              final newTimestamp = stateAfterRefresh['last_changed'];
+              print('   State changed: ${oldState != newState}');
+              print('   Timestamp changed: ${oldTimestamp != newTimestamp}');
+            }
           }
         }
         
@@ -3968,6 +3994,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         if (kDebugMode && domain == 'lock') {
           print('   Final state: ${finalState?['state']}');
           print('   Final attributes: ${finalState?['attributes']}');
+          print('   Final last_changed: ${finalState?['last_changed']}');
+          print('   Final last_updated: ${finalState?['last_updated']}');
         }
       } else if (context.mounted) {
         if (kDebugMode) {

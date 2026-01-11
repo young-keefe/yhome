@@ -2114,10 +2114,22 @@ class DashboardViewModel extends ChangeNotifier {
       if (response != null && response['success'] == true) {
         if (kDebugMode) {
           print('   ✅ Service call successful');
+          print('   Full response: $response');
+          // Check if there are any warnings or additional info
+          if (response.containsKey('result')) {
+            print('   Result: ${response['result']}');
+          }
         }
-        // Refresh states after successful service call
-        await Future.delayed(Duration(milliseconds: 300));
+        // For locks, wait a bit longer as they may take time to physically lock/unlock
+        await Future.delayed(Duration(milliseconds: 1000));
         refreshStates();
+        
+        // Get state after refresh to see if it changed
+        final stateAfter = getEntityState(entityId);
+        if (kDebugMode) {
+          print('   State immediately after service call: ${stateAfter?['state']}');
+          print('   State last_changed: ${stateAfter?['last_changed']}');
+        }
         return true;
       } else {
         if (kDebugMode) {
@@ -2126,6 +2138,9 @@ class DashboardViewModel extends ChangeNotifier {
             print('   Response details: $response');
             if (response.containsKey('error')) {
               print('   Error: ${response['error']}');
+            }
+            if (response.containsKey('message')) {
+              print('   Message: ${response['message']}');
             }
           }
         }
