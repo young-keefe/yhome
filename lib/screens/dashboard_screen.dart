@@ -3997,6 +3997,32 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           print('   Final last_changed: ${finalState?['last_changed']}');
           print('   Final last_updated: ${finalState?['last_updated']}');
         }
+        
+        // For locks, check if state actually changed
+        if (domain == 'lock' && stateBefore != null && finalState != null) {
+          final oldState = stateBefore['state']?.toString();
+          final newState = finalState['state']?.toString();
+          final oldTimestamp = stateBefore['last_changed'];
+          final newTimestamp = finalState['last_changed'];
+          
+          // If state didn't change, show a warning
+          if (oldState == newState && oldTimestamp == newTimestamp && context.mounted) {
+            if (kDebugMode) {
+              print('   ⚠️ Lock state did not change after service call');
+            }
+            // Show a message to the user that the command was sent but state didn't update
+            // This could indicate the lock didn't respond or is already in that state
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Command sent to lock, but state did not update. The lock may not have responded or is already in that state.',
+                ),
+                backgroundColor: Colors.orange,
+                duration: Duration(seconds: 3),
+              ),
+            );
+          }
+        }
       } else if (context.mounted) {
         if (kDebugMode) {
           print('   ❌ Service call failed!');
