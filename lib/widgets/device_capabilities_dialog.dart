@@ -1378,6 +1378,110 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
           );
         }
 
+        // Check if this is a light entity - use SwitchWidget for lights
+        if (entityId.startsWith('light.')) {
+          final state = viewModel.getEntityState(entityId);
+          final isOn = state?['state']?.toString() == 'on';
+          final friendlyName = entity['name']?.toString() ?? 
+                              state?['attributes']?['friendly_name']?.toString();
+          final displayName = _formatEntityName(entityId, friendlyName, widget.deviceName);
+          
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s16,
+              ),
+            ),
+            child: Row(
+              children: [
+                // SwitchWidget for on/off control
+                Expanded(
+                  child: SwitchWidget(
+                    icon: Icon(
+                      isOn ? Icons.lightbulb : Icons.lightbulb_outline,
+                      size: ResponsiveUtils.getResponsiveIconSize(context, 32),
+                      color: isOn
+                          ? AppTheme.switchOnIconColor
+                          : AppTheme.switchOffIconColor,
+                    ),
+                    title: displayName,
+                    text: isOn ? 'on' : 'off',
+                    isOn: isOn,
+                    onChanged: _isLoading 
+                        ? (value) {} 
+                        : (value) {
+                            _callService(
+                              'light',
+                              value ? 'turn_on' : 'turn_off',
+                              entityId,
+                            );
+                          },
+                    backgroundColor: isOn
+                        ? AppTheme.switchOnBackgroundColor
+                        : AppTheme.switchOffBackgroundColor,
+                    borderColor: isOn
+                        ? AppTheme.switchOnBorderColor
+                        : AppTheme.switchOffBorderColor,
+                    borderWidth: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s2,
+                    ),
+                    titleColor: isOn
+                        ? AppTheme.switchOnTextColor
+                        : AppTheme.switchOffTextColor,
+                    textColor: isOn
+                        ? AppTheme.switchOnTextColor
+                        : AppTheme.switchOffTextColor,
+                    removeOuterPadding: false,
+                  ),
+                ),
+                SizedBox(
+                  width: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s12,
+                  ),
+                ),
+                // ToggleWidget for toggle control
+                Expanded(
+                  child: ToggleWidget(
+                    icon: Icon(
+                      Icons.sync,
+                      size: ResponsiveUtils.getResponsiveIconSize(context, 32),
+                      color: isOn
+                          ? AppTheme.switchOnIconColor
+                          : AppTheme.switchOffIconColor,
+                    ),
+                    title: 'Toggle',
+                    text: isOn ? 'on' : 'off',
+                    isOn: isOn,
+                    onToggle: _isLoading ? () {} : () {
+                      _callService('light', 'toggle', entityId);
+                    },
+                    backgroundColor: isOn
+                        ? AppTheme.switchOnBackgroundColor
+                        : AppTheme.switchOffBackgroundColor,
+                    borderColor: isOn
+                        ? AppTheme.switchOnBorderColor
+                        : AppTheme.switchOffBorderColor,
+                    borderWidth: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s2,
+                    ),
+                    titleColor: isOn
+                        ? AppTheme.switchOnTextColor
+                        : AppTheme.switchOffTextColor,
+                    textColor: isOn
+                        ? AppTheme.switchOnTextColor
+                        : AppTheme.switchOffTextColor,
+                    removeOuterPadding: false,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
         final state = viewModel.getEntityState(entityId);
         final attributes = state?['attributes'] as Map<String, dynamic>? ??
             entity['attributes'] as Map<String, dynamic>? ??
@@ -1389,8 +1493,11 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
         // Determine what controls to show based on entity state and attributes
         final controls = <Widget>[];
 
-        // Check if entity supports on/off/toggle (common pattern)
-        if (isOn || isOff || currentState == 'unknown') {
+        // Don't add grey command buttons for switch/light entities - they already have theme-based widgets above
+        // Only add controls for other entity types that support on/off/toggle
+        if ((isOn || isOff || currentState == 'unknown') && 
+            !entityId.startsWith('switch.') && 
+            !entityId.startsWith('light.')) {
           controls.addAll([
             _buildCommandButton(
               icon: isOn ? 'toggle_on' : 'toggle_off',
