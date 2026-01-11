@@ -1,111 +1,1027 @@
+import 'dart:io' show Platform;
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '../models/discovered_server.dart';
+import '../services/server_manager.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive_utils.dart';
+import '../viewmodels/login_viewmodel.dart';
+import '../viewmodels/server_discovery_viewmodel.dart';
 import '../widgets/server_connection_confirmation_dialog.dart';
+import 'create_profile_screen.dart';
+import 'dashboard_screen.dart';
 
 class ServerDiscoveryScreen extends StatefulWidget {
-  const ServerDiscoveryScreen({super.key});
+  final SharedPreferences prefs;
+  const ServerDiscoveryScreen({super.key, required this.prefs});
 
   @override
   State<ServerDiscoveryScreen> createState() => _ServerDiscoveryScreenState();
 }
 
 class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
-  // Static list of servers for UI testing
-  final List<DiscoveredServer> _staticServers = [
-    DiscoveredServer(
-      name: 'Home Assistant',
-      ipAddress: '192.168.1.1',
-      baseUrl: 'http://192.168.1.1:8123',
-      version: '2024.1.0',
-      locationName: 'Living Room',
-    ),
-    DiscoveredServer(
-      name: 'Home Assistant',
-      ipAddress: '192.168.1.2',
-      baseUrl: 'http://192.168.1.2:8123',
-      version: '2024.1.0',
-      locationName: 'Bedroom',
-    ),
-    DiscoveredServer(
-      name: 'Home Assistant',
-      ipAddress: '192.168.1.3',
-      baseUrl: 'http://192.168.1.3:8123',
-      version: '2024.1.0',
-      locationName: 'Kitchen',
-    ),
-    DiscoveredServer(
-      name: 'Home Assistant',
-      ipAddress: '192.168.1.4',
-      baseUrl: 'http://192.168.1.4:8123',
-      version: '2024.1.0',
-      locationName: 'Office',
-    ),
-  ];
+  bool _hasCheckedAutoLogin = false;
+  bool _hasNavigatedToDevices = false;
+  bool _isLastLoggedInServer = true;
+  bool _isCheckingToken = true;
+  bool _hasValidToken = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Set status bar style
+    AppTheme.updateStatusBarStyle();
+    
+    // Initialize checking state - this ensures loader shows immediately
+    setState(() {
+      _isCheckingToken = true;
+    });
+    
+    // Immediately clear any existing servers and stop discovery
+    // This prevents servers from showing if viewModel already has them from previous session
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        try {
+          final viewModel = context.read<ServerDiscoveryViewModel>();
+          viewModel.stopDiscovery();
+          viewModel.clearDiscoveredServers();
+        } catch (e) {
+          // Error clearing servers
+        }
+      }
+    });
+    
+    // Check WiFi connectivity before starting discovery
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _isLastLoggedInServer = await _checkLastLoggedInServer();
+      final isWifiConnected = await _checkWifiConnectivity();
+      // if (!isWifiConnected) {
+      //   _showWifiDialog();
+      //   return;
+      // }
+      // WiFi is connected, check token validity first
+      // This MUST complete before showing any servers
+      await _checkTokenAndProceed();
+    });
+  }
+  
+  /// Check if user has valid token, then proceed accordingly
+  Future<void> _checkTokenAndProceed() async {
+    // Wait for context to be available
+    if (!mounted) {
+      await Future.delayed(const Duration(milliseconds: 100));
+      if (!mounted) {
+        return;
+      }
+    }
+    
+    // Stop any ongoing discovery and clear servers BEFORE checking token
+    // This ensures no servers are shown during token check
+    final viewModel = context.read<ServerDiscoveryViewModel>();
+    viewModel.stopDiscovery();
+    viewModel.clearDiscoveredServers();
+    
+    try {
+      final loginViewModel = context.read<LoginViewModel>();
+      final hasValidToken = await loginViewModel.isLoggedIn();
+      
+      if (!mounted) {
+        return;
+      }
+      
+      // Set state to show loader and prevent server list from showing
+      setState(() {
+        _isCheckingToken = false;
+        _hasValidToken = hasValidToken;
+      });
+      
+      if (hasValidToken) {
+        // User has valid token, show loader and navigate after 1 second
+        await Future.delayed(const Duration(seconds: 1));
+        if (mounted && !_hasNavigatedToDevices) {
+          _hasNavigatedToDevices = true;
+          await _navigateToDevicesScreen(viewModel);
+        }
+      } else {
+        // Token is not valid, proceed with discovery
+        // Discovery will only start now, after token check is complete
+        if (mounted) {
+      await _startDiscoveryProcess();
+        }
+      }
+    } catch (e) {
+      // Error checking token, proceed with discovery
+      if (mounted) {
+        setState(() {
+          _isCheckingToken = false;
+          _hasValidToken = false;
+        });
+        await _startDiscoveryProcess();
+      }
+    }
+  }
+
+  Future<bool> _checkLastLoggedInServer() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    final ip = prefs.getString('last_logged_in_server_ip');
+    if (ip != null && ip.isNotEmpty) {
+      return true;
+    }
+    return false;
+  }
+
+  /// Check if WiFi is enabled and connected
+  Future<bool> _checkWifiConnectivity() async {
+    try {
+      final connectivityResult = await Connectivity().checkConnectivity();
+
+      // Check if connected via WiFi
+      if (connectivityResult.contains(ConnectivityResult.wifi)) {
+        return true;
+      }
+
+      // Check if WiFi is available but not connected
+      if (connectivityResult.contains(ConnectivityResult.none)) {
+        return false;
+      }
+
+      // Connected via mobile data or other (not WiFi)
+      return false;
+    } catch (e) {
+      // If we can't check, assume WiFi is not available to be safe
+      return false;
+    }
+  }
+
+  /// Show dialog asking user to enable WiFi
+  void _showWifiDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(
+            'WiFi Required',
+            style: AppTextStyles.h4(color: AppTheme.textColor),
+          ),
+          content: Text(
+            'WiFi is disabled or not connected. Please enable WiFi to discover servers on your local network.',
+            style: AppTextStyles.body(color: AppTheme.textColor),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                _openWifiSettings();
+              },
+              child: Text(
+                'OK',
+                style: AppTextStyles.button(color: AppTheme.popupButtonColor),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Open system WiFi settings
+  Future<void> _openWifiSettings() async {
+    try {
+      if (Platform.isAndroid) {
+        // Android: Use permission_handler to open WiFi settings
+        try {
+          await openAppSettings();
+        } catch (e) {
+          // Fallback: Try using URL launcher
+          try {
+            await launchUrl(
+              Uri.parse('android.settings.WIFI_SETTINGS'),
+              mode: LaunchMode.externalApplication,
+            );
+          } catch (e2) {
+            // Show manual instruction
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Please go to Settings > WiFi to enable WiFi'),
+                  backgroundColor: Colors.orange,
+                  duration: Duration(seconds: 5),
+                ),
+              );
+            }
+          }
+        }
+      } else if (Platform.isIOS) {
+        // iOS: Open WiFi settings
+        final uri = Uri.parse('App-Prefs:root=WIFI');
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        } else {
+          // Fallback: Open general settings
+          final generalSettings = Uri.parse('app-settings:');
+          if (await canLaunchUrl(generalSettings)) {
+            await launchUrl(
+              generalSettings,
+              mode: LaunchMode.externalApplication,
+            );
+          } else {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Please go to Settings > WiFi to enable WiFi'),
+                  backgroundColor: Colors.orange,
+                  duration: Duration(seconds: 5),
+                ),
+              );
+            }
+          }
+        }
+      }
+    } catch (e) {
+      // Show a message to user
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Please enable WiFi in your device settings'),
+            backgroundColor: Colors.orange,
+            duration: Duration(seconds: 5),
+          ),
+        );
+      }
+    }
+  }
+
+  /// Start the discovery process (auto-login first, then discovery)
+  Future<void> _startDiscoveryProcess() async {
+    // Don't start discovery if we have a valid token or are still checking token
+    if (_hasValidToken || _isCheckingToken) {
+      return;
+    }
+    
+    // Only proceed if token check is complete and token is not valid
+    if (!mounted) {
+      return;
+    }
+    
+    final viewModel = context.read<ServerDiscoveryViewModel>();
+    
+    // Keep loader visible while checking auto-login to prevent server list from showing
+    // Set a flag to indicate we're checking auto-login
+    setState(() {
+      _isCheckingToken = true; // Keep loader visible during auto-login check
+    });
+    
+    // Attempt direct auto-login first
+    await viewModel.triggerDirectAutoLogin();
+    
+    if (!mounted) {
+      return;
+    }
+    
+    // Check if auto-login succeeded
+    if (viewModel.autoLoginServer != null) {
+      // Auto-login succeeded, navigate to dashboard
+      // Keep loader visible until navigation completes
+      if (!_hasNavigatedToDevices) {
+        _hasNavigatedToDevices = true;
+        await _navigateToDevicesScreen(viewModel);
+      }
+    } else {
+      // Auto-login failed, clear any servers that might have been added and start discovery
+      viewModel.clearDiscoveredServers();
+      setState(() {
+        _isCheckingToken = false; // Now we can show servers
+      });
+      
+      if (mounted) {
+      viewModel.startDiscovery();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    // Stop server discovery whenever user navigates away from this screen
+    //
+    try {
+      context.read<ServerDiscoveryViewModel>().stopDiscovery();
+    } catch (e) {
+      // '❌ Error stopping server discovery: $e');
+    }
+    super.dispose();
+  }
+
+  @override
+  void deactivate() {
+    // Also stop discovery when screen is deactivated (e.g., navigated away)
+    // Defer the call to avoid calling setState during build
+    //
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        try {
+          context.read<ServerDiscoveryViewModel>().stopDiscovery();
+        } catch (e) {
+          // '❌ Error stopping server discovery in deactivate: $e');
+        }
+      }
+    });
+    super.deactivate();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    // Listen for changes and show snackbar when no services found
+    final viewModel = context.read<ServerDiscoveryViewModel>();
+    if (viewModel.shouldShowNoServicesError) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No services found on the local network'),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 4),
+          ),
+        );
+      });
+    }
+  }
+
+  void _handleAutoLoginLogic(ServerDiscoveryViewModel viewModel) {
+    // Don't handle auto-login if we're still checking token or have valid token
+    // This prevents duplicate navigation attempts
+    if (_isCheckingToken || _hasValidToken) {
+      return;
+    }
+    
+    // Check for auto-login as soon as servers are discovered (before scanning completes)
+    if (viewModel.hasServers && !_hasCheckedAutoLogin) {
+      _hasCheckedAutoLogin = true;
+      // Trigger the auto-login check in the viewmodel
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        viewModel.triggerAutoLoginCheck();
+      });
+    }
+
+    // Check if auto-login was successful
+    if (viewModel.autoLoginServer != null && !_hasNavigatedToDevices) {
+      _hasNavigatedToDevices = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _navigateToDevicesScreen(viewModel);
+      });
+    }
+  }
+
+  Future<void> _navigateToDevicesScreen(
+    ServerDiscoveryViewModel viewModel,
+  ) async {
+    try {
+      //
+
+      // Get LoginViewModel from context
+      final loginViewModel = context.read<LoginViewModel>();
+
+      // Ensure LoginViewModel is properly initialized
+      await loginViewModel.getProviders();
+      //
+
+      // Navigate directly to DashboardScreen
+      if (mounted) {
+        // '🚀 Server discovery screen: Navigating to DashboardScreen');
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => DashboardScreen()),
+        );
+        // '✅ Server discovery screen: Navigation completed');
+      } else {}
+    } catch (e) {}
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundWhite,
-      body: SafeArea(
-        child: Column(
-          children: [
-            const SizedBox(height: 40),
-            const Text(
-              'Searching on network',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textPrimary,
+      backgroundColor: AppTheme.backgroundColor,
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: LayoutBuilder(
+        builder: (context, constraints) {
+          final bool isMobile = ResponsiveUtils.isMobile(context);
+          final double buttonWidth = isMobile
+              ? MediaQuery.of(context).size.width * 0.7
+              : MediaQuery.of(context).size.width * 0.45;
+          final double borderRadius = ResponsiveUtils.getResponsiveSpacing(
+            context,
+            AppSpacing.s12,
+          );
+
+          return ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: buttonWidth),
+            child: Container(
+              height: ResponsiveUtils.getResponsiveButtonHeight(context),
+              decoration: BoxDecoration(
+                color: AppTheme.welcomeStartButtonBg,
+                borderRadius: BorderRadius.circular(borderRadius),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.shadowColor,
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(borderRadius),
+                child: InkWell(
+                  onTap: () => _showManualEntryDialog(context),
+                  borderRadius: BorderRadius.circular(borderRadius),
+                  child: Center(
+                    child: Text(
+                      'Add manually',
+                      style:
+                          AppTextStyles.button(
+                            color: AppTheme.welcomeStartButtonText,
+                          ).copyWith(
+                            fontSize: ResponsiveUtils.getResponsiveFontSize(
+                              context,
+                              16,
+                            ),
+                          ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 40),
-            Expanded(
-              child: _buildServerList(_staticServers),
-            ),
-          ],
+          );
+        },
+      ),
+      body: SafeArea(
+        child: Consumer<ServerDiscoveryViewModel>(
+          builder: (context, viewModel, child) {
+            // Handle auto-login logic here where we can react to viewmodel changes
+            // Only handle auto-login if we don't already have a valid token AND token check is complete
+            if (!_hasValidToken && !_isCheckingToken) {
+            _handleAutoLoginLogic(viewModel);
+            }
+
+            // Note: Avoid fixed content heights to prevent RenderFlex overflow
+            // If we are checking token or have valid token, ALWAYS show loading state
+            // This prevents servers from showing even if discovered before token check completes
+            final shouldShowLoader = _isCheckingToken || _hasValidToken;
+
+            return Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: ResponsiveUtils.getResponsiveContainerWidth(
+                    context,
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    SizedBox(
+                      height: ResponsiveUtils.getResponsiveSpacing(context, 40),
+                    ),
+                    _buildHeader(context, viewModel),
+                    SizedBox(
+                      height: ResponsiveUtils.getResponsiveSpacing(context, 40),
+                    ),
+                    Expanded(
+                      child: shouldShowLoader
+                          ? _buildLoadingState(context)
+                          : _buildContent(context, viewModel),
+                    ),
+                    SizedBox(
+                      height: ResponsiveUtils.getResponsiveSpacing(context, 8),
+                    ),
+                    _buildVersionInfo(),
+                    SizedBox(
+                      // Leave space for floating button (button height + margin)
+                      height:
+                          ResponsiveUtils.getResponsiveButtonHeight(context) +
+                          ResponsiveUtils.getResponsiveSpacing(context, 24),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildServerList(List<DiscoveredServer> servers) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        color: AppTheme.backgroundWhite,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.shadowColor,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+  Widget _buildHeader(
+    BuildContext context,
+    ServerDiscoveryViewModel viewModel,
+  ) {
+    String title = 'Searching on network';
+    bool showLoadingIcon = false;
+
+    // If checking token or has valid token, ALWAYS show checking status
+    // Don't show server count even if viewModel has servers
+    if (_isCheckingToken || _hasValidToken) {
+      title = 'Checking login status';
+      showLoadingIcon = true;
+    } else if (viewModel.hasError) {
+      title = 'Discovery failed';
+    } else if (viewModel.hasServers && !viewModel.isDiscovering) {
+      title = 'Found ${viewModel.discoveredServers.length} server(s)';
+    } else if (viewModel.hasServers && viewModel.isDiscovering) {
+      title = 'Found ${viewModel.discoveredServers.length} server(s)';
+      showLoadingIcon = true;
+    } else if (viewModel.isDiscovering) {
+      showLoadingIcon = true;
+    }
+
+    return GestureDetector(
+      onDoubleTap: () {
+        AppTheme.toggleDarkMode();
+        // Trigger a rebuild to update the UI
+        setState(() {});
+      },
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Flexible(
+            child: Text(
+              title,
+              style: AppTextStyles.h3(color: AppTheme.textColor).copyWith(
+                fontSize: ResponsiveUtils.getResponsiveFontSize(
+                  context,
+                  ResponsiveUtils.isMobile(context) ? 24 : 30,
+                ),
+              ),
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
+            ),
+          ),
+          if (showLoadingIcon) ...[
+            SizedBox(
+              width: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s8,
+              ),
+            ),
+            SizedBox(
+              width: ResponsiveUtils.getResponsiveIconSize(context, 20),
+              height: ResponsiveUtils.getResponsiveIconSize(context, 20),
+              child: CircularProgressIndicator(
+                strokeWidth: ResponsiveUtils.isMobile(context) ? 2 : 3,
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  AppTheme.primaryGray,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent(
+    BuildContext context,
+    ServerDiscoveryViewModel viewModel,
+  ) {
+    // If checking token validity or have valid token, ALWAYS show loader
+    // Don't show server list even if viewModel has servers - wait for token check to complete
+    if (_isCheckingToken || _hasValidToken) {
+      return _buildLoadingState(context);
+    }
+    
+    // Only show server-related content if token check is complete AND token is not valid
+    // This ensures servers are never shown while token check is in progress
+    if (viewModel.hasError) {
+      return _buildErrorState(context, viewModel);
+    } else if (viewModel.hasServers) {
+      return _buildServerList(context, viewModel.discoveredServers);
+    } else if (viewModel.isDiscovering) {
+      return _buildSearchingState(context);
+    } else {
+      if (_isLastLoggedInServer) {
+        return SizedBox.shrink();
+      } else {
+        return _buildNoServersState(context);
+      }
+    }
+  }
+  
+  Widget _buildLoadingState(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryGray),
+          ),
+          SizedBox(
+            height: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
+            ),
+          ),
+          Text(
+            'Checking login status...',
+            style: AppTextStyles.body(color: AppTheme.textSecondary).copyWith(
+              fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+            ),
           ),
         ],
       ),
-      child: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: servers.length,
-        itemBuilder: (context, index) {
-          final server = servers[index];
-          return _buildServerCard(server);
+    );
+  }
+
+  Widget _buildErrorState(
+    BuildContext context,
+    ServerDiscoveryViewModel viewModel,
+  ) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.error_outline,
+            size: ResponsiveUtils.getResponsiveIconSize(context, 64),
+            color: AppTheme.textSecondary,
+          ),
+          SizedBox(
+            height: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
+            ),
+          ),
+          Text(
+            viewModel.errorMessage,
+            style: AppTextStyles.body(color: AppTheme.textSecondary).copyWith(
+              fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+            ),
+            textAlign: TextAlign.center,
+          ),
+          SizedBox(
+            height: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s24,
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              viewModel.clearDiscoveredServers();
+              viewModel.startDiscovery();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primaryGray,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(
+              'Retry',
+              style: AppTextStyles.button(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchingState(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryGray),
+          ),
+          SizedBox(
+            height: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
+            ),
+          ),
+          Text(
+            'Searching for Young Home servers...',
+            style: AppTextStyles.body(color: AppTheme.textSecondary).copyWith(
+              fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNoServersState(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.search_off,
+            size: ResponsiveUtils.getResponsiveIconSize(context, 64),
+            color: AppTheme.textSecondary,
+          ),
+          SizedBox(
+            height: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
+            ),
+          ),
+          Text(
+            'No servers found',
+            style: AppTextStyles.body(color: AppTheme.textPrimary).copyWith(
+              fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          SizedBox(
+            height: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s8,
+            ),
+          ),
+          Text(
+            'Make sure your Young Home server is running and connected to the same network',
+            style: AppTextStyles.bodySmall(color: AppTheme.textSecondary)
+                .copyWith(
+                  fontSize: ResponsiveUtils.getResponsiveFontSize(context, 12),
+                ),
+            textAlign: TextAlign.center,
+          ),
+          SizedBox(
+            height: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s24,
+            ),
+          ),
+          Column(
+            children: [
+              // Use Wrap for small screens to prevent overflow
+              ResponsiveUtils.isMobile(context)
+                  ? Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s8,
+                      ),
+                      runSpacing: ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s8,
+                      ),
+                      children: [
+                        ElevatedButton(
+                          onPressed: () {
+                            context
+                                .read<ServerDiscoveryViewModel>()
+                                .startDiscovery();
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryGray,
+                            foregroundColor: Colors.white,
+                          ),
+                          child: Text(
+                            'Search Again',
+                            style: AppTextStyles.button(color: Colors.white)
+                                .copyWith(
+                                  fontSize:
+                                      ResponsiveUtils.getResponsiveFontSize(
+                                        context,
+                                        14,
+                                      ),
+                                ),
+                          ),
+                        ),
+                        ElevatedButton(
+                          onPressed: () {
+                            context
+                                .read<ServerDiscoveryViewModel>()
+                                .scanCommonIPs();
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryGray,
+                            foregroundColor: Colors.white,
+                          ),
+                          child: Text(
+                            'Manual Scan',
+                            style: AppTextStyles.button(color: Colors.white)
+                                .copyWith(
+                                  fontSize:
+                                      ResponsiveUtils.getResponsiveFontSize(
+                                        context,
+                                        14,
+                                      ),
+                                ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ElevatedButton(
+                          onPressed: () {
+                            context
+                                .read<ServerDiscoveryViewModel>()
+                                .startDiscovery();
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryGray,
+                            foregroundColor: Colors.white,
+                          ),
+                          child: Text(
+                            'Search Again',
+                            style: AppTextStyles.button(color: Colors.white),
+                          ),
+                        ),
+                        SizedBox(
+                          width: ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s16,
+                          ),
+                        ),
+                        ElevatedButton(
+                          onPressed: () {
+                            context
+                                .read<ServerDiscoveryViewModel>()
+                                .scanCommonIPs();
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryGray,
+                            foregroundColor: Colors.white,
+                          ),
+                          child: Text(
+                            'Manual Scan',
+                            style: AppTextStyles.button(color: Colors.white),
+                          ),
+                        ),
+                      ],
+                    ),
+              SizedBox(
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s12,
+                ),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  context.read<ServerDiscoveryViewModel>().checkSpecificIP(
+                    '192.168.1.4',
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryGray,
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(
+                  'Check 192.168.1.4',
+                  style: AppTextStyles.button(color: Colors.white).copyWith(
+                    fontSize: ResponsiveUtils.getResponsiveFontSize(
+                      context,
+                      ResponsiveUtils.isMobile(context) ? 14 : 16,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s12,
+                ),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  _showManualEntryDialog(context);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryGray,
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(
+                  'Manual Entry',
+                  style: AppTextStyles.button(color: Colors.white).copyWith(
+                    fontSize: ResponsiveUtils.getResponsiveFontSize(
+                      context,
+                      ResponsiveUtils.isMobile(context) ? 14 : 16,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s12,
+                ),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  context
+                      .read<ServerDiscoveryViewModel>()
+                      .runNetworkDiagnostics();
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryGray,
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(
+                  'Network Diagnostics',
+                  style: AppTextStyles.button(color: Colors.white).copyWith(
+                    fontSize: ResponsiveUtils.getResponsiveFontSize(
+                      context,
+                      ResponsiveUtils.isMobile(context) ? 14 : 16,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServerList(
+    BuildContext context,
+    List<DiscoveredServer> servers,
+  ) {
+    return Container(
+      margin: EdgeInsets.symmetric(
+        horizontal: ResponsiveUtils.getResponsiveSpacing(
+          context,
+          AppSpacing.s20,
+        ),
+      ),
+      decoration: BoxDecoration(
+        color: AppTheme.listBackgroundColor,
+        borderRadius: BorderRadius.circular(
+          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.transparent,
+            blurRadius: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s8,
+            ),
+            offset: Offset(
+              0,
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s2),
+            ),
+          ),
+        ],
+      ),
+      child: RefreshIndicator(
+        onRefresh: () async {
+          // Reset timer and restart discovery
+          final viewModel = context.read<ServerDiscoveryViewModel>();
+          viewModel.resetTimer();
+          viewModel.startDiscovery();
+
+          // Wait for discovery to complete or timeout
+          await Future.delayed(const Duration(seconds: 1));
         },
+        color: AppTheme.primaryGray,
+        backgroundColor: AppTheme.listBackgroundColor,
+        child: ListView.builder(
+          padding: EdgeInsets.all(
+            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+          ),
+          itemCount: servers.length,
+          itemBuilder: (context, index) {
+            final server = servers[index];
+            return _buildServerCard(server);
+          },
+        ),
       ),
     );
   }
 
   Widget _buildServerCard(DiscoveredServer server) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: EdgeInsets.only(
+        bottom: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+      ),
       decoration: BoxDecoration(
         color: AppTheme.serverCardBackground,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(
+          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+        ),
         boxShadow: [
           BoxShadow(
             color: AppTheme.shadowColor,
-            blurRadius: 4,
-            offset: const Offset(0, 1),
+            blurRadius: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s4,
+            ),
+            offset: Offset(
+              0,
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s1),
+            ),
           ),
         ],
       ),
@@ -113,50 +1029,77 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
         color: Colors.transparent,
         child: InkWell(
           onTap: () => _onServerSelected(server),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(
+            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+          ),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+            ),
             child: Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    color: AppTheme.serverCardIconBackground,
+                  width: ResponsiveUtils.getResponsiveIconSize(context, 40),
+                  height: ResponsiveUtils.getResponsiveIconSize(context, 40),
+                  decoration: BoxDecoration(
+                    color: AppTheme.serverIconBackground,
                     shape: BoxShape.circle,
                   ),
                   child: Center(
                     child: SvgPicture.asset(
                       'assets/icons/server_list_icon.svg',
-                      width: 20,
-                      height: 20,
-                      colorFilter: const ColorFilter.mode(
-                        AppTheme.serverCardIconColor,
+                      width: ResponsiveUtils.getResponsiveIconSize(context, 20),
+                      height: ResponsiveUtils.getResponsiveIconSize(
+                        context,
+                        20,
+                      ),
+                      colorFilter: ColorFilter.mode(
+                        AppTheme.serverIconColor,
                         BlendMode.srcIn,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 16),
+                SizedBox(
+                  width: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
+                ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         server.name,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.textWhite,
+                        style: AppTextStyles.body(color: AppTheme.textColor)
+                            .copyWith(
+                              fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                context,
+                                16,
+                              ),
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
+                      SizedBox(
+                        height: ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s4,
                         ),
                       ),
-                      const SizedBox(height: 4),
                       Text(
-                        server.ipAddress,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: AppTheme.textWhite70,
-                        ),
+                        server.port != null
+                            ? '${server.ipAddress}:${server.port}'
+                            : server.ipAddress,
+                        style:
+                            AppTextStyles.bodySmall(
+                              color: AppTheme.textColor,
+                            ).copyWith(
+                              fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                context,
+                                12,
+                              ),
+                            ),
                       ),
                     ],
                   ),
@@ -170,14 +1113,427 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
   }
 
   void _onServerSelected(DiscoveredServer server) {
-    debugPrint('Selected server: ${server.name} at ${server.ipAddress}');
-    
     // Show confirmation dialog
     showDialog(
       context: context,
       barrierDismissible: true,
       builder: (BuildContext context) {
         return ServerConnectionConfirmationDialog(server: server);
+      },
+    );
+  }
+
+  void _showManualEntryDialog(BuildContext context) {
+    final ipController = TextEditingController(text: '192.168.1.4');
+    final portController = TextEditingController(text: '8123');
+    final isDarkMode = AppTheme.isDarkMode;
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
+            ),
+            vertical: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s24,
+            ),
+          ),
+          child: Container(
+            width: ResponsiveUtils.isMobile(context)
+                ? MediaQuery.of(context).size.width * 0.9
+                : MediaQuery.of(context).size.width * 0.5,
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.7,
+            ),
+            padding: EdgeInsets.all(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+            ),
+            decoration: BoxDecoration(
+              color: AppTheme.discoveryPopupBackground,
+              borderRadius: BorderRadius.circular(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.1),
+                  blurRadius: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s8,
+                  ),
+                  offset: Offset(
+                    0,
+                    ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Title
+                  Text(
+                    'Manual Server Entry',
+                    style: AppTextStyles.h4(color: AppTheme.textColor).copyWith(
+                      fontSize: ResponsiveUtils.getResponsiveFontSize(
+                        context,
+                        ResponsiveUtils.isMobile(context) ? 20 : 24,
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    height: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s24,
+                    ),
+                  ),
+                  // IP Address Field
+                  TextField(
+                    controller: ipController,
+                    style: AppTextStyles.body(color: AppTheme.textColor)
+                        .copyWith(
+                          fontSize: ResponsiveUtils.getResponsiveFontSize(
+                            context,
+                            16,
+                          ),
+                        ),
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'IP Address',
+                      labelStyle:
+                          AppTextStyles.body(
+                            color: AppTheme.textColor.withOpacity(0.7),
+                          ).copyWith(
+                            fontSize: ResponsiveUtils.getResponsiveFontSize(
+                              context,
+                              16,
+                            ),
+                          ),
+                      hintText: '192.168.1.4',
+                      hintStyle:
+                          AppTextStyles.body(
+                            color: AppTheme.textColor.withOpacity(0.5),
+                          ).copyWith(
+                            fontSize: ResponsiveUtils.getResponsiveFontSize(
+                              context,
+                              16,
+                            ),
+                          ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(
+                          ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s8,
+                          ),
+                        ),
+                        borderSide: BorderSide(
+                          color: AppTheme.textFieldBorderColor,
+                          width: 1,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(
+                          ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s8,
+                          ),
+                        ),
+                        borderSide: BorderSide(
+                          color: AppTheme.textFieldBorderColor,
+                          width: 1,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(
+                          ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s8,
+                          ),
+                        ),
+                        borderSide: BorderSide(
+                          color: AppTheme.textFieldBorderColor,
+                          width: 2,
+                        ),
+                      ),
+                      filled: true,
+                      fillColor: isDarkMode
+                          ? AppTheme.discoveryPopupBackground
+                          : AppTheme.devicesGridBgColor,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s16,
+                        ),
+                        vertical: ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s12,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    height: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s16,
+                    ),
+                  ),
+                  // Port Field
+                  TextField(
+                    controller: portController,
+                    style: AppTextStyles.body(color: AppTheme.textColor)
+                        .copyWith(
+                          fontSize: ResponsiveUtils.getResponsiveFontSize(
+                            context,
+                            16,
+                          ),
+                        ),
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'Port',
+                      labelStyle:
+                          AppTextStyles.body(
+                            color: AppTheme.textColor.withOpacity(0.7),
+                          ).copyWith(
+                            fontSize: ResponsiveUtils.getResponsiveFontSize(
+                              context,
+                              16,
+                            ),
+                          ),
+                      hintText: '8123',
+                      hintStyle:
+                          AppTextStyles.body(
+                            color: AppTheme.textColor.withOpacity(0.5),
+                          ).copyWith(
+                            fontSize: ResponsiveUtils.getResponsiveFontSize(
+                              context,
+                              16,
+                            ),
+                          ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(
+                          ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s8,
+                          ),
+                        ),
+                        borderSide: BorderSide(
+                          color: AppTheme.textFieldBorderColor,
+                          width: 1,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(
+                          ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s8,
+                          ),
+                        ),
+                        borderSide: BorderSide(
+                          color: AppTheme.textFieldBorderColor,
+                          width: 1,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(
+                          ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s8,
+                          ),
+                        ),
+                        borderSide: BorderSide(
+                          color: AppTheme.textFieldBorderColor,
+                          width: 2,
+                        ),
+                      ),
+                      filled: true,
+                      fillColor: isDarkMode
+                          ? AppTheme.discoveryPopupBackground
+                          : AppTheme.devicesGridBgColor,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s16,
+                        ),
+                        vertical: ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s12,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    height: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s24,
+                    ),
+                  ),
+                  // Action buttons
+                  Row(
+                    children: [
+                      // Cancel button
+                      Expanded(
+                        child: Container(
+                          height: ResponsiveUtils.getResponsiveButtonHeight(
+                            context,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(
+                              ResponsiveUtils.getResponsiveSpacing(
+                                context,
+                                AppSpacing.s12,
+                              ),
+                            ),
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () => Navigator.of(context).pop(),
+                              borderRadius: BorderRadius.circular(
+                                ResponsiveUtils.getResponsiveSpacing(
+                                  context,
+                                  AppSpacing.s12,
+                                ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  'Cancel',
+                                  style:
+                                      AppTextStyles.button(
+                                        color: AppTheme.popupButtonColor,
+                                      ).copyWith(
+                                        fontSize:
+                                            ResponsiveUtils.getResponsiveFontSize(
+                                              context,
+                                              ResponsiveUtils.isMobile(context)
+                                                  ? 14
+                                                  : 16,
+                                            ),
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s16,
+                        ),
+                      ),
+                      // Add button
+                      Expanded(
+                        child: Container(
+                          height: ResponsiveUtils.getResponsiveButtonHeight(
+                            context,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(
+                              ResponsiveUtils.getResponsiveSpacing(
+                                context,
+                                AppSpacing.s12,
+                              ),
+                            ),
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () {
+                                final ip = ipController.text.trim();
+                                final port =
+                                    int.tryParse(portController.text.trim()) ??
+                                    8123;
+
+                                // Set selected server for downstream API calls
+                                final server = DiscoveredServer(
+                                  name: 'Young Home',
+                                  ipAddress: ip,
+                                  baseUrl: 'http://$ip:$port',
+                                  version: 'Unknown',
+                                  locationName: 'Manual Entry',
+                                );
+                                ServerManager().setSelectedServer(server);
+
+                                // Close dialog then navigate to CreateProfileScreen
+                                Navigator.of(context).pop();
+                                if (mounted) {
+                                  Navigator.pushReplacement(
+                                    this.context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          const CreateProfileScreen(),
+                                    ),
+                                  );
+                                }
+                              },
+                              borderRadius: BorderRadius.circular(
+                                ResponsiveUtils.getResponsiveSpacing(
+                                  context,
+                                  AppSpacing.s12,
+                                ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  'Add',
+                                  style:
+                                      AppTextStyles.button(
+                                        color: AppTheme.popupButtonColor,
+                                      ).copyWith(
+                                        fontSize:
+                                            ResponsiveUtils.getResponsiveFontSize(
+                                              context,
+                                              ResponsiveUtils.isMobile(context)
+                                                  ? 14
+                                                  : 16,
+                                            ),
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildVersionInfo() {
+    return FutureBuilder<PackageInfo>(
+      future: PackageInfo.fromPlatform(),
+      builder: (context, snapshot) {
+        if (snapshot.hasData) {
+          return Text(
+            'v${snapshot.data!.version}',
+            style:
+                AppTextStyles.bodySmall(
+                  color: AppTheme.welcomeTextColor.withValues(alpha: 0.7),
+                ).copyWith(
+                  fontSize: ResponsiveUtils.getResponsiveFontSize(context, 12),
+                ),
+          );
+        } else {
+          return const SizedBox.shrink(); // Show nothing while loading
+        }
       },
     );
   }

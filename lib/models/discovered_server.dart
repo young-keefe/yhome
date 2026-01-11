@@ -4,6 +4,7 @@ class DiscoveredServer {
   final String? baseUrl;
   final String? version;
   final String? locationName;
+  final int? port;
 
   DiscoveredServer({
     required this.name,
@@ -11,6 +12,7 @@ class DiscoveredServer {
     this.baseUrl,
     this.version,
     this.locationName,
+    this.port,
   });
 
   factory DiscoveredServer.fromJson(Map<String, dynamic> json) {
@@ -20,6 +22,7 @@ class DiscoveredServer {
       baseUrl: json['baseUrl'],
       version: json['version'],
       locationName: json['locationName'],
+      port: json['port'],
     );
   }
 
@@ -30,6 +33,7 @@ class DiscoveredServer {
       'baseUrl': baseUrl,
       'version': version,
       'locationName': locationName,
+      'port': port,
     };
   }
 

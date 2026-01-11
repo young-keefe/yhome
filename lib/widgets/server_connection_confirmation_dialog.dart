@@ -1,238 +1,639 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import '../models/discovered_server.dart';
-import '../theme/app_theme.dart';
-import '../screens/login_screen.dart';
+import 'package:http/http.dart' as http;
+import 'package:provider/provider.dart';
+import 'package:young_home/screens/create_profile_screen.dart';
+import 'package:young_home/screens/welcome_screen.dart';
 
-class ServerConnectionConfirmationDialog extends StatelessWidget {
+import '../models/discovered_server.dart';
+import '../screens/dashboard_screen.dart';
+import '../services/server_manager.dart';
+import '../theme/app_theme.dart';
+import '../utils/responsive_utils.dart';
+import '../viewmodels/login_viewmodel.dart';
+import '../viewmodels/server_discovery_viewmodel.dart';
+
+class ServerConnectionConfirmationDialog extends StatefulWidget {
   final DiscoveredServer server;
 
-  const ServerConnectionConfirmationDialog({
-    super.key,
-    required this.server,
-  });
+  const ServerConnectionConfirmationDialog({super.key, required this.server});
 
+  @override
+  State<ServerConnectionConfirmationDialog> createState() =>
+      _ServerConnectionConfirmationDialogState();
+}
+
+class _ServerConnectionConfirmationDialogState
+    extends State<ServerConnectionConfirmationDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.transparent,
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: ResponsiveUtils.getResponsiveSpacing(
+          context,
+          AppSpacing.s16,
+        ),
+        vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+      ),
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20),
+        width: ResponsiveUtils.isMobile(context)
+            ? MediaQuery.of(context).size.width * 0.9
+            : MediaQuery.of(context).size.width * 0.5,
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.7,
+        ),
+        padding: EdgeInsets.all(
+          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+        ),
         decoration: BoxDecoration(
-          color: const Color(0xFFF5F5F5), // Light gray background
-          borderRadius: BorderRadius.circular(20),
+          color: AppTheme.discoveryPopupBackground,
+          borderRadius: BorderRadius.circular(
+            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+          ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+              blurRadius: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s8,
+              ),
+              offset: Offset(
+                0,
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4),
+              ),
             ),
           ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Header with close icon
-            Padding(
-              padding: const EdgeInsets.only(top: 20, left: 20, right: 20),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Container(
-                      width: 20,
-                      height: 2,
-                      decoration: BoxDecoration(
-                        color: AppTheme.textPrimary,
-                        borderRadius: BorderRadius.circular(1),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Header spacing - reduced for mobile
+              SizedBox(
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  ResponsiveUtils.isMobile(context)
+                      ? AppSpacing.s8
+                      : AppSpacing.s16,
+                ),
+              ),
+
+              // Title
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
+                ),
+                child: Text(
+                  'Connect to Hub?',
+                  style: AppTextStyles.h4(color: AppTheme.textColor).copyWith(
+                    fontSize: ResponsiveUtils.getResponsiveFontSize(
+                      context,
+                      ResponsiveUtils.isMobile(context) ? 20 : 24,
+                    ),
+                  ),
+                ),
+              ),
+
+              SizedBox(
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  ResponsiveUtils.isMobile(context)
+                      ? AppSpacing.s8
+                      : AppSpacing.s16,
+                ),
+              ),
+
+              // Question text
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
+                ),
+                child: Text(
+                  'Do you want to connect to this hub?',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.body(color: AppTheme.textColor).copyWith(
+                    fontSize: ResponsiveUtils.getResponsiveFontSize(
+                      context,
+                      ResponsiveUtils.isMobile(context) ? 14 : 16,
+                    ),
+                  ),
+                ),
+              ),
+
+              SizedBox(
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  ResponsiveUtils.isMobile(context)
+                      ? AppSpacing.s16
+                      : AppSpacing.s32,
+                ),
+              ),
+
+              // Server information card
+              Container(
+                margin: EdgeInsets.symmetric(
+                  horizontal: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
+                ),
+                padding: EdgeInsets.all(
+                  ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    ResponsiveUtils.isMobile(context)
+                        ? AppSpacing.s16
+                        : AppSpacing.s24,
+                  ),
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.serverCardBackground,
+                  borderRadius: BorderRadius.circular(
+                    ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s12,
+                    ),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.1),
+                      blurRadius: ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s4,
                       ),
-                    ),
-                  ),
-                  const Spacer(),
-                ],
-              ),
-            ),
-            
-            // Title
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                'Connect to Hub',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-            ),
-            
-            const SizedBox(height: 20),
-            
-            // Question text
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                'Are you sure you want to connect to this hub?',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-            ),
-            
-            const SizedBox(height: 30),
-            
-            // Server information card
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 20),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppTheme.serverCardBackground,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  // Server icon
-                  Container(
-                    width: 50,
-                    height: 50,
-                    decoration: const BoxDecoration(
-                      color: AppTheme.serverCardIconBackground,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: SvgPicture.asset(
-                        'assets/icons/server_list_icon.svg',
-                        width: 24,
-                        height: 24,
-                        colorFilter: const ColorFilter.mode(
-                          AppTheme.serverCardIconColor,
-                          BlendMode.srcIn,
+                      offset: Offset(
+                        0,
+                        ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s2,
                         ),
                       ),
                     ),
-                  ),
-                  
-                  const SizedBox(height: 16),
-                  
-                  // Server name
-                  Text(
-                    server.name,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textWhite,
-                    ),
-                  ),
-                  
-                  const SizedBox(height: 8),
-                  
-                  // IP address
-                  Text(
-                    server.ipAddress,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      color: AppTheme.textWhite70,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            
-            const SizedBox(height: 40),
-            
-            // Action buttons
-            Padding(
-              padding: const EdgeInsets.only(left: 20, right: 20, bottom: 20),
-              child: Row(
-                children: [
-                  // Cancel button
-                  Expanded(
-                    child: Container(
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: Colors.red,
-                        borderRadius: BorderRadius.circular(12),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    // Server icon
+                    Container(
+                      width: ResponsiveUtils.getResponsiveIconSize(
+                        context,
+                        ResponsiveUtils.isMobile(context) ? 32 : 36,
                       ),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () => Navigator.of(context).pop(),
-                          borderRadius: BorderRadius.circular(12),
-                          child: const Center(
-                            child: Text(
-                              'Cancel',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
+                      height: ResponsiveUtils.getResponsiveIconSize(
+                        context,
+                        ResponsiveUtils.isMobile(context) ? 32 : 36,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.serverIconBackground,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: SvgPicture.asset(
+                          'assets/icons/server_list_icon.svg',
+                          width: ResponsiveUtils.getResponsiveIconSize(
+                            context,
+                            ResponsiveUtils.isMobile(context) ? 20 : 24,
+                          ),
+                          height: ResponsiveUtils.getResponsiveIconSize(
+                            context,
+                            ResponsiveUtils.isMobile(context) ? 20 : 24,
+                          ),
+                          colorFilter: ColorFilter.mode(
+                            AppTheme.serverIconColor,
+                            BlendMode.srcIn,
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  
-                  const SizedBox(width: 16),
-                  
-                  // Confirm button
-                  Expanded(
-                    child: Container(
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: AppTheme.serverCardBackground,
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.1),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+
+                    SizedBox(
+                      height: ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        ResponsiveUtils.isMobile(context)
+                            ? AppSpacing.s8
+                            : AppSpacing.s16,
                       ),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () {
-                            Navigator.of(context).pop();
-                            // Navigate to LoginScreen
-                            Navigator.pushReplacement(
+                    ),
+
+                    // Server name
+                    Text(
+                      widget.server.name,
+                      style: AppTextStyles.body(color: AppTheme.textColor)
+                          .copyWith(
+                            fontSize: ResponsiveUtils.getResponsiveFontSize(
                               context,
-                              MaterialPageRoute(
-                                builder: (context) => const LoginScreen(),
+                              ResponsiveUtils.isMobile(context) ? 16 : 18,
+                            ),
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+
+                    SizedBox(
+                      height: ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        ResponsiveUtils.isMobile(context)
+                            ? AppSpacing.s4
+                            : AppSpacing.s8,
+                      ),
+                    ),
+
+                    // IP address with port
+                    Text(
+                      widget.server.port != null
+                          ? '${widget.server.ipAddress}:${widget.server.port}'
+                          : widget.server.ipAddress,
+                      style: AppTextStyles.bodySmall(color: AppTheme.textColor)
+                          .copyWith(
+                            fontSize: ResponsiveUtils.getResponsiveFontSize(
+                              context,
+                              ResponsiveUtils.isMobile(context) ? 14 : 16,
+                            ),
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+
+              SizedBox(
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  ResponsiveUtils.isMobile(context)
+                      ? AppSpacing.s24
+                      : AppSpacing.s48,
+                ),
+              ),
+
+              // Action buttons
+              Padding(
+                padding: EdgeInsets.only(
+                  left: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
+                  right: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
+                  bottom: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    // Cancel button
+                    Expanded(
+                      child: Container(
+                        height: ResponsiveUtils.getResponsiveButtonHeight(
+                          context,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(
+                            ResponsiveUtils.getResponsiveSpacing(
+                              context,
+                              AppSpacing.s12,
+                            ),
+                          ),
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () => Navigator.of(context).pop(),
+                            borderRadius: BorderRadius.circular(
+                              ResponsiveUtils.getResponsiveSpacing(
+                                context,
+                                AppSpacing.s12,
                               ),
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(12),
-                          child: const Center(
-                            child: Text(
-                              'Confirm',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                            ),
+                            child: Center(
+                              child: Text(
+                                'Cancel',
+                                style:
+                                    AppTextStyles.button(
+                                      color: AppTheme.popupButtonColor,
+                                    ).copyWith(
+                                      fontSize:
+                                          ResponsiveUtils.getResponsiveFontSize(
+                                            context,
+                                            ResponsiveUtils.isMobile(context)
+                                                ? 14
+                                                : 16,
+                                          ),
+                                    ),
                               ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+
+                    SizedBox(
+                      width: ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s16,
+                      ),
+                    ),
+
+                    // Confirm button
+                    Expanded(
+                      child: Container(
+                        height: ResponsiveUtils.getResponsiveButtonHeight(
+                          context,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(
+                            ResponsiveUtils.getResponsiveSpacing(
+                              context,
+                              AppSpacing.s12,
+                            ),
+                          ),
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () async {
+                              // Stop server discovery when user confirms selection
+                              final serverDiscoveryViewModel =
+                                  Provider.of<ServerDiscoveryViewModel>(
+                                    context,
+                                    listen: false,
+                                  );
+                              serverDiscoveryViewModel.stopDiscovery();
+
+                              // Store the selected server
+                              ServerManager().setSelectedServer(widget.server);
+
+                              // Check if this is the last logged in server
+                              final loginViewModel =
+                                  Provider.of<LoginViewModel>(
+                                    context,
+                                    listen: false,
+                                  );
+
+                              final lastLoggedInServer = await loginViewModel
+                                  .getLastLoggedInServer();
+                              final isLastLoggedInServer =
+                                  lastLoggedInServer != null &&
+                                  widget.server.ipAddress ==
+                                      lastLoggedInServer.ipAddress &&
+                                  widget.server.port == lastLoggedInServer.port;
+
+                              if (isLastLoggedInServer) {
+                                // Check API health for last logged in server
+                                final apiHealthCheck = await _checkApiHealth(
+                                  widget.server,
+                                  loginViewModel,
+                                );
+
+                                if (apiHealthCheck) {
+                                  Navigator.of(context).pop();
+                                  if (mounted) {
+                                    Navigator.pushReplacement(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => DashboardScreen(),
+                                      ),
+                                    );
+                                  }
+                                } else {
+                                  if (mounted) {
+                                    Navigator.pushReplacement(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const WelcomeScreen(),
+                                      ),
+                                    );
+                                  }
+                                }
+                              } else {
+                                Navigator.of(context).pop();
+                                // For non-last-logged-in servers, use existing logic
+                                final isLoggedIn = await loginViewModel
+                                    .checkLoginStatusAndRefresh();
+
+                                if (isLoggedIn) {
+                                  // User is already logged in with valid token, go to DashboardScreen
+                                  if (mounted) {
+                                    Navigator.pushReplacement(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => DashboardScreen(),
+                                      ),
+                                    );
+                                  }
+                                } else {
+                                  // No valid token, go to CreateProfileScreen
+                                  if (mounted) {
+                                    Navigator.pushReplacement(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const CreateProfileScreen(),
+                                      ),
+                                    );
+                                  }
+                                }
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(
+                              ResponsiveUtils.getResponsiveSpacing(
+                                context,
+                                AppSpacing.s12,
+                              ),
+                            ),
+                            child: Center(
+                              child: Text(
+                                'Confirm',
+                                style:
+                                    AppTextStyles.button(
+                                      color: AppTheme.popupButtonColor,
+                                    ).copyWith(
+                                      fontSize:
+                                          ResponsiveUtils.getResponsiveFontSize(
+                                            context,
+                                            ResponsiveUtils.isMobile(context)
+                                                ? 14
+                                                : 16,
+                                          ),
+                                    ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  /// Check API health by calling the /api/ endpoint
+  Future<bool> _checkApiHealth(
+    DiscoveredServer server,
+    LoginViewModel loginViewModel,
+  ) async {
+    try {
+      final tokenData = await loginViewModel.getStoredTokenData();
+
+      if (tokenData == null) {
+        // ❌ No token data available for API health check');
+        return false;
+      }
+
+      final accessToken = tokenData['access_token'] as String;
+      final baseUrl =
+          widget.server.baseUrl ??
+          'http://${widget.server.ipAddress}:${widget.server.port ?? 8123}';
+      final apiUrl = '$baseUrl/api/';
+
+      // 🔍 Making API health check request to: $apiUrl');
+
+      final response = await http
+          .get(
+            Uri.parse(apiUrl),
+            headers: {
+              'accept': 'application/json',
+              'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      // 🔍 API health check response status: ${response.statusCode}');
+      // 🔍 API health check response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        try {
+          final responseData = jsonDecode(response.body);
+          if (responseData['message'] == 'API running.') {
+            // ✅ API health check successful - API is running');
+            return true;
+          } else {
+            return false;
+          }
+        } catch (e) {
+          // ❌ API health check failed - invalid JSON response: $e');
+          return false;
+        }
+      } else if (response.statusCode == 401) {
+        // Try to refresh the token
+        final refreshSuccess = await _attemptTokenRefresh(loginViewModel);
+        if (refreshSuccess) {
+          // ✅ Token refresh successful, retrying API health check');
+          // Retry the API health check with refreshed token
+          return await _retryApiHealthCheck(server, loginViewModel);
+        } else {
+          // ❌ Token refresh failed, logging out user in background');
+          await _logoutUserInBackground(loginViewModel);
+          return false;
+        }
+      } else {
+        return false;
+      }
+    } catch (e) {
+      // 💥 Error during API health check: $e');
+      return false;
+    }
+  }
+
+  /// Retry API health check after token refresh
+  Future<bool> _retryApiHealthCheck(
+    DiscoveredServer server,
+    LoginViewModel loginViewModel,
+  ) async {
+    try {
+      final tokenData = await loginViewModel.getStoredTokenData();
+      if (tokenData == null) {
+        // ❌ No token data available after refresh');
+        return false;
+      }
+
+      final accessToken = tokenData['access_token'] as String;
+      final baseUrl =
+          widget.server.baseUrl ??
+          'http://${widget.server.ipAddress}:${widget.server.port ?? 8123}';
+      final apiUrl = '$baseUrl/api/';
+
+      // 🔍 Retrying API health check request to: $apiUrl');
+
+      final response = await http
+          .get(
+            Uri.parse(apiUrl),
+            headers: {
+              'accept': 'application/json',
+              'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        try {
+          final responseData = jsonDecode(response.body);
+          if (responseData['message'] == 'API running.') {
+            // ✅ Retry API health check successful - API is running');
+            return true;
+          } else {
+            return false;
+          }
+        } catch (e) {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    } catch (e) {
+      // 💥 Error during retry API health check: $e');
+      return false;
+    }
+  }
+
+  /// Attempt to refresh the access token
+  Future<bool> _attemptTokenRefresh(LoginViewModel loginViewModel) async {
+    try {
+      // 🔄 Attempting token refresh in dialog...');
+
+      // Use the existing token refresh logic from LoginViewModel
+      final refreshSuccess = await loginViewModel.checkLoginStatusAndRefresh();
+
+      if (refreshSuccess) {
+        // ✅ Token refresh successful in dialog');
+        return true;
+      } else {
+        // ❌ Token refresh failed in dialog');
+        return false;
+      }
+    } catch (e) {
+      // 💥 Error during token refresh in dialog: $e');
+      return false;
+    }
+  }
+
+  /// Logout user in background without showing UI
+  Future<void> _logoutUserInBackground(LoginViewModel loginViewModel) async {
+    try {
+      // 🚪 Logging out user in background from dialog...');
+
+      // Clear stored token data
+      await loginViewModel.clearStoredTokenData();
+
+      // ✅ User logged out successfully in background from dialog');
+    } catch (e) {
+      // 💥 Error during background logout from dialog: $e');
+    }
   }
 }
