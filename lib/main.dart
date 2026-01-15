@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screens/server_discovery_screen.dart';
 import 'theme/app_theme.dart';
+import 'utils/responsive_utils.dart';
 import 'viewmodels/create_profile_viewmodel.dart';
 import 'viewmodels/login_viewmodel.dart';
 import 'viewmodels/server_discovery_viewmodel.dart';
@@ -67,7 +68,7 @@ class _SplashScreenState extends State<SplashScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       AppTheme.initializeTheme(context);
     });
-    _navigateToAppropriateScreen();
+    // _navigateToAppropriateScreen();
   }
 
   _navigateToAppropriateScreen() async {
@@ -84,18 +85,157 @@ class _SplashScreenState extends State<SplashScreen> {
     }
   }
 
+  void _onStartButtonPressed() {
+    _navigateToAppropriateScreen();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        child: SvgPicture.asset(
-          'assets/images/splash_full.svg',
-          fit: BoxFit.cover,
-          width: double.infinity,
-          height: double.infinity,
-        ),
+      body: Stack(
+        children: [
+          // Background SVG
+          SvgPicture.asset(
+            'assets/images/splash_full.svg',
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+          ),
+
+          // Content overlay - positioned 20% from bottom
+          Positioned(
+            bottom: MediaQuery.of(context).size.height * 0.2,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Slogan Text Section
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // First line: "Simplify your home."
+                      Text(
+                        'Simplify your home.',
+                        style: AppTextStyles.h4(color: AppTheme.textWhite)
+                            .copyWith(
+                              fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                context,
+                                AppTextStyles.h4().fontSize ?? 30,
+                              ),
+                              fontWeight: FontWeight.bold,
+                            ),
+                        textAlign: TextAlign.center,
+                      ),
+
+                      SizedBox(
+                        height: ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s8,
+                        ),
+                      ),
+
+                      // Second line: "with smart control."
+                      Text(
+                        'with smart control.',
+                        style: AppTextStyles.body(color: AppTheme.textWhite)
+                            .copyWith(
+                              fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                context,
+                                AppTextStyles.body().fontSize ?? 14,
+                              ),
+                              fontWeight: FontWeight.w400,
+                            ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+
+                  SizedBox(
+                    height: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s32,
+                    ),
+                  ),
+
+                  // Start Button
+                  Center(
+                    child: GestureDetector(
+                      onTap: _onStartButtonPressed,
+                      child: Container(
+                        width:
+                            ResponsiveUtils.getResponsiveButtonWidth(context) *
+                            1.2,
+                        height: ResponsiveUtils.getResponsiveButtonHeight(
+                          context,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.backgroundWhite,
+                          borderRadius: BorderRadius.circular(
+                            ResponsiveUtils.getResponsiveSpacing(
+                              context,
+                              AppSpacing.s16,
+                            ),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppTheme.shadowColor,
+                              blurRadius: ResponsiveUtils.getResponsiveSpacing(
+                                context,
+                                AppSpacing.s8,
+                              ),
+                              offset: Offset(
+                                0,
+                                ResponsiveUtils.getResponsiveSpacing(
+                                  context,
+                                  AppSpacing.s2,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.arrow_forward,
+                              color: AppTheme.splashButtonFontColor,
+                              size: ResponsiveUtils.getResponsiveIconSize(
+                                context,
+                                AppSpacing.s24,
+                              ),
+                            ),
+                            SizedBox(
+                              width: ResponsiveUtils.getResponsiveSpacing(
+                                context,
+                                AppSpacing.s8,
+                              ),
+                            ),
+                            Text(
+                              'Start',
+                              style:
+                                  AppTextStyles.button(
+                                    color: AppTheme.splashButtonFontColor,
+                                  ).copyWith(
+                                    fontSize:
+                                        ResponsiveUtils.getResponsiveFontSize(
+                                          context,
+                                          AppTextStyles.button().fontSize ?? 16,
+                                        ),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

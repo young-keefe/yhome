@@ -6,9 +6,11 @@ class AppTheme {
   // Dark mode flag
   static bool _isDarkMode = false;
   static bool _isInitialized = false;
-  
+
   // Theme change notifier for widgets to listen to theme changes
-  static final ValueNotifier<bool> themeNotifier = ValueNotifier<bool>(_isDarkMode);
+  static final ValueNotifier<bool> themeNotifier = ValueNotifier<bool>(
+    _isDarkMode,
+  );
 
   // Initialize theme based on system preference
   static void initializeTheme(BuildContext context) {
@@ -20,6 +22,11 @@ class AppTheme {
     }
   }
 
+  // NEW UI START
+  //NEW UI
+  static const Color splashButtonFontColor = Color(0xFF2E8BC5);
+
+  // NEW UI END
   // Light Mode Colors
   static const Color lightBackground = Color(0xFFF6FBF4);
   static const Color lightServerCardBackground = Color(0xFFDFE4DD);
@@ -538,8 +545,9 @@ class AppTheme {
       _isDarkMode ? darkProfileBorderColor : lightProfileBorderColor;
   static Color get profileIconColor =>
       _isDarkMode ? darkProfileIconColor : lightProfileIconColor;
-  static Color get profileShutdownTextColor =>
-      _isDarkMode ? darkProfileShutdownTextColor : lightProfileShutdownTextColor;
+  static Color get profileShutdownTextColor => _isDarkMode
+      ? darkProfileShutdownTextColor
+      : lightProfileShutdownTextColor;
   static Color get profileCardBackground =>
       _isDarkMode ? darkProfileCardBackground : lightProfileCardBackground;
 
@@ -612,24 +620,21 @@ class AppTheme {
       _isDarkMode ? darkSelectScreenTextColor : lightSelectScreenTextColor;
   static Color get selectScreenTableBorder =>
       _isDarkMode ? darkSelectScreenTableBorder : lightSelectScreenTableBorder;
-  static Color get selectScreenTableDivider =>
-      _isDarkMode ? darkSelectScreenTableDivider : lightSelectScreenTableDivider;
-  static Color get selectScreenCheckboxUnselected =>
-      _isDarkMode
-          ? darkSelectScreenCheckboxUnselected
-          : lightSelectScreenCheckboxUnselected;
-  static Color get selectScreenCheckboxSelected =>
-      _isDarkMode
-          ? darkSelectScreenCheckboxSelected
-          : lightSelectScreenCheckboxSelected;
-  static Color get selectScreenNextButtonBg =>
-      _isDarkMode
-          ? darkSelectScreenNextButtonBg
-          : lightSelectScreenNextButtonBg;
-  static Color get selectScreenNextButtonText =>
-      _isDarkMode
-          ? darkSelectScreenNextButtonText
-          : lightSelectScreenNextButtonText;
+  static Color get selectScreenTableDivider => _isDarkMode
+      ? darkSelectScreenTableDivider
+      : lightSelectScreenTableDivider;
+  static Color get selectScreenCheckboxUnselected => _isDarkMode
+      ? darkSelectScreenCheckboxUnselected
+      : lightSelectScreenCheckboxUnselected;
+  static Color get selectScreenCheckboxSelected => _isDarkMode
+      ? darkSelectScreenCheckboxSelected
+      : lightSelectScreenCheckboxSelected;
+  static Color get selectScreenNextButtonBg => _isDarkMode
+      ? darkSelectScreenNextButtonBg
+      : lightSelectScreenNextButtonBg;
+  static Color get selectScreenNextButtonText => _isDarkMode
+      ? darkSelectScreenNextButtonText
+      : lightSelectScreenNextButtonText;
   static Color get selectScreenDeviceOffBg =>
       _isDarkMode ? darkSelectScreenDeviceOffBg : lightSelectScreenDeviceOffBg;
   static Color get selectScreenDevicePercentageText => _isDarkMode
@@ -637,8 +642,9 @@ class AppTheme {
       : lightSelectScreenDevicePercentageText;
   static Color get selectScreenFieldBg =>
       _isDarkMode ? darkSelectScreenFieldBg : lightSelectScreenFieldBg;
-  static Color get selectScreenSliderActive =>
-      _isDarkMode ? darkSelectScreenSliderActive : lightSelectScreenSliderActive;
+  static Color get selectScreenSliderActive => _isDarkMode
+      ? darkSelectScreenSliderActive
+      : lightSelectScreenSliderActive;
   static Color get selectScreenSliderInactive => _isDarkMode
       ? darkSelectScreenSliderInactive
       : lightSelectScreenSliderInactive;
