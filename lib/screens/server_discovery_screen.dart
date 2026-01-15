@@ -34,18 +34,20 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
   bool _isCheckingToken = true;
   bool _hasValidToken = false;
   bool _isBottomSheetShowing = false;
+  bool _isManualEntryDialogShowing = false;
+  DiscoveredServer? _selectedServer;
 
   @override
   void initState() {
     super.initState();
     // Set status bar style
     AppTheme.updateStatusBarStyle();
-    
+
     // Initialize checking state - this ensures loader shows immediately
     setState(() {
       _isCheckingToken = true;
     });
-    
+
     // Immediately clear any existing servers and stop discovery
     // This prevents servers from showing if viewModel already has them from previous session
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -59,7 +61,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
         }
       }
     });
-    
+
     // Check WiFi connectivity before starting discovery
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       _isLastLoggedInServer = await _checkLastLoggedInServer();
@@ -73,7 +75,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
       await _checkTokenAndProceed();
     });
   }
-  
+
   /// Check if user has valid token, then proceed accordingly
   Future<void> _checkTokenAndProceed() async {
     // Wait for context to be available
@@ -83,27 +85,27 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
         return;
       }
     }
-    
+
     // Stop any ongoing discovery and clear servers BEFORE checking token
     // This ensures no servers are shown during token check
     final viewModel = context.read<ServerDiscoveryViewModel>();
     viewModel.stopDiscovery();
     viewModel.clearDiscoveredServers();
-    
+
     try {
       final loginViewModel = context.read<LoginViewModel>();
       final hasValidToken = await loginViewModel.isLoggedIn();
-      
+
       if (!mounted) {
         return;
       }
-      
+
       // Set state to show loader and prevent server list from showing
       setState(() {
         _isCheckingToken = false;
         _hasValidToken = hasValidToken;
       });
-      
+
       if (hasValidToken) {
         // User has valid token, show loader and navigate after 1 second
         await Future.delayed(const Duration(seconds: 1));
@@ -115,7 +117,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
         // Token is not valid, proceed with discovery
         // Discovery will only start now, after token check is complete
         if (mounted) {
-      await _startDiscoveryProcess();
+          await _startDiscoveryProcess();
         }
       }
     } catch (e) {
@@ -267,27 +269,27 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
     if (_hasValidToken || _isCheckingToken) {
       return;
     }
-    
+
     // Only proceed if token check is complete and token is not valid
     if (!mounted) {
       return;
     }
-    
+
     final viewModel = context.read<ServerDiscoveryViewModel>();
-    
+
     // Keep loader visible while checking auto-login to prevent server list from showing
     // Set a flag to indicate we're checking auto-login
     setState(() {
       _isCheckingToken = true; // Keep loader visible during auto-login check
     });
-    
+
     // Attempt direct auto-login first
     await viewModel.triggerDirectAutoLogin();
-    
+
     if (!mounted) {
       return;
     }
-    
+
     // Check if auto-login succeeded
     if (viewModel.autoLoginServer != null) {
       // Auto-login succeeded, navigate to dashboard
@@ -302,9 +304,9 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
       setState(() {
         _isCheckingToken = false; // Now we can show servers
       });
-      
+
       if (mounted) {
-      viewModel.startDiscovery();
+        viewModel.startDiscovery();
       }
     }
   }
@@ -363,7 +365,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
     if (_isCheckingToken || _hasValidToken) {
       return;
     }
-    
+
     // Check for auto-login as soon as servers are discovered (before scanning completes)
     if (viewModel.hasServers && !_hasCheckedAutoLogin) {
       _hasCheckedAutoLogin = true;
@@ -411,70 +413,6 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: LayoutBuilder(
-        builder: (context, constraints) {
-          final bool isMobile = ResponsiveUtils.isMobile(context);
-          final double buttonWidth = isMobile
-              ? MediaQuery.of(context).size.width * 0.7
-              : MediaQuery.of(context).size.width * 0.45;
-          final double borderRadius = ResponsiveUtils.getResponsiveSpacing(
-            context,
-            AppSpacing.s12,
-          );
-
-          return ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: buttonWidth),
-            child: Container(
-              height: ResponsiveUtils.getResponsiveButtonHeight(context),
-              decoration: BoxDecoration(
-                color: AppTheme.splashButtonBackgroundColor,
-                borderRadius: BorderRadius.circular(borderRadius),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.shadowColor,
-                    blurRadius: ResponsiveUtils.getResponsiveSpacing(
-                      context,
-                      AppSpacing.s8,
-                    ),
-                    offset: Offset(
-                      0,
-                      ResponsiveUtils.getResponsiveSpacing(
-                        context,
-                        AppSpacing.s2,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              child: Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(borderRadius),
-                child: InkWell(
-                  onTap: () => _showManualEntryDialog(context),
-                  borderRadius: BorderRadius.circular(borderRadius),
-                  child: Center(
-                    child: Text(
-                      'Add Manually',
-                      style: AppTextStyles.button(
-                        color: AppTheme.textWhite,
-                      ).copyWith(
-                        fontSize: ResponsiveUtils.getResponsiveFontSize(
-                          context,
-                          AppTextStyles.button().fontSize ?? 16,
-                        ),
-                        fontWeight: FontWeight.bold,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 1,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
       body: Stack(
         children: [
           // Background SVG
@@ -484,7 +422,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
             width: double.infinity,
             height: double.infinity,
           ),
-          
+
           // Content overlay
           SafeArea(
             child: Consumer<ServerDiscoveryViewModel>(
@@ -502,29 +440,12 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                   children: [
                     // Header with blue background
                     _buildHeaderWithBackground(context, viewModel),
-                    
+
                     // Main content area
                     Expanded(
                       child: shouldShowLoader
                           ? _buildLoadingState(context)
                           : _buildContent(context, viewModel),
-                    ),
-                    
-                    // Version text at bottom
-                    Padding(
-                      padding: EdgeInsets.only(
-                        bottom: ResponsiveUtils.getResponsiveSpacing(
-                          context,
-                          AppSpacing.s16,
-                        ),
-                      ),
-                      child: _buildVersionInfo(),
-                    ),
-                    
-                    // Space for floating button
-                    SizedBox(
-                      height: ResponsiveUtils.getResponsiveButtonHeight(context) +
-                          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
                     ),
                   ],
                 );
@@ -551,7 +472,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
     } else if (viewModel.hasError) {
       title = 'Discovery failed';
     } else if (viewModel.hasServers && !viewModel.isDiscovering) {
-      title = 'Searching on network';
+      title = 'Discovered Servers';
     } else if (viewModel.hasServers && viewModel.isDiscovering) {
       title = 'Searching on network';
       showLoadingIcon = true;
@@ -720,7 +641,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
     if (_isCheckingToken || _hasValidToken) {
       return _buildLoadingState(context);
     }
-    
+
     // Only show server-related content if token check is complete AND token is not valid
     // This ensures servers are never shown while token check is in progress
     if (viewModel.hasError) {
@@ -752,107 +673,550 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
   ) {
     // Only show bottom sheet if it's not already showing
     if (!mounted || _isBottomSheetShowing) return;
-    
+
     setState(() {
       _isBottomSheetShowing = true;
+      _selectedServer = null; // Reset selected server when showing list
     });
-    
+
     final screenHeight = MediaQuery.of(context).size.height;
-    
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (context) => Container(
-        constraints: BoxConstraints(
-          maxHeight: screenHeight * 0.7,
-        ),
-        decoration: BoxDecoration(
-          color: AppTheme.backgroundWhite,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(
-              ResponsiveUtils.getResponsiveSpacing(
-                context,
-                AppSpacing.s16,
-              ),
-            ),
-            topRight: Radius.circular(
-              ResponsiveUtils.getResponsiveSpacing(
-                context,
-                AppSpacing.s16,
-              ),
-            ),
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Handle bar
-            Container(
-              margin: EdgeInsets.only(
-                top: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s12,
-                ),
-              ),
-              width: ResponsiveUtils.getResponsiveSpacing(
-                context,
-                AppSpacing.s48,
-              ),
-              height: ResponsiveUtils.getResponsiveSpacing(
-                context,
-                AppSpacing.s4,
-              ),
-              decoration: BoxDecoration(
-                color: AppTheme.textSecondary.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getResponsiveSpacing(
-                    context,
-                    AppSpacing.s2,
-                  ),
-                ),
-              ),
-            ),
-            
-            // Server list
-            Flexible(
-              child: RefreshIndicator(
-                onRefresh: () async {
-                  // Reset timer and restart discovery
-                  final viewModel = context.read<ServerDiscoveryViewModel>();
-                  viewModel.resetTimer();
-                  viewModel.startDiscovery();
-                  await Future.delayed(const Duration(seconds: 1));
-                },
-                color: AppTheme.splashButtonBackgroundColor,
-                backgroundColor: AppTheme.backgroundWhite,
-                child: ListView.builder(
-                  padding: EdgeInsets.all(
-                    ResponsiveUtils.getResponsiveSpacing(
-                      context,
-                      AppSpacing.s16,
-                    ),
-                  ),
-                  itemCount: servers.length,
-                  itemBuilder: (context, index) {
-                    final server = servers[index];
-                    return _buildServerCard(server);
-                  },
-                ),
-              ),
-            ),
-          ],
-        ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) {
+          // If a server is selected, show detail view
+          if (_selectedServer != null) {
+            return _buildServerDetailBottomSheet(
+              context,
+              _selectedServer!,
+              setModalState,
+            );
+          }
+
+          // Otherwise show server list
+          return _buildServerListBottomSheetContent(
+            context,
+            servers,
+            setModalState,
+          );
+        },
       ),
     ).whenComplete(() {
       if (mounted) {
         setState(() {
           _isBottomSheetShowing = false;
+          _selectedServer = null;
         });
       }
     });
   }
-  
+
+  Widget _buildServerListBottomSheetContent(
+    BuildContext context,
+    List<DiscoveredServer> servers,
+    StateSetter setModalState,
+  ) {
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.7,
+      ),
+      decoration: BoxDecoration(
+        color: AppTheme.backgroundWhite,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(
+            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+          ),
+          topRight: Radius.circular(
+            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+          ),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Handle bar
+          Container(
+            margin: EdgeInsets.only(
+              top: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s12,
+              ),
+            ),
+            width: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s48,
+            ),
+            height: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s4,
+            ),
+            decoration: BoxDecoration(
+              color: AppTheme.textSecondary.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s2),
+              ),
+            ),
+          ),
+
+          // Server list
+          Flexible(
+            child: RefreshIndicator(
+              onRefresh: () async {
+                // Reset timer and restart discovery
+                final viewModel = context.read<ServerDiscoveryViewModel>();
+                viewModel.resetTimer();
+                viewModel.startDiscovery();
+                await Future.delayed(const Duration(seconds: 1));
+              },
+              color: AppTheme.splashButtonBackgroundColor,
+              backgroundColor: AppTheme.backgroundWhite,
+              child: ListView.builder(
+                padding: EdgeInsets.only(
+                  top: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
+                  left: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
+                  right: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
+                  bottom:
+                      ResponsiveUtils.getResponsiveButtonHeight(context) +
+                      ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s12,
+                      ) +
+                      ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s32,
+                      ) + // Version text height
+                      ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s32,
+                      ) + // Padding
+                      ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s16,
+                      ), // Extra spacing
+                ),
+                itemCount: servers.length,
+                itemBuilder: (context, index) {
+                  final server = servers[index];
+                  return _buildServerCard(server, setModalState);
+                },
+              ),
+            ),
+          ),
+
+          // Version text
+          _buildVersionInfo(),
+          // Add Manually button and version text
+          Padding(
+            padding: EdgeInsets.symmetric(
+              vertical: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s8,
+              ),
+              horizontal: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s12,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Add Manually button
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final bool isMobile = ResponsiveUtils.isMobile(context);
+                    final double buttonWidth = isMobile
+                        ? MediaQuery.of(context).size.width * 0.6
+                        : MediaQuery.of(context).size.width * 0.42;
+                    final double borderRadius =
+                        ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s12,
+                        );
+
+                    return Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: buttonWidth),
+                        child: Container(
+                          width: double.infinity,
+                          height: ResponsiveUtils.getResponsiveButtonHeight(
+                            context,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.splashButtonBackgroundColor,
+                            borderRadius: BorderRadius.circular(borderRadius),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppTheme.shadowColor,
+                                blurRadius:
+                                    ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s8,
+                                    ),
+                                offset: Offset(
+                                  0,
+                                  ResponsiveUtils.getResponsiveSpacing(
+                                    context,
+                                    AppSpacing.s2,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(borderRadius),
+                            child: InkWell(
+                              onTap: () {
+                                // Set flag first to prevent bottom sheet from showing again
+                                setState(() {
+                                  _isManualEntryDialogShowing = true;
+                                  _isBottomSheetShowing = false;
+                                });
+                                if (_isBottomSheetShowing) {
+                                  Navigator.pop(context); // Close bottom sheet
+                                }
+                                // Small delay to ensure bottom sheet is closed before showing dialog
+                                Future.delayed(const Duration(milliseconds: 50), () {
+                                  if (mounted) {
+                                    _showManualEntryDialog(context);
+                                  }
+                                });
+                              },
+                              borderRadius: BorderRadius.circular(borderRadius),
+                              child: Center(
+                                child: Text(
+                                  'Add Manually',
+                                  style:
+                                      AppTextStyles.button(
+                                        color: AppTheme.textWhite,
+                                      ).copyWith(
+                                        fontSize:
+                                            ResponsiveUtils.getResponsiveFontSize(
+                                              context,
+                                              AppTextStyles.button().fontSize ??
+                                                  16,
+                                            ),
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+
+                SizedBox(
+                  height: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s56,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServerDetailBottomSheet(
+    BuildContext context,
+    DiscoveredServer server,
+    StateSetter setModalState,
+  ) {
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.7,
+      ),
+      decoration: BoxDecoration(
+        color: AppTheme.backgroundWhite,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(
+            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+          ),
+          topRight: Radius.circular(
+            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+          ),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Handle bar
+          Container(
+            margin: EdgeInsets.only(
+              top: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s12,
+              ),
+            ),
+            width: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s48,
+            ),
+            height: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s4,
+            ),
+            decoration: BoxDecoration(
+              color: AppTheme.textSecondary.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s2),
+              ),
+            ),
+          ),
+
+          // Server detail card
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Server card
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(
+                      ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s24,
+                      ),
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.serverCardBackgroundColor,
+                      borderRadius: BorderRadius.circular(
+                        ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s16,
+                        ),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        // Server icon
+                        Container(
+                          width: ResponsiveUtils.getResponsiveIconSize(
+                            context,
+                            64,
+                          ),
+                          height: ResponsiveUtils.getResponsiveIconSize(
+                            context,
+                            64,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.serverIconBackgroundColor,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Center(
+                            child: SvgPicture.asset(
+                              'assets/images/server_icon.svg',
+                              width: ResponsiveUtils.getResponsiveIconSize(
+                                context,
+                                32,
+                              ),
+                              height: ResponsiveUtils.getResponsiveIconSize(
+                                context,
+                                32,
+                              ),
+                              colorFilter: ColorFilter.mode(
+                                AppTheme.textWhite,
+                                BlendMode.srcIn,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        SizedBox(
+                          height: ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s16,
+                          ),
+                        ),
+
+                        // Server name
+                        Text(
+                          server.name,
+                          style:
+                              AppTextStyles.body(
+                                color: AppTheme.serverNameTextColor,
+                              ).copyWith(
+                                fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                  context,
+                                  AppTextStyles.body().fontSize ?? 16,
+                                ),
+                                fontWeight: FontWeight.bold,
+                              ),
+                          textAlign: TextAlign.center,
+                        ),
+
+                        SizedBox(
+                          height: ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s8,
+                          ),
+                        ),
+
+                        // IP address
+                        Text(
+                          server.port != null
+                              ? '${server.ipAddress}:${server.port}'
+                              : server.ipAddress,
+                          style:
+                              AppTextStyles.bodySmall(
+                                color: AppTheme.serverIpTextColor,
+                              ).copyWith(
+                                fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                  context,
+                                  AppTextStyles.bodySmall().fontSize ?? 12,
+                                ),
+                              ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  SizedBox(
+                    height: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s32,
+                    ),
+                  ),
+
+                  // Connect button
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final bool isMobile = ResponsiveUtils.isMobile(context);
+                      final double buttonWidth = isMobile
+                          ? MediaQuery.of(context).size.width * 0.6
+                          : MediaQuery.of(context).size.width * 0.42;
+                      final double borderRadius =
+                          ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s12,
+                          );
+
+                      return Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: buttonWidth),
+                          child: Container(
+                            width: double.infinity,
+                            height: ResponsiveUtils.getResponsiveButtonHeight(
+                              context,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.splashButtonBackgroundColor,
+                              borderRadius: BorderRadius.circular(borderRadius),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppTheme.shadowColor,
+                                  blurRadius:
+                                      ResponsiveUtils.getResponsiveSpacing(
+                                        context,
+                                        AppSpacing.s8,
+                                      ),
+                                  offset: Offset(
+                                    0,
+                                    ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s2,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            child: Material(
+                              color: Colors.transparent,
+                              borderRadius: BorderRadius.circular(borderRadius),
+                              child: InkWell(
+                                onTap: () {
+                                  Navigator.pop(context); // Close bottom sheet
+                                  _onServerSelected(server);
+                                },
+                                borderRadius: BorderRadius.circular(
+                                  borderRadius,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.arrow_forward,
+                                      color: AppTheme.textWhite,
+                                      size:
+                                          ResponsiveUtils.getResponsiveIconSize(
+                                            context,
+                                            AppSpacing.s20,
+                                          ),
+                                    ),
+                                    SizedBox(
+                                      width:
+                                          ResponsiveUtils.getResponsiveSpacing(
+                                            context,
+                                            AppSpacing.s8,
+                                          ),
+                                    ),
+                                    Text(
+                                      'Connect',
+                                      style:
+                                          AppTextStyles.button(
+                                            color: AppTheme.textWhite,
+                                          ).copyWith(
+                                            fontSize:
+                                                ResponsiveUtils.getResponsiveFontSize(
+                                                  context,
+                                                  AppTextStyles.button()
+                                                          .fontSize ??
+                                                      16,
+                                                ),
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showServerDetailInBottomSheet(
+    DiscoveredServer server,
+    StateSetter setModalState,
+  ) {
+    setModalState(() {
+      _selectedServer = server;
+    });
+  }
+
   Widget _buildLoadingState(BuildContext context) {
     return Center(
       child: Column(
@@ -1238,13 +1602,16 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
     );
   }
 
-  Widget _buildServerCard(DiscoveredServer server) {
+  Widget _buildServerCard(
+    DiscoveredServer server, [
+    StateSetter? setModalState,
+  ]) {
     return Container(
       margin: EdgeInsets.only(
         bottom: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
       ),
       decoration: BoxDecoration(
-        color: AppTheme.serverCardBackground,
+        color: AppTheme.serverCardBackgroundColor,
         borderRadius: BorderRadius.circular(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
         ),
@@ -1252,7 +1619,13 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => _onServerSelected(server),
+          onTap: () {
+            if (setModalState != null) {
+              _showServerDetailInBottomSheet(server, setModalState);
+            } else {
+              _onServerSelected(server);
+            }
+          },
           borderRadius: BorderRadius.circular(
             ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
           ),
@@ -1266,7 +1639,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                   width: ResponsiveUtils.getResponsiveIconSize(context, 40),
                   height: ResponsiveUtils.getResponsiveIconSize(context, 40),
                   decoration: BoxDecoration(
-                    color: AppTheme.splashButtonBackgroundColor,
+                    color: AppTheme.serverIconBackgroundColor,
                     shape: BoxShape.circle,
                   ),
                   child: Center(
@@ -1296,11 +1669,13 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                     children: [
                       Text(
                         server.name,
-                        style: AppTextStyles.body(color: AppTheme.textPrimary)
-                            .copyWith(
+                        style:
+                            AppTextStyles.body(
+                              color: AppTheme.serverNameTextColor,
+                            ).copyWith(
                               fontSize: ResponsiveUtils.getResponsiveFontSize(
                                 context,
-                                16,
+                                AppTextStyles.body().fontSize ?? 16,
                               ),
                               fontWeight: FontWeight.bold,
                             ),
@@ -1315,14 +1690,15 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                         server.port != null
                             ? '${server.ipAddress}:${server.port}'
                             : server.ipAddress,
-                        style: AppTextStyles.bodySmall(
-                          color: AppTheme.textPrimary,
-                        ).copyWith(
-                          fontSize: ResponsiveUtils.getResponsiveFontSize(
-                            context,
-                            12,
-                          ),
-                        ),
+                        style:
+                            AppTextStyles.bodySmall(
+                              color: AppTheme.serverIpTextColor,
+                            ).copyWith(
+                              fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                context,
+                                AppTextStyles.bodySmall().fontSize ?? 12,
+                              ),
+                            ),
                       ),
                     ],
                   ),
@@ -1351,6 +1727,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
     final portController = TextEditingController(text: '8123');
     final isDarkMode = AppTheme.isDarkMode;
 
+    // Flag is already set in the onTap handler, so we don't need to set it again
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -1377,13 +1754,13 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
               ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
             ),
             decoration: BoxDecoration(
-              color: AppTheme.discoveryPopupBackground,
+              color: AppTheme.backgroundWhite,
               borderRadius: BorderRadius.circular(
                 ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
+                  color: AppTheme.shadowColor,
                   blurRadius: ResponsiveUtils.getResponsiveSpacing(
                     context,
                     AppSpacing.s8,
@@ -1406,12 +1783,14 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                   // Title
                   Text(
                     'Manual Server Entry',
-                    style: AppTextStyles.h4(color: AppTheme.textColor).copyWith(
-                      fontSize: ResponsiveUtils.getResponsiveFontSize(
-                        context,
-                        ResponsiveUtils.isMobile(context) ? 20 : 24,
-                      ),
-                    ),
+                    style: AppTextStyles.h4(color: AppTheme.serverNameTextColor)
+                        .copyWith(
+                          fontSize: ResponsiveUtils.getResponsiveFontSize(
+                            context,
+                            ResponsiveUtils.isMobile(context) ? 20 : 24,
+                          ),
+                          fontWeight: FontWeight.bold,
+                        ),
                   ),
                   SizedBox(
                     height: ResponsiveUtils.getResponsiveSpacing(
@@ -1422,8 +1801,10 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                   // IP Address Field
                   TextField(
                     controller: ipController,
-                    style: AppTextStyles.body(color: AppTheme.textColor)
-                        .copyWith(
+                    style:
+                        AppTextStyles.body(
+                          color: AppTheme.serverNameTextColor,
+                        ).copyWith(
                           fontSize: ResponsiveUtils.getResponsiveFontSize(
                             context,
                             16,
@@ -1436,7 +1817,9 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                       labelText: 'IP Address',
                       labelStyle:
                           AppTextStyles.body(
-                            color: AppTheme.textColor.withOpacity(0.7),
+                            color: AppTheme.serverNameTextColor.withOpacity(
+                              0.7,
+                            ),
                           ).copyWith(
                             fontSize: ResponsiveUtils.getResponsiveFontSize(
                               context,
@@ -1446,7 +1829,9 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                       hintText: '192.168.1.4',
                       hintStyle:
                           AppTextStyles.body(
-                            color: AppTheme.textColor.withOpacity(0.5),
+                            color: AppTheme.serverNameTextColor.withOpacity(
+                              0.5,
+                            ),
                           ).copyWith(
                             fontSize: ResponsiveUtils.getResponsiveFontSize(
                               context,
@@ -1490,9 +1875,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                         ),
                       ),
                       filled: true,
-                      fillColor: isDarkMode
-                          ? AppTheme.discoveryPopupBackground
-                          : AppTheme.devicesGridBgColor,
+                      fillColor: AppTheme.serverCardBackgroundColor,
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: ResponsiveUtils.getResponsiveSpacing(
                           context,
@@ -1514,8 +1897,10 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                   // Port Field
                   TextField(
                     controller: portController,
-                    style: AppTextStyles.body(color: AppTheme.textColor)
-                        .copyWith(
+                    style:
+                        AppTextStyles.body(
+                          color: AppTheme.serverNameTextColor,
+                        ).copyWith(
                           fontSize: ResponsiveUtils.getResponsiveFontSize(
                             context,
                             16,
@@ -1526,7 +1911,9 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                       labelText: 'Port',
                       labelStyle:
                           AppTextStyles.body(
-                            color: AppTheme.textColor.withOpacity(0.7),
+                            color: AppTheme.serverNameTextColor.withOpacity(
+                              0.7,
+                            ),
                           ).copyWith(
                             fontSize: ResponsiveUtils.getResponsiveFontSize(
                               context,
@@ -1536,7 +1923,9 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                       hintText: '8123',
                       hintStyle:
                           AppTextStyles.body(
-                            color: AppTheme.textColor.withOpacity(0.5),
+                            color: AppTheme.serverNameTextColor.withOpacity(
+                              0.5,
+                            ),
                           ).copyWith(
                             fontSize: ResponsiveUtils.getResponsiveFontSize(
                               context,
@@ -1580,9 +1969,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                         ),
                       ),
                       filled: true,
-                      fillColor: isDarkMode
-                          ? AppTheme.discoveryPopupBackground
-                          : AppTheme.devicesGridBgColor,
+                      fillColor: AppTheme.serverCardBackgroundColor,
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: ResponsiveUtils.getResponsiveSpacing(
                           context,
@@ -1622,7 +2009,9 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                           child: Material(
                             color: Colors.transparent,
                             child: InkWell(
-                              onTap: () => Navigator.of(context).pop(),
+                              onTap: () {
+                                Navigator.of(context).pop();
+                              },
                               borderRadius: BorderRadius.circular(
                                 ResponsiveUtils.getResponsiveSpacing(
                                   context,
@@ -1634,7 +2023,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                                   'Cancel',
                                   style:
                                       AppTextStyles.button(
-                                        color: AppTheme.popupButtonColor,
+                                        color: AppTheme.serverIpTextColor,
                                       ).copyWith(
                                         fontSize:
                                             ResponsiveUtils.getResponsiveFontSize(
@@ -1656,13 +2045,39 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                           AppSpacing.s16,
                         ),
                       ),
-                      // Add button
+                      // Connect button
                       Expanded(
                         child: Container(
                           height: ResponsiveUtils.getResponsiveButtonHeight(
                             context,
                           ),
                           decoration: BoxDecoration(
+                            color: AppTheme.splashButtonBackgroundColor,
+                            borderRadius: BorderRadius.circular(
+                              ResponsiveUtils.getResponsiveSpacing(
+                                context,
+                                AppSpacing.s12,
+                              ),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppTheme.shadowColor,
+                                blurRadius:
+                                    ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s8,
+                                    ),
+                                offset: Offset(
+                                  0,
+                                  ResponsiveUtils.getResponsiveSpacing(
+                                    context,
+                                    AppSpacing.s2,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          child: Material(
                             color: Colors.transparent,
                             borderRadius: BorderRadius.circular(
                               ResponsiveUtils.getResponsiveSpacing(
@@ -1670,9 +2085,6 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                                 AppSpacing.s12,
                               ),
                             ),
-                          ),
-                          child: Material(
-                            color: Colors.transparent,
                             child: InkWell(
                               onTap: () {
                                 final ip = ipController.text.trim();
@@ -1691,6 +2103,11 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                                 ServerManager().setSelectedServer(server);
 
                                 // Close dialog then navigate to CreateProfileScreen
+                                if (mounted) {
+                                  setState(() {
+                                    _isManualEntryDialogShowing = false;
+                                  });
+                                }
                                 Navigator.of(context).pop();
                                 if (mounted) {
                                   Navigator.pushReplacement(
@@ -1708,22 +2125,40 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                                   AppSpacing.s12,
                                 ),
                               ),
-                              child: Center(
-                                child: Text(
-                                  'Add',
-                                  style:
-                                      AppTextStyles.button(
-                                        color: AppTheme.popupButtonColor,
-                                      ).copyWith(
-                                        fontSize:
-                                            ResponsiveUtils.getResponsiveFontSize(
-                                              context,
-                                              ResponsiveUtils.isMobile(context)
-                                                  ? 14
-                                                  : 16,
-                                            ),
-                                      ),
-                                ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.arrow_forward,
+                                    color: AppTheme.textWhite,
+                                    size: ResponsiveUtils.getResponsiveIconSize(
+                                      context,
+                                      AppSpacing.s20,
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s8,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Connect',
+                                    style:
+                                        AppTextStyles.button(
+                                          color: AppTheme.textWhite,
+                                        ).copyWith(
+                                          fontSize:
+                                              ResponsiveUtils.getResponsiveFontSize(
+                                                context,
+                                                AppTextStyles.button()
+                                                        .fontSize ??
+                                                    16,
+                                              ),
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -1737,7 +2172,24 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
           ),
         );
       },
-    );
+    ).then((_) {
+      // Dialog closed - reset flag and show bottom sheet if needed
+      if (mounted) {
+        setState(() {
+          _isManualEntryDialogShowing = false;
+        });
+        // Show bottom sheet again immediately if it was closed without connecting
+        // Use a small delay to ensure dialog is fully closed and UI is ready
+        Future.delayed(const Duration(milliseconds: 50), () {
+          if (mounted) {
+            final viewModel = context.read<ServerDiscoveryViewModel>();
+            if (viewModel.hasServers && !_isBottomSheetShowing && !_isManualEntryDialogShowing) {
+              _showServerListBottomSheet(context, viewModel.discoveredServers);
+            }
+          }
+        });
+      }
+    });
   }
 
   Widget _buildVersionInfo() {
@@ -1749,7 +2201,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
             'v${snapshot.data!.version}',
             style:
                 AppTextStyles.bodySmall(
-                  color: Colors.white,
+                  color: AppTheme.splashButtonBackgroundColor,
                 ).copyWith(
                   fontSize: ResponsiveUtils.getResponsiveFontSize(context, 12),
                 ),

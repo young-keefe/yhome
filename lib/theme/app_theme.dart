@@ -26,6 +26,10 @@ class AppTheme {
   //NEW UI
   static const Color splashButtonFontColor = Color(0xFF2E8BC5);
   static const Color splashButtonBackgroundColor = Color(0xFF2E8BC5);
+  static const Color serverCardBackgroundColor = Color(0xFFF4F4F4);
+  static const Color serverIconBackgroundColor = Color(0xFF123A53);
+  static const Color serverNameTextColor = Color(0xFF171D19);
+  static const Color serverIpTextColor = Color(0xFF3F4943);
 
   // NEW UI END
   // Light Mode Colors
