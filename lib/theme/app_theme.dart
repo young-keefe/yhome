@@ -25,6 +25,7 @@ class AppTheme {
   // NEW UI START
   //NEW UI
   static const Color splashButtonFontColor = Color(0xFF2E8BC5);
+  static const Color splashButtonBackgroundColor = Color(0xFF2E8BC5);
 
   // NEW UI END
   // Light Mode Colors

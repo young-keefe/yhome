@@ -33,6 +33,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
   bool _isLastLoggedInServer = true;
   bool _isCheckingToken = true;
   bool _hasValidToken = false;
+  bool _isBottomSheetShowing = false;
 
   @override
   void initState() {
@@ -409,7 +410,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: Colors.transparent,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: LayoutBuilder(
         builder: (context, constraints) {
@@ -427,13 +428,22 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
             child: Container(
               height: ResponsiveUtils.getResponsiveButtonHeight(context),
               decoration: BoxDecoration(
-                color: AppTheme.welcomeStartButtonBg,
+                color: AppTheme.splashButtonBackgroundColor,
                 borderRadius: BorderRadius.circular(borderRadius),
                 boxShadow: [
                   BoxShadow(
                     color: AppTheme.shadowColor,
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
+                    blurRadius: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s8,
+                    ),
+                    offset: Offset(
+                      0,
+                      ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s2,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -445,16 +455,16 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                   borderRadius: BorderRadius.circular(borderRadius),
                   child: Center(
                     child: Text(
-                      'Add manually',
-                      style:
-                          AppTextStyles.button(
-                            color: AppTheme.welcomeStartButtonText,
-                          ).copyWith(
-                            fontSize: ResponsiveUtils.getResponsiveFontSize(
-                              context,
-                              16,
-                            ),
-                          ),
+                      'Add Manually',
+                      style: AppTextStyles.button(
+                        color: AppTheme.textWhite,
+                      ).copyWith(
+                        fontSize: ResponsiveUtils.getResponsiveFontSize(
+                          context,
+                          AppTextStyles.button().fontSize ?? 16,
+                        ),
+                        fontWeight: FontWeight.bold,
+                      ),
                       overflow: TextOverflow.ellipsis,
                       maxLines: 1,
                     ),
@@ -465,56 +475,168 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
           );
         },
       ),
-      body: SafeArea(
-        child: Consumer<ServerDiscoveryViewModel>(
-          builder: (context, viewModel, child) {
-            // Handle auto-login logic here where we can react to viewmodel changes
-            // Only handle auto-login if we don't already have a valid token AND token check is complete
-            if (!_hasValidToken && !_isCheckingToken) {
-            _handleAutoLoginLogic(viewModel);
-            }
+      body: Stack(
+        children: [
+          // Background SVG
+          SvgPicture.asset(
+            'assets/images/splash_plane.svg',
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+          ),
+          
+          // Content overlay
+          SafeArea(
+            child: Consumer<ServerDiscoveryViewModel>(
+              builder: (context, viewModel, child) {
+                // Handle auto-login logic here where we can react to viewmodel changes
+                // Only handle auto-login if we don't already have a valid token AND token check is complete
+                if (!_hasValidToken && !_isCheckingToken) {
+                  _handleAutoLoginLogic(viewModel);
+                }
 
-            // Note: Avoid fixed content heights to prevent RenderFlex overflow
-            // If we are checking token or have valid token, ALWAYS show loading state
-            // This prevents servers from showing even if discovered before token check completes
-            final shouldShowLoader = _isCheckingToken || _hasValidToken;
+                // If we are checking token or have valid token, ALWAYS show loading state
+                final shouldShowLoader = _isCheckingToken || _hasValidToken;
 
-            return Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: ResponsiveUtils.getResponsiveContainerWidth(
-                    context,
-                  ),
-                ),
-                child: Column(
+                return Column(
                   children: [
-                    SizedBox(
-                      height: ResponsiveUtils.getResponsiveSpacing(context, 40),
-                    ),
-                    _buildHeader(context, viewModel),
-                    SizedBox(
-                      height: ResponsiveUtils.getResponsiveSpacing(context, 40),
-                    ),
+                    // Header with blue background
+                    _buildHeaderWithBackground(context, viewModel),
+                    
+                    // Main content area
                     Expanded(
                       child: shouldShowLoader
                           ? _buildLoadingState(context)
                           : _buildContent(context, viewModel),
                     ),
-                    SizedBox(
-                      height: ResponsiveUtils.getResponsiveSpacing(context, 8),
+                    
+                    // Version text at bottom
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s16,
+                        ),
+                      ),
+                      child: _buildVersionInfo(),
                     ),
-                    _buildVersionInfo(),
+                    
+                    // Space for floating button
                     SizedBox(
-                      // Leave space for floating button (button height + margin)
-                      height:
-                          ResponsiveUtils.getResponsiveButtonHeight(context) +
-                          ResponsiveUtils.getResponsiveSpacing(context, 24),
+                      height: ResponsiveUtils.getResponsiveButtonHeight(context) +
+                          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
                     ),
                   ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeaderWithBackground(
+    BuildContext context,
+    ServerDiscoveryViewModel viewModel,
+  ) {
+    String title = 'Searching on network';
+    bool showLoadingIcon = false;
+
+    // If checking token or has valid token, ALWAYS show checking status
+    // Don't show server count even if viewModel has servers
+    if (_isCheckingToken || _hasValidToken) {
+      title = 'Checking login status';
+      showLoadingIcon = true;
+    } else if (viewModel.hasError) {
+      title = 'Discovery failed';
+    } else if (viewModel.hasServers && !viewModel.isDiscovering) {
+      title = 'Searching on network';
+    } else if (viewModel.hasServers && viewModel.isDiscovering) {
+      title = 'Searching on network';
+      showLoadingIcon = true;
+    } else if (viewModel.isDiscovering) {
+      showLoadingIcon = true;
+    }
+
+    return GestureDetector(
+      onDoubleTap: () {
+        AppTheme.toggleDarkMode();
+        // Trigger a rebuild to update the UI
+        setState(() {});
+      },
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(
+          vertical: ResponsiveUtils.getResponsiveSpacing(
+            context,
+            AppSpacing.s24,
+          ),
+          horizontal: ResponsiveUtils.getResponsiveSpacing(
+            context,
+            AppSpacing.s16,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    title,
+                    style: AppTextStyles.h3(color: AppTheme.textWhite).copyWith(
+                      fontSize: ResponsiveUtils.getResponsiveFontSize(
+                        context,
+                        ResponsiveUtils.isMobile(context) ? 24 : 30,
+                      ),
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
+                  ),
                 ),
+                if (showLoadingIcon) ...[
+                  SizedBox(
+                    width: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s8,
+                    ),
+                  ),
+                  SizedBox(
+                    width: ResponsiveUtils.getResponsiveIconSize(context, 20),
+                    height: ResponsiveUtils.getResponsiveIconSize(context, 20),
+                    child: CircularProgressIndicator(
+                      strokeWidth: ResponsiveUtils.isMobile(context) ? 2 : 3,
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        AppTheme.textWhite,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            SizedBox(
+              height: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s8,
               ),
-            );
-          },
+            ),
+            // Divider line
+            Container(
+              width: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s64,
+              ),
+              height: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s1,
+              ),
+              color: AppTheme.textWhite.withValues(alpha: 0.5),
+            ),
+          ],
         ),
       ),
     );
@@ -604,7 +726,15 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
     if (viewModel.hasError) {
       return _buildErrorState(context, viewModel);
     } else if (viewModel.hasServers) {
-      return _buildServerList(context, viewModel.discoveredServers);
+      // Show server list as bottom sheet
+      if (!_isBottomSheetShowing) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && viewModel.hasServers) {
+            _showServerListBottomSheet(context, viewModel.discoveredServers);
+          }
+        });
+      }
+      return SizedBox.shrink();
     } else if (viewModel.isDiscovering) {
       return _buildSearchingState(context);
     } else {
@@ -614,6 +744,113 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
         return _buildNoServersState(context);
       }
     }
+  }
+
+  void _showServerListBottomSheet(
+    BuildContext context,
+    List<DiscoveredServer> servers,
+  ) {
+    // Only show bottom sheet if it's not already showing
+    if (!mounted || _isBottomSheetShowing) return;
+    
+    setState(() {
+      _isBottomSheetShowing = true;
+    });
+    
+    final screenHeight = MediaQuery.of(context).size.height;
+    
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => Container(
+        constraints: BoxConstraints(
+          maxHeight: screenHeight * 0.7,
+        ),
+        decoration: BoxDecoration(
+          color: AppTheme.backgroundWhite,
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(
+              ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s16,
+              ),
+            ),
+            topRight: Radius.circular(
+              ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s16,
+              ),
+            ),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Handle bar
+            Container(
+              margin: EdgeInsets.only(
+                top: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s12,
+                ),
+              ),
+              width: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s48,
+              ),
+              height: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s4,
+              ),
+              decoration: BoxDecoration(
+                color: AppTheme.textSecondary.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(
+                  ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s2,
+                  ),
+                ),
+              ),
+            ),
+            
+            // Server list
+            Flexible(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  // Reset timer and restart discovery
+                  final viewModel = context.read<ServerDiscoveryViewModel>();
+                  viewModel.resetTimer();
+                  viewModel.startDiscovery();
+                  await Future.delayed(const Duration(seconds: 1));
+                },
+                color: AppTheme.splashButtonBackgroundColor,
+                backgroundColor: AppTheme.backgroundWhite,
+                child: ListView.builder(
+                  padding: EdgeInsets.all(
+                    ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s16,
+                    ),
+                  ),
+                  itemCount: servers.length,
+                  itemBuilder: (context, index) {
+                    final server = servers[index];
+                    return _buildServerCard(server);
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ).whenComplete(() {
+      if (mounted) {
+        setState(() {
+          _isBottomSheetShowing = false;
+        });
+      }
+    });
   }
   
   Widget _buildLoadingState(BuildContext context) {
@@ -1011,19 +1248,6 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
         borderRadius: BorderRadius.circular(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.shadowColor,
-            blurRadius: ResponsiveUtils.getResponsiveSpacing(
-              context,
-              AppSpacing.s4,
-            ),
-            offset: Offset(
-              0,
-              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s1),
-            ),
-          ),
-        ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -1042,19 +1266,19 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                   width: ResponsiveUtils.getResponsiveIconSize(context, 40),
                   height: ResponsiveUtils.getResponsiveIconSize(context, 40),
                   decoration: BoxDecoration(
-                    color: AppTheme.serverIconBackground,
+                    color: AppTheme.splashButtonBackgroundColor,
                     shape: BoxShape.circle,
                   ),
                   child: Center(
                     child: SvgPicture.asset(
-                      'assets/icons/server_list_icon.svg',
+                      'assets/images/server_icon.svg',
                       width: ResponsiveUtils.getResponsiveIconSize(context, 20),
                       height: ResponsiveUtils.getResponsiveIconSize(
                         context,
                         20,
                       ),
                       colorFilter: ColorFilter.mode(
-                        AppTheme.serverIconColor,
+                        AppTheme.textWhite,
                         BlendMode.srcIn,
                       ),
                     ),
@@ -1072,7 +1296,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                     children: [
                       Text(
                         server.name,
-                        style: AppTextStyles.body(color: AppTheme.textColor)
+                        style: AppTextStyles.body(color: AppTheme.textPrimary)
                             .copyWith(
                               fontSize: ResponsiveUtils.getResponsiveFontSize(
                                 context,
@@ -1091,15 +1315,14 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                         server.port != null
                             ? '${server.ipAddress}:${server.port}'
                             : server.ipAddress,
-                        style:
-                            AppTextStyles.bodySmall(
-                              color: AppTheme.textColor,
-                            ).copyWith(
-                              fontSize: ResponsiveUtils.getResponsiveFontSize(
-                                context,
-                                12,
-                              ),
-                            ),
+                        style: AppTextStyles.bodySmall(
+                          color: AppTheme.textPrimary,
+                        ).copyWith(
+                          fontSize: ResponsiveUtils.getResponsiveFontSize(
+                            context,
+                            12,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -1526,7 +1749,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
             'v${snapshot.data!.version}',
             style:
                 AppTextStyles.bodySmall(
-                  color: AppTheme.welcomeTextColor.withValues(alpha: 0.7),
+                  color: Colors.white,
                 ).copyWith(
                   fontSize: ResponsiveUtils.getResponsiveFontSize(context, 12),
                 ),

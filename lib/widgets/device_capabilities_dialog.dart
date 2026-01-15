@@ -1468,59 +1468,59 @@ class _DeviceCapabilitiesDialogState extends State<DeviceCapabilitiesDialog> {
     return Opacity(
       opacity: _isLoading ? 0.5 : 1.0,
       child: GestureDetector(
-        onTap: _isLoading ? null : onTap,
-        child: Container(
+      onTap: _isLoading ? null : onTap,
+      child: Container(
           width: defaultWidth,
           height: defaultHeight,
-          padding: EdgeInsets.symmetric(
-            vertical: ResponsiveUtils.getResponsiveSpacing(
-              context,
+        padding: EdgeInsets.symmetric(
+          vertical: ResponsiveUtils.getResponsiveSpacing(
+            context,
               AppSpacing.s16,
-            ),
-            horizontal: ResponsiveUtils.getResponsiveSpacing(
-              context,
-              AppSpacing.s12,
-            ),
           ),
-          decoration: BoxDecoration(
+          horizontal: ResponsiveUtils.getResponsiveSpacing(
+            context,
+              AppSpacing.s12,
+          ),
+        ),
+        decoration: BoxDecoration(
             color: backgroundColor,
-            borderRadius: BorderRadius.circular(
+          borderRadius: BorderRadius.circular(
               ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
-            ),
-            border: Border.all(
+          ),
+          border: Border.all(
               color: borderColor,
               width: ResponsiveUtils.getResponsiveSpacing(
                 context,
                 AppSpacing.s2,
               ),
-            ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                _getIconData(icon),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              _getIconData(icon),
                 color: iconColor,
                 size: ResponsiveUtils.getResponsiveIconSize(context, 32),
-              ),
-              SizedBox(
+            ),
+            SizedBox(
                 height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
-              ),
-              Flexible(
-                child: Text(
-                  label,
+            ),
+            Flexible(
+              child: Text(
+                label,
                   style: AppTextStyles.body(color: textColor).copyWith(
                     fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
                     fontWeight: FontWeight.w400,
                   ),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ],
-          ),
+            ),
+          ],
+        ),
         ),
       ),
     );
