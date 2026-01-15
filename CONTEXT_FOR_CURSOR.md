@@ -135,3 +135,4 @@ Text('Connect your devices easily.', style: AppTextStyles.body),
     `MediaQuery.textScaleFactor`).\
 -   Keep future scalability in mind --- this structure can be extended
     to include color tokens or component themes later.
+-   Add app theme changes b/w lines // NEW UI START and // NEW UI END
