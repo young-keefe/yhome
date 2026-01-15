@@ -72,7 +72,7 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   _navigateToAppropriateScreen() async {
-    await Future.delayed(const Duration(seconds: 2));
+    await Future.delayed(const Duration(seconds: 0));
     if (mounted) {
       SharedPreferences prefs = await SharedPreferences.getInstance();
       // Always navigate to server discovery screen
