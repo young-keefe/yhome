@@ -2067,39 +2067,18 @@ class DashboardViewModel extends ChangeNotifier {
     String entityId,
     String service,
   ) async {
-    if (kDebugMode) {
-      print('🔐 callLockService called');
-      print('   Entity ID: $entityId');
-      print('   Service: $service');
-      print('   WebSocket connected: $_isWebSocketConnected');
-    }
-    
     // If WebSocket is not connected, try to reconnect first
     if (_websocket == null || !_isWebSocketConnected) {
-      if (kDebugMode) {
-        print('   WebSocket not connected, attempting to reconnect...');
-      }
       await initializeWebSocketConnection();
 
       // Check again after reconnection attempt
       if (_websocket == null || !_isWebSocketConnected) {
-        if (kDebugMode) {
-          print('   ❌ Failed to connect WebSocket');
-        }
         return false;
-      }
-      if (kDebugMode) {
-        print('   ✅ WebSocket connected');
       }
     }
 
     try {
       final serviceData = <String, dynamic>{'entity_id': entityId};
-      
-      if (kDebugMode) {
-        print('   Calling WebSocket service...');
-        print('   Service data: $serviceData');
-      }
 
       final response = await _websocket!.callService(
         'lock',
@@ -2107,50 +2086,14 @@ class DashboardViewModel extends ChangeNotifier {
         serviceData,
       );
 
-      if (kDebugMode) {
-        print('   WebSocket response: $response');
-      }
-
       if (response != null && response['success'] == true) {
-        if (kDebugMode) {
-          print('   ✅ Service call successful');
-          print('   Full response: $response');
-          // Check if there are any warnings or additional info
-          if (response.containsKey('result')) {
-            print('   Result: ${response['result']}');
-          }
-        }
-        // For locks, wait a bit longer as they may take time to physically lock/unlock
-        await Future.delayed(Duration(milliseconds: 1000));
+        // Refresh states after successful service call
+        await Future.delayed(Duration(milliseconds: 300));
         refreshStates();
-        
-        // Get state after refresh to see if it changed
-        final stateAfter = getEntityState(entityId);
-        if (kDebugMode) {
-          print('   State immediately after service call: ${stateAfter?['state']}');
-          print('   State last_changed: ${stateAfter?['last_changed']}');
-        }
         return true;
-      } else {
-        if (kDebugMode) {
-          print('   ❌ Service call failed or returned false');
-          if (response != null) {
-            print('   Response details: $response');
-            if (response.containsKey('error')) {
-              print('   Error: ${response['error']}');
-            }
-            if (response.containsKey('message')) {
-              print('   Message: ${response['message']}');
-            }
-          }
-        }
       }
       return false;
-    } catch (e, stackTrace) {
-      if (kDebugMode) {
-        print('   ❌ Exception in callLockService: $e');
-        print('   Stack trace: $stackTrace');
-      }
+    } catch (e) {
       return false;
     }
   }
