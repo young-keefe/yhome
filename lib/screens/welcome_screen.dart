@@ -39,12 +39,6 @@ class _WelcomeScreenContent extends StatelessWidget {
               padding: ResponsiveUtils.getResponsiveHorizontalPadding(context),
               child: Column(
                 children: [
-                  // Top spacing - responsive based on screen height
-                  SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48)),
-
-                  // Page indicator dots
-                  _buildPageIndicator(context),
-
                   // Flexible spacer to push content to center
                   Expanded(
                     child: Column(
@@ -53,83 +47,169 @@ class _WelcomeScreenContent extends StatelessWidget {
                         // Welcome title
                         Text(
                           'Welcome',
-                          style: AppTextStyles.h1(color: AppTheme.welcomeTextColor).copyWith(
-                            fontSize: ResponsiveUtils.getResponsiveFontSize(context, 48),
+                          style: AppTextStyles.h1(
+                            color: AppTheme.createProfileTitleColor,
+                          ).copyWith(
+                            fontSize: ResponsiveUtils.getResponsiveFontSize(
+                              context,
+                              AppTextStyles.h1().fontSize ?? 48,
+                            ),
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
 
                         // Spacing between title and button
-                        SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s32)),
+                        SizedBox(
+                          height: ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s32,
+                          ),
+                        ),
 
                         // Start button
                         Consumer<WelcomeViewModel>(
                           builder: (context, viewModel, child) {
-                            return Container(
-                              width: ResponsiveUtils.getResponsiveButtonWidth(context),
-                              height: ResponsiveUtils.getResponsiveButtonHeight(context),
-                              decoration: BoxDecoration(
-                                color: AppTheme.welcomeStartButtonBg,
-                                borderRadius: BorderRadius.circular(
-                                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppTheme.shadowColor,
-                                    blurRadius: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
-                                    offset: Offset(0, ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s2)),
-                                  ),
-                                ],
-                              ),
-                              child: Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  onTap: viewModel.isLoading
-                                      ? null
-                                      : () {
-                                          viewModel.startOnboarding();
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (context) =>
-                                                  const CreateProfileScreen(),
+                            return LayoutBuilder(
+                              builder: (context, constraints) {
+                                final bool isMobile =
+                                    ResponsiveUtils.isMobile(context);
+                                final double buttonWidth = isMobile
+                                    ? MediaQuery.of(context).size.width * 0.6
+                                    : MediaQuery.of(context).size.width * 0.42;
+                                final double borderRadius =
+                                    ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s12,
+                                    );
+
+                                return Center(
+                                  child: ConstrainedBox(
+                                    constraints:
+                                        BoxConstraints(maxWidth: buttonWidth),
+                                    child: Container(
+                                      width: double.infinity,
+                                      height: ResponsiveUtils
+                                          .getResponsiveButtonHeight(
+                                        context,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme
+                                            .splashButtonBackgroundColor,
+                                        borderRadius:
+                                            BorderRadius.circular(borderRadius),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: AppTheme.shadowColor,
+                                            blurRadius: ResponsiveUtils
+                                                .getResponsiveSpacing(
+                                              context,
+                                              AppSpacing.s8,
                                             ),
-                                          );
-                                        },
-                                  borderRadius: BorderRadius.circular(
-                                    ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
-                                  ),
-                                  child: Center(
-                                    child: viewModel.isLoading
-                                        ? SizedBox(
-                                            width: ResponsiveUtils.getResponsiveIconSize(context, 20),
-                                            height: ResponsiveUtils.getResponsiveIconSize(context, 20),
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: ResponsiveUtils.isMobile(context) ? 2 : 3,
-                                              valueColor: AlwaysStoppedAnimation<Color>(
-                                                AppTheme.welcomeStartButtonText,
+                                            offset: Offset(
+                                              0,
+                                              ResponsiveUtils
+                                                  .getResponsiveSpacing(
+                                                context,
+                                                AppSpacing.s2,
                                               ),
                                             ),
-                                          )
-                                        : Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(
-                                                Icons.arrow_forward_rounded,
-                                                size: ResponsiveUtils.getResponsiveIconSize(context, 24),
-                                                color: AppTheme.welcomeStartButtonText,
-                                              ),
-                                              SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)),
-                                              Text(
-                                                'Start',
-                                                style: AppTextStyles.button(color: AppTheme.welcomeStartButtonText).copyWith(
-                                                  fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
-                                                ),
-                                              ),
-                                            ],
                                           ),
+                                        ],
+                                      ),
+                                      child: Material(
+                                        color: Colors.transparent,
+                                        borderRadius:
+                                            BorderRadius.circular(borderRadius),
+                                        child: InkWell(
+                                          onTap: viewModel.isLoading
+                                              ? null
+                                              : () {
+                                                  viewModel.startOnboarding();
+                                                  Navigator.push(
+                                                    context,
+                                                    MaterialPageRoute(
+                                                      builder: (context) =>
+                                                          const CreateProfileScreen(),
+                                                    ),
+                                                  );
+                                                },
+                                          borderRadius: BorderRadius.circular(
+                                            borderRadius,
+                                          ),
+                                          child: Center(
+                                            child: viewModel.isLoading
+                                                ? SizedBox(
+                                                    width: ResponsiveUtils
+                                                        .getResponsiveIconSize(
+                                                      context,
+                                                      AppSpacing.s20,
+                                                    ),
+                                                    height: ResponsiveUtils
+                                                        .getResponsiveIconSize(
+                                                      context,
+                                                      AppSpacing.s20,
+                                                    ),
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                      strokeWidth: ResponsiveUtils
+                                                              .isMobile(context)
+                                                          ? 2
+                                                          : 3,
+                                                      valueColor:
+                                                          AlwaysStoppedAnimation<
+                                                              Color>(
+                                                        AppTheme.textWhite,
+                                                      ),
+                                                    ),
+                                                  )
+                                                : Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment.center,
+                                                    children: [
+                                                      Icon(
+                                                        Icons.arrow_forward,
+                                                        color:
+                                                            AppTheme.textWhite,
+                                                        size: ResponsiveUtils
+                                                            .getResponsiveIconSize(
+                                                          context,
+                                                          AppSpacing.s20,
+                                                        ),
+                                                      ),
+                                                      SizedBox(
+                                                        width: ResponsiveUtils
+                                                            .getResponsiveSpacing(
+                                                          context,
+                                                          AppSpacing.s8,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        'Start',
+                                                        style: AppTextStyles
+                                                            .button(
+                                                          color:
+                                                              AppTheme.textWhite,
+                                                        ).copyWith(
+                                                          fontSize: ResponsiveUtils
+                                                              .getResponsiveFontSize(
+                                                            context,
+                                                            AppTextStyles.button()
+                                                                    .fontSize ??
+                                                                16,
+                                                          ),
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
+                                );
+                              },
                             );
                           },
                         ),
@@ -137,8 +217,23 @@ class _WelcomeScreenContent extends StatelessWidget {
                     ),
                   ),
 
-                  // Bottom spacing - responsive based on screen height
-                  SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s32)),
+                  // Bottom spacing and page indicator
+                  SizedBox(
+                    height: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s32,
+                    ),
+                  ),
+
+                  // Page indicator dots at bottom
+                  _buildPageIndicator(context),
+
+                  SizedBox(
+                    height: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s32,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -149,46 +244,54 @@ class _WelcomeScreenContent extends StatelessWidget {
   }
 
   Widget _buildPageIndicator(BuildContext context) {
-    final dotSize = ResponsiveUtils.getResponsiveSpacing(context, 8);
-    final dotSpacing = ResponsiveUtils.getResponsiveSpacing(context, 8);
-    final activeDotWidth = ResponsiveUtils.getResponsiveSpacing(context, 16);
-    final inactiveDotWidth = ResponsiveUtils.getResponsiveSpacing(context, 36);
-    
+    final dotSize = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s4,
+    );
+    final dotSpacing = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s8,
+    );
+    final dotWidth = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s24,
+    );
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Container(
-          width: activeDotWidth,
+          width: dotWidth,
           height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarActive,
+            color: AppTheme.progressIndicatorHighlighted,
             borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
         SizedBox(width: dotSpacing),
         Container(
-          width: inactiveDotWidth,
+          width: dotWidth,
           height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarInactive,
+            color: AppTheme.progressIndicatorUnhighlighted,
             borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
         SizedBox(width: dotSpacing),
         Container(
-          width: inactiveDotWidth,
+          width: dotWidth,
           height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarInactive,
+            color: AppTheme.progressIndicatorUnhighlighted,
             borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
         SizedBox(width: dotSpacing),
         Container(
-          width: inactiveDotWidth,
+          width: dotWidth,
           height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarInactive,
+            color: AppTheme.progressIndicatorUnhighlighted,
             borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),

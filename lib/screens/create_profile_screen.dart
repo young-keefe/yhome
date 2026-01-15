@@ -182,16 +182,17 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
 
                   // Title
                   Text(
-                    'Create User Profile',
-                    style:
-                        AppTextStyles.h2(
-                          color: AppTheme.onboardingTitleColor,
-                        ).copyWith(
-                          fontSize: ResponsiveUtils.getResponsiveFontSize(
-                            context,
-                            36,
-                          ),
-                        ),
+                    'Create User\nProfile',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.h2(
+                      color: AppTheme.createProfileTitleColor,
+                    ).copyWith(
+                      fontSize: ResponsiveUtils.getResponsiveFontSize(
+                        context,
+                        AppTextStyles.h2().fontSize ?? 36,
+                      ),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
 
                   SizedBox(
@@ -201,134 +202,103 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
                     ),
                   ),
 
-                  // Form Card (only text fields)
-                  Container(
-                    padding: EdgeInsets.all(
-                      ResponsiveUtils.getResponsiveSpacing(
-                        context,
-                        AppSpacing.s16,
-                      ),
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.formCardBackground,
-                      borderRadius: BorderRadius.circular(
-                        ResponsiveUtils.getResponsiveSpacing(
-                          context,
-                          AppSpacing.s12,
+                  // Form fields
+                  Form(
+                    key: _formKey,
+                    child: Column(
+                      children: [
+                        _buildTextField(
+                          controller: _usernameController,
+                          label: 'Username',
+                          hintText: 'Username',
+                          prefixIcon: Icons.alternate_email,
+                          hasError: _hasUsernameError,
+                          isEnabled: !viewModel.isLoading,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Please enter a username';
+                            }
+                            // Check for lowercase requirement
+                            if (value != value.toLowerCase()) {
+                              return 'Username must be lowercase';
+                            }
+                            // Check for no spaces
+                            if (value.contains(' ')) {
+                              return 'Username cannot contain spaces';
+                            }
+                            return null;
+                          },
                         ),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.shadowColor,
-                          blurRadius: ResponsiveUtils.getResponsiveSpacing(
+
+                        SizedBox(
+                          height: ResponsiveUtils.getResponsiveSpacing(
                             context,
-                            AppSpacing.s8,
+                            AppSpacing.s16,
                           ),
-                          offset: Offset(
-                            0,
-                            ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s2,
-                            ),
+                        ),
+
+                        _buildPasswordField(
+                          controller: _passwordController,
+                          label: 'Password',
+                          hintText: 'Password',
+                          obscureText: _obscurePassword,
+                          onToggleVisibility: () {
+                            setState(() {
+                              _obscurePassword = !_obscurePassword;
+                            });
+                          },
+                          hasError: false, // No password length validation
+                          isEnabled: !viewModel.isLoading,
+                          onChanged: (value) => _validatePasswords(),
+                        ),
+
+                        SizedBox(
+                          height: ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s16,
                           ),
+                        ),
+
+                        _buildPasswordField(
+                          controller: _confirmPasswordController,
+                          label: 'Confirm Password',
+                          hintText: 'Confirm Password',
+                          obscureText: _obscureConfirmPassword,
+                          onToggleVisibility: () {
+                            setState(() {
+                              _obscureConfirmPassword =
+                                  !_obscureConfirmPassword;
+                            });
+                          },
+                          hasError: _hasConfirmPasswordError,
+                          isEnabled: !viewModel.isLoading,
+                          onChanged: (value) => _validatePasswords(),
+                          errorText: _hasConfirmPasswordError
+                              ? 'Does not match password'
+                              : null,
+                        ),
+
+                        SizedBox(
+                          height: ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s16,
+                          ),
+                        ),
+
+                        _buildTextField(
+                          controller: _displayNameController,
+                          label: 'Display Name',
+                          hintText: 'Display Name',
+                          prefixIcon: Icons.home,
+                          isEnabled: !viewModel.isLoading,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Please enter a display name';
+                            }
+                            return null;
+                          },
                         ),
                       ],
-                    ),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        children: [
-                          _buildTextField(
-                            controller: _usernameController,
-                            label: 'Username',
-                            hintText: 'Username',
-                            hasError: _hasUsernameError,
-                            isEnabled: !viewModel.isLoading,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter a username';
-                              }
-                              // Check for lowercase requirement
-                              if (value != value.toLowerCase()) {
-                                return 'Username must be lowercase';
-                              }
-                              // Check for no spaces
-                              if (value.contains(' ')) {
-                                return 'Username cannot contain spaces';
-                              }
-                              return null;
-                            },
-                          ),
-
-                          SizedBox(
-                            height: ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s16,
-                            ),
-                          ),
-
-                          _buildPasswordField(
-                            controller: _passwordController,
-                            label: 'Password',
-                            hintText: 'Password',
-                            obscureText: _obscurePassword,
-                            onToggleVisibility: () {
-                              setState(() {
-                                _obscurePassword = !_obscurePassword;
-                              });
-                            },
-                            hasError: false, // No password length validation
-                            isEnabled: !viewModel.isLoading,
-                            onChanged: (value) => _validatePasswords(),
-                          ),
-
-                          SizedBox(
-                            height: ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s16,
-                            ),
-                          ),
-
-                          _buildPasswordField(
-                            controller: _confirmPasswordController,
-                            label: 'Confirm Password',
-                            hintText: 'Confirm Password',
-                            obscureText: _obscureConfirmPassword,
-                            onToggleVisibility: () {
-                              setState(() {
-                                _obscureConfirmPassword =
-                                    !_obscureConfirmPassword;
-                              });
-                            },
-                            hasError: _hasConfirmPasswordError,
-                            isEnabled: !viewModel.isLoading,
-                            onChanged: (value) => _validatePasswords(),
-                            errorText: _hasConfirmPasswordError
-                                ? 'Does not match password'
-                                : null,
-                          ),
-
-                          SizedBox(
-                            height: ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s16,
-                            ),
-                          ),
-
-                          _buildTextField(
-                            controller: _displayNameController,
-                            label: 'Display Name',
-                            hintText: 'Name',
-                            isEnabled: !viewModel.isLoading,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter a display name';
-                              }
-                              return null;
-                            },
-                          ),
-                        ],
-                      ),
                     ),
                   ),
 
@@ -340,116 +310,111 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
                   ),
 
                   // Create Profile Button
-                  Container(
-                    width: ResponsiveUtils.isMobile(context)
-                        ? MediaQuery.of(context).size.width *
-                              0.6 // 60% width for mobile
-                        : ResponsiveUtils.getResponsiveButtonWidth(context),
-                    height: ResponsiveUtils.getResponsiveButtonHeight(context),
-                    decoration: BoxDecoration(
-                      color: AppTheme.welcomeStartButtonBg,
-                      borderRadius: BorderRadius.circular(
-                        ResponsiveUtils.getResponsiveSpacing(
-                          context,
-                          AppSpacing.s12,
-                        ),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.shadowColor,
-                          blurRadius: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s8,
-                          ),
-                          offset: Offset(
-                            0,
-                            ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s2,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: viewModel.isLoading ? null : _createProfile,
-                        borderRadius: BorderRadius.circular(
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final bool isMobile = ResponsiveUtils.isMobile(context);
+                      final double buttonWidth = isMobile
+                          ? MediaQuery.of(context).size.width * 0.6
+                          : MediaQuery.of(context).size.width * 0.42;
+                      final double borderRadius =
                           ResponsiveUtils.getResponsiveSpacing(
                             context,
                             AppSpacing.s12,
+                          );
+
+                      return Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: buttonWidth),
+                          child: Container(
+                            width: double.infinity,
+                            height: ResponsiveUtils.getResponsiveButtonHeight(
+                              context,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.splashButtonBackgroundColor,
+                              borderRadius: BorderRadius.circular(borderRadius),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppTheme.shadowColor,
+                                  blurRadius: ResponsiveUtils.getResponsiveSpacing(
+                                    context,
+                                    AppSpacing.s8,
+                                  ),
+                                  offset: Offset(
+                                    0,
+                                    ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s2,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            child: Material(
+                              color: Colors.transparent,
+                              borderRadius: BorderRadius.circular(borderRadius),
+                              child: InkWell(
+                                onTap: viewModel.isLoading ? null : _createProfile,
+                                borderRadius: BorderRadius.circular(borderRadius),
+                                child: Center(
+                                  child: viewModel.isLoading
+                                      ? SizedBox(
+                                          width: ResponsiveUtils.getResponsiveIconSize(
+                                            context,
+                                            AppSpacing.s20,
+                                          ),
+                                          height: ResponsiveUtils.getResponsiveIconSize(
+                                            context,
+                                            AppSpacing.s20,
+                                          ),
+                                          child: CircularProgressIndicator(
+                                            strokeWidth:
+                                                ResponsiveUtils.isMobile(context)
+                                                    ? 2
+                                                    : 3,
+                                            valueColor: AlwaysStoppedAnimation<Color>(
+                                              AppTheme.textWhite,
+                                            ),
+                                          ),
+                                        )
+                                      : Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.arrow_forward,
+                                              color: AppTheme.textWhite,
+                                              size: ResponsiveUtils.getResponsiveIconSize(
+                                                context,
+                                                AppSpacing.s20,
+                                              ),
+                                            ),
+                                            SizedBox(
+                                              width: ResponsiveUtils.getResponsiveSpacing(
+                                                context,
+                                                AppSpacing.s8,
+                                              ),
+                                            ),
+                                            Text(
+                                              'Create Profile',
+                                              style: AppTextStyles.button(
+                                                color: AppTheme.textWhite,
+                                              ).copyWith(
+                                                fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                                  context,
+                                                  AppTextStyles.button().fontSize ?? 16,
+                                                ),
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                        child: Center(
-                          child: viewModel.isLoading
-                              ? SizedBox(
-                                  width: ResponsiveUtils.getResponsiveIconSize(
-                                    context,
-                                    20,
-                                  ),
-                                  height: ResponsiveUtils.getResponsiveIconSize(
-                                    context,
-                                    20,
-                                  ),
-                                  child: CircularProgressIndicator(
-                                    strokeWidth:
-                                        ResponsiveUtils.isMobile(context)
-                                        ? 2
-                                        : 3,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white,
-                                    ),
-                                  ),
-                                )
-                              : Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.arrow_forward_rounded,
-                                      color: AppTheme.welcomeStartButtonText,
-                                      size:
-                                          ResponsiveUtils.getResponsiveIconSize(
-                                            context,
-                                            ResponsiveUtils.isMobile(context)
-                                                ? 18
-                                                : 20,
-                                          ),
-                                    ),
-                                    SizedBox(
-                                      width:
-                                          ResponsiveUtils.getResponsiveSpacing(
-                                            context,
-                                            AppSpacing.s8,
-                                          ),
-                                    ),
-                                    Flexible(
-                                      child: Text(
-                                        'Create Profile',
-                                        style:
-                                            AppTextStyles.button(
-                                              color: AppTheme
-                                                  .welcomeStartButtonText,
-                                            ).copyWith(
-                                              fontSize:
-                                                  ResponsiveUtils.getResponsiveFontSize(
-                                                    context,
-                                                    ResponsiveUtils.isMobile(
-                                                          context,
-                                                        )
-                                                        ? 14
-                                                        : 16,
-                                                  ),
-                                            ),
-                                        overflow: TextOverflow.ellipsis,
-                                        maxLines: 1,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                        ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
 
                   SizedBox(
@@ -470,56 +435,52 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
   Widget _buildPageIndicator() {
     final dotSize = ResponsiveUtils.getResponsiveSpacing(
       context,
-      AppSpacing.s8,
+      AppSpacing.s4,
     );
     final dotSpacing = ResponsiveUtils.getResponsiveSpacing(
       context,
       AppSpacing.s8,
     );
-    final activeDotWidth = ResponsiveUtils.getResponsiveSpacing(
+    final dotWidth = ResponsiveUtils.getResponsiveSpacing(
       context,
-      AppSpacing.s16,
-    );
-    final inactiveDotWidth = ResponsiveUtils.getResponsiveSpacing(
-      context,
-      AppSpacing.s36,
+      AppSpacing.s24,
     );
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Container(
-          width: inactiveDotWidth,
+          width: dotWidth,
           height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarInactive,
+            color: AppTheme.progressIndicatorUnhighlighted,
             borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
         SizedBox(width: dotSpacing),
         Container(
-          width: activeDotWidth,
+          width: dotWidth,
           height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarActive,
+            color: AppTheme.progressIndicatorHighlighted,
             borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
         SizedBox(width: dotSpacing),
         Container(
-          width: inactiveDotWidth,
+          width: dotWidth,
           height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarInactive,
+            color: AppTheme.progressIndicatorUnhighlighted,
             borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
         SizedBox(width: dotSpacing),
         Container(
-          width: inactiveDotWidth,
+          width: dotWidth,
           height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarInactive,
+            color: AppTheme.progressIndicatorUnhighlighted,
             borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
@@ -531,107 +492,82 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
     required TextEditingController controller,
     required String label,
     required String hintText,
+    IconData? prefixIcon,
     bool hasError = false,
     bool isEnabled = true,
     String? Function(String?)? validator,
   }) {
     return Container(
-      padding: EdgeInsets.only(
-        top: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+      decoration: BoxDecoration(
+        color: AppTheme.createProfileInputBgColor,
+        borderRadius: BorderRadius.circular(
+          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+        ),
       ),
-      child: Stack(
-        children: [
-          TextFormField(
-            controller: controller,
-            enabled: isEnabled,
-            validator: validator,
-            style:
-                AppTextStyles.body(
-                  color: isEnabled
-                      ? AppTheme.onboardingTitleColor
-                      : AppTheme.hintsColor,
-                ).copyWith(
-                  fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
-                ),
-            decoration: InputDecoration(
-              hintText: hintText,
-              hintStyle: AppTextStyles.body(color: AppTheme.hintsColor)
-                  .copyWith(
-                    fontSize: ResponsiveUtils.getResponsiveFontSize(
-                      context,
-                      16,
-                    ),
+      child: TextFormField(
+        controller: controller,
+        enabled: isEnabled,
+        validator: validator,
+        style: AppTextStyles.body(
+          color: AppTheme.createProfileTitleColor,
+        ).copyWith(
+          fontSize: ResponsiveUtils.getResponsiveFontSize(
+            context,
+            AppTextStyles.body().fontSize ?? 16,
+          ),
+          fontWeight: FontWeight.bold,
+        ),
+        decoration: InputDecoration(
+          hintText: hintText,
+          hintStyle: AppTextStyles.body(
+            color: AppTheme.createProfileHintColor,
+          ).copyWith(
+            fontSize: ResponsiveUtils.getResponsiveFontSize(
+              context,
+              AppTextStyles.body().fontSize ?? 16,
+            ),
+          ),
+          prefixIcon: prefixIcon != null
+              ? Icon(
+                  prefixIcon,
+                  color: AppTheme.createProfileIconColor,
+                  size: ResponsiveUtils.getResponsiveIconSize(
+                    context,
+                    AppSpacing.s20,
                   ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
-                ),
-                borderSide: BorderSide(
-                  color: AppTheme.textFieldBorderColor,
-                  width: 1,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
-                ),
-                borderSide: BorderSide(
-                  color: AppTheme.textFieldBorderColor,
-                  width: 1,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
-                ),
-                borderSide: BorderSide(
-                  color: AppTheme.textFieldBorderColor,
-                  width: 2,
-                ),
-              ),
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s16,
-                ),
-                vertical: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s16,
-                ),
-              ),
+                )
+              : null,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+            ),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+            ),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+            ),
+            borderSide: BorderSide.none,
+          ),
+          filled: true,
+          fillColor: AppTheme.createProfileInputBgColor,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
+            ),
+            vertical: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
             ),
           ),
-          Positioned(
-            left: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s6),
-            top: ResponsiveUtils.getResponsiveSpacing(context, -AppSpacing.s6),
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s8,
-                ),
-                vertical: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s2,
-                ),
-              ),
-              decoration: BoxDecoration(color: AppTheme.formCardBackground),
-              child: Text(
-                label,
-                style:
-                    AppTextStyles.bodySmall(
-                      color: AppTheme.textFieldHeaderColor,
-                    ).copyWith(
-                      fontSize: ResponsiveUtils.getResponsiveFontSize(
-                        context,
-                        12,
-                      ),
-                      fontWeight: FontWeight.w500,
-                    ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -647,188 +583,120 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
     bool isEnabled = true,
     String? errorText,
   }) {
-    return Container(
-      padding: EdgeInsets.only(
-        top: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              TextFormField(
-                controller: controller,
-                enabled: isEnabled,
-                obscureText: obscureText,
-                onChanged: onChanged,
-                style:
-                    AppTextStyles.body(
-                      color: isEnabled
-                          ? AppTheme.onboardingTitleColor
-                          : AppTheme.hintsColor,
-                    ).copyWith(
-                      fontSize: ResponsiveUtils.getResponsiveFontSize(
-                        context,
-                        16,
-                      ),
-                    ),
-                decoration: InputDecoration(
-                  hintText: hintText,
-                  hintStyle: AppTextStyles.body(color: AppTheme.hintsColor)
-                      .copyWith(
-                        fontSize: ResponsiveUtils.getResponsiveFontSize(
-                          context,
-                          16,
-                        ),
-                      ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(
-                      ResponsiveUtils.getResponsiveSpacing(
-                        context,
-                        AppSpacing.s8,
-                      ),
-                    ),
-                    borderSide: BorderSide(
-                      color: hasError
-                          ? AppTheme.errorColor
-                          : AppTheme.textFieldBorderColor,
-                      width: hasError ? 2 : 1,
-                    ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(
-                      ResponsiveUtils.getResponsiveSpacing(
-                        context,
-                        AppSpacing.s8,
-                      ),
-                    ),
-                    borderSide: BorderSide(
-                      color: hasError
-                          ? AppTheme.errorColor
-                          : AppTheme.textFieldBorderColor,
-                      width: hasError ? 2 : 1,
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(
-                      ResponsiveUtils.getResponsiveSpacing(
-                        context,
-                        AppSpacing.s8,
-                      ),
-                    ),
-                    borderSide: BorderSide(
-                      color: hasError
-                          ? AppTheme.errorColor
-                          : AppTheme.textFieldBorderColor,
-                      width: hasError ? 2 : 2,
-                    ),
-                  ),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: ResponsiveUtils.getResponsiveSpacing(
-                      context,
-                      AppSpacing.s16,
-                    ),
-                    vertical: ResponsiveUtils.getResponsiveSpacing(
-                      context,
-                      AppSpacing.s16,
-                    ),
-                  ),
-                  suffixIcon: hasError
-                      ? Container(
-                          margin: EdgeInsets.all(
-                            ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s8,
-                            ),
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppTheme.errorColor,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.error_outline,
-                            color: Colors.white,
-                            size: ResponsiveUtils.getResponsiveIconSize(
-                              context,
-                              16,
-                            ),
-                          ),
-                        )
-                      : IconButton(
-                          icon: Icon(
-                            obscureText
-                                ? Icons.visibility
-                                : Icons.visibility_off,
-                            color: AppTheme.textFieldBorderColor,
-                            size: ResponsiveUtils.getResponsiveIconSize(
-                              context,
-                              20,
-                            ),
-                          ),
-                          onPressed: onToggleVisibility,
-                        ),
-                ),
-              ),
-              Positioned(
-                left: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s6,
-                ),
-                top: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  -AppSpacing.s6,
-                ),
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: ResponsiveUtils.getResponsiveSpacing(
-                      context,
-                      AppSpacing.s8,
-                    ),
-                    vertical: ResponsiveUtils.getResponsiveSpacing(
-                      context,
-                      AppSpacing.s2,
-                    ),
-                  ),
-                  decoration: BoxDecoration(color: AppTheme.formCardBackground),
-                  child: Text(
-                    label,
-                    style:
-                        AppTextStyles.bodySmall(
-                          color: hasError
-                              ? AppTheme.errorColor
-                              : AppTheme.textFieldHeaderColor,
-                        ).copyWith(
-                          fontSize: ResponsiveUtils.getResponsiveFontSize(
-                            context,
-                            12,
-                          ),
-                          fontWeight: FontWeight.w500,
-                        ),
-                  ),
-                ),
-              ),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: AppTheme.createProfileInputBgColor,
+            borderRadius: BorderRadius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+            ),
           ),
-          if (errorText != null) ...[
-            SizedBox(
-              height: ResponsiveUtils.getResponsiveSpacing(
+          child: TextFormField(
+            controller: controller,
+            enabled: isEnabled,
+            obscureText: obscureText,
+            onChanged: onChanged,
+            style: AppTextStyles.body(
+              color: AppTheme.createProfileTitleColor,
+            ).copyWith(
+              fontSize: ResponsiveUtils.getResponsiveFontSize(
                 context,
-                AppSpacing.s4,
+                AppTextStyles.body().fontSize ?? 16,
+              ),
+              fontWeight: FontWeight.bold,
+            ),
+            decoration: InputDecoration(
+              hintText: hintText,
+              hintStyle: AppTextStyles.body(
+                color: AppTheme.createProfileHintColor,
+              ).copyWith(
+                fontSize: ResponsiveUtils.getResponsiveFontSize(
+                  context,
+                  AppTextStyles.body().fontSize ?? 16,
+                ),
+              ),
+              prefixIcon: Icon(
+                Icons.lock,
+                color: AppTheme.createProfileIconColor,
+                size: ResponsiveUtils.getResponsiveIconSize(
+                  context,
+                  AppSpacing.s20,
+                ),
+              ),
+              suffixIcon: IconButton(
+                icon: Icon(
+                  obscureText ? Icons.visibility : Icons.visibility_off,
+                  color: AppTheme.createProfileIconColor,
+                  size: ResponsiveUtils.getResponsiveIconSize(
+                    context,
+                    AppSpacing.s20,
+                  ),
+                ),
+                onPressed: onToggleVisibility,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(
+                  ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s8,
+                  ),
+                ),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(
+                  ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s8,
+                  ),
+                ),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(
+                  ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s8,
+                  ),
+                ),
+                borderSide: BorderSide.none,
+              ),
+              filled: true,
+              fillColor: AppTheme.createProfileInputBgColor,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s16,
+                ),
+                vertical: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s16,
+                ),
               ),
             ),
-            Text(
-              errorText,
-              style: AppTextStyles.bodySmall(color: AppTheme.errorColor)
-                  .copyWith(
-                    fontSize: ResponsiveUtils.getResponsiveFontSize(
-                      context,
-                      12,
-                    ),
-                  ),
+          ),
+        ),
+        if (errorText != null) ...[
+          SizedBox(
+            height: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s4,
             ),
-          ],
+          ),
+          Text(
+            errorText,
+            style: AppTextStyles.bodySmall(color: AppTheme.errorColor)
+                .copyWith(
+                  fontSize: ResponsiveUtils.getResponsiveFontSize(
+                    context,
+                    12,
+                  ),
+                ),
+          ),
         ],
-      ),
+      ],
     );
   }
 

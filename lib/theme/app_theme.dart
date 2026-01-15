@@ -30,6 +30,12 @@ class AppTheme {
   static const Color serverIconBackgroundColor = Color(0xFF123A53);
   static const Color serverNameTextColor = Color(0xFF171D19);
   static const Color serverIpTextColor = Color(0xFF3F4943);
+  static const Color progressIndicatorUnhighlighted = Color(0xFFB9E4FF);
+  static const Color progressIndicatorHighlighted = Color(0xFF2E8BC5);
+  static const Color createProfileTitleColor = Color(0xFF171D19);
+  static const Color createProfileInputBgColor = Color(0xFFE7F0F2);
+  static const Color createProfileIconColor = Color(0xFF2E8BC5);
+  static const Color createProfileHintColor = Color(0xFFC2C2C2);
 
   // NEW UI END
   // Light Mode Colors
