@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
@@ -15,9 +17,9 @@ import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
 import '../viewmodels/login_viewmodel.dart';
 import '../viewmodels/server_discovery_viewmodel.dart';
-import '../widgets/server_connection_confirmation_dialog.dart';
 import 'create_profile_screen.dart';
 import 'dashboard_screen.dart';
+import 'welcome_screen.dart';
 
 class ServerDiscoveryScreen extends StatefulWidget {
   final SharedPreferences prefs;
@@ -35,6 +37,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
   bool _hasValidToken = false;
   bool _isBottomSheetShowing = false;
   bool _isManualEntryDialogShowing = false;
+  bool _isNavigating = false;
   DiscoveredServer? _selectedServer;
 
   @override
@@ -648,9 +651,10 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
       return _buildErrorState(context, viewModel);
     } else if (viewModel.hasServers) {
       // Show server list as bottom sheet
-      if (!_isBottomSheetShowing) {
+      // Only show if bottom sheet is not already showing, manual entry dialog is not showing, and not navigating
+      if (!_isBottomSheetShowing && !_isManualEntryDialogShowing && !_isNavigating) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && viewModel.hasServers) {
+          if (mounted && viewModel.hasServers && !_isManualEntryDialogShowing && !_isNavigating) {
             _showServerListBottomSheet(context, viewModel.discoveredServers);
           }
         });
@@ -888,11 +892,14 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                                   Navigator.pop(context); // Close bottom sheet
                                 }
                                 // Small delay to ensure bottom sheet is closed before showing dialog
-                                Future.delayed(const Duration(milliseconds: 50), () {
-                                  if (mounted) {
-                                    _showManualEntryDialog(context);
-                                  }
-                                });
+                                Future.delayed(
+                                  const Duration(milliseconds: 50),
+                                  () {
+                                    if (mounted) {
+                                      _showManualEntryDialog(context);
+                                    }
+                                  },
+                                );
                               },
                               borderRadius: BorderRadius.circular(borderRadius),
                               child: Center(
@@ -1148,9 +1155,18 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                               color: Colors.transparent,
                               borderRadius: BorderRadius.circular(borderRadius),
                               child: InkWell(
-                                onTap: () {
-                                  Navigator.pop(context); // Close bottom sheet
-                                  _onServerSelected(server);
+                                onTap: () async {
+                                  // Close bottom sheet and reset state
+                                  Navigator.pop(context);
+                                  setState(() {
+                                    _isBottomSheetShowing = false;
+                                    _selectedServer = null;
+                                  });
+                                  // Wait for bottom sheet to close
+                                  await Future.delayed(const Duration(milliseconds: 100));
+                                  if (mounted) {
+                                    _onServerSelected(server);
+                                  }
                                 },
                                 borderRadius: BorderRadius.circular(
                                   borderRadius,
@@ -1711,15 +1727,81 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
     );
   }
 
-  void _onServerSelected(DiscoveredServer server) {
-    // Show confirmation dialog
-    showDialog(
-      context: context,
-      barrierDismissible: true,
-      builder: (BuildContext context) {
-        return ServerConnectionConfirmationDialog(server: server);
-      },
+  void _onServerSelected(DiscoveredServer server) async {
+    // Set navigating flag to prevent bottom sheet from showing
+    setState(() {
+      _isNavigating = true;
+    });
+
+    // Close bottom sheet first
+    if (_isBottomSheetShowing) {
+      Navigator.of(context).pop();
+      // Wait for bottom sheet to close
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
+
+    if (!mounted) return;
+
+    // Stop server discovery when user confirms selection
+    final serverDiscoveryViewModel = Provider.of<ServerDiscoveryViewModel>(
+      context,
+      listen: false,
     );
+    serverDiscoveryViewModel.stopDiscovery();
+
+    // Store the selected server
+    ServerManager().setSelectedServer(server);
+
+    // Check if this is the last logged in server
+    final loginViewModel = Provider.of<LoginViewModel>(context, listen: false);
+
+    final lastLoggedInServer = await loginViewModel.getLastLoggedInServer();
+    final isLastLoggedInServer =
+        lastLoggedInServer != null &&
+        server.ipAddress == lastLoggedInServer.ipAddress &&
+        server.port == lastLoggedInServer.port;
+
+    if (!mounted) return;
+
+    if (isLastLoggedInServer) {
+      // Check API health for last logged in server
+      final apiHealthCheck = await _checkApiHealth(server, loginViewModel);
+
+      if (!mounted) return;
+
+      if (apiHealthCheck) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => DashboardScreen()),
+        );
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const WelcomeScreen()),
+        );
+      }
+    } else {
+      // For non-last-logged-in servers, use existing logic
+      final isLoggedIn = await loginViewModel.checkLoginStatusAndRefresh();
+
+      if (!mounted) return;
+
+      if (isLoggedIn) {
+        // User is already logged in with valid token, go to DashboardScreen
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => DashboardScreen()),
+        );
+      } else {
+        // No valid token, go to CreateProfileScreen
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const CreateProfileScreen(),
+          ),
+        );
+      }
+    }
   }
 
   void _showManualEntryDialog(BuildContext context) {
@@ -2086,37 +2168,109 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                               ),
                             ),
                             child: InkWell(
-                              onTap: () {
+                              onTap: () async {
                                 final ip = ipController.text.trim();
                                 final port =
                                     int.tryParse(portController.text.trim()) ??
                                     8123;
 
-                                // Set selected server for downstream API calls
+                                // Create server object
                                 final server = DiscoveredServer(
                                   name: 'Young Home',
                                   ipAddress: ip,
                                   baseUrl: 'http://$ip:$port',
                                   version: 'Unknown',
                                   locationName: 'Manual Entry',
+                                  port: port,
                                 );
+
+                                // Set navigating flag to prevent bottom sheet from showing
+                                setState(() {
+                                  _isNavigating = true;
+                                });
+
+                                // Stop server discovery when user confirms selection
+                                final serverDiscoveryViewModel = context
+                                    .read<ServerDiscoveryViewModel>();
+                                serverDiscoveryViewModel.stopDiscovery();
+
+                                // Store the selected server
                                 ServerManager().setSelectedServer(server);
 
-                                // Close dialog then navigate to CreateProfileScreen
+                                // Check if this is the last logged in server
+                                final loginViewModel = context
+                                    .read<LoginViewModel>();
+
+                                final lastLoggedInServer = await loginViewModel
+                                    .getLastLoggedInServer();
+                                final isLastLoggedInServer =
+                                    lastLoggedInServer != null &&
+                                    server.ipAddress ==
+                                        lastLoggedInServer.ipAddress &&
+                                    server.port == lastLoggedInServer.port;
+
+                                // Close dialog first
                                 if (mounted) {
                                   setState(() {
                                     _isManualEntryDialogShowing = false;
                                   });
                                 }
                                 Navigator.of(context).pop();
-                                if (mounted) {
-                                  Navigator.pushReplacement(
-                                    this.context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          const CreateProfileScreen(),
-                                    ),
+                                
+                                // Wait for dialog to close before navigating
+                                await Future.delayed(const Duration(milliseconds: 100));
+                                
+                                if (!mounted) return;
+
+                                if (isLastLoggedInServer) {
+                                  // Check API health for last logged in server
+                                  final apiHealthCheck = await _checkApiHealth(
+                                    server,
+                                    loginViewModel,
                                   );
+
+                                  if (!mounted) return;
+
+                                  if (apiHealthCheck) {
+                                    Navigator.pushReplacement(
+                                      this.context,
+                                      MaterialPageRoute(
+                                        builder: (context) => DashboardScreen(),
+                                      ),
+                                    );
+                                  } else {
+                                    Navigator.pushReplacement(
+                                      this.context,
+                                      MaterialPageRoute(
+                                        builder: (context) => const WelcomeScreen(),
+                                      ),
+                                    );
+                                  }
+                                } else {
+                                  // For non-last-logged-in servers, use existing logic
+                                  final isLoggedIn = await loginViewModel
+                                      .checkLoginStatusAndRefresh();
+
+                                  if (!mounted) return;
+
+                                  if (isLoggedIn) {
+                                    // User is already logged in with valid token, go to DashboardScreen
+                                    Navigator.pushReplacement(
+                                      this.context,
+                                      MaterialPageRoute(
+                                        builder: (context) => DashboardScreen(),
+                                      ),
+                                    );
+                                  } else {
+                                    // No valid token, go to CreateProfileScreen
+                                    Navigator.pushReplacement(
+                                      this.context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const CreateProfileScreen(),
+                                      ),
+                                    );
+                                  }
                                 }
                               },
                               borderRadius: BorderRadius.circular(
@@ -2183,7 +2337,10 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
         Future.delayed(const Duration(milliseconds: 50), () {
           if (mounted) {
             final viewModel = context.read<ServerDiscoveryViewModel>();
-            if (viewModel.hasServers && !_isBottomSheetShowing && !_isManualEntryDialogShowing) {
+            if (viewModel.hasServers &&
+                !_isBottomSheetShowing &&
+                !_isManualEntryDialogShowing &&
+                !_isNavigating) {
               _showServerListBottomSheet(context, viewModel.discoveredServers);
             }
           }
@@ -2211,5 +2368,127 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
         }
       },
     );
+  }
+
+  /// Check API health by calling the /api/ endpoint
+  Future<bool> _checkApiHealth(
+    DiscoveredServer server,
+    LoginViewModel loginViewModel,
+  ) async {
+    try {
+      final tokenData = await loginViewModel.getStoredTokenData();
+
+      if (tokenData == null) {
+        return false;
+      }
+
+      final accessToken = tokenData['access_token'] as String;
+      final baseUrl =
+          server.baseUrl ?? 'http://${server.ipAddress}:${server.port ?? 8123}';
+      final apiUrl = '$baseUrl/api/';
+
+      final response = await http
+          .get(
+            Uri.parse(apiUrl),
+            headers: {
+              'accept': 'application/json',
+              'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        try {
+          final responseData = jsonDecode(response.body);
+          if (responseData['message'] == 'API running.') {
+            return true;
+          } else {
+            return false;
+          }
+        } catch (e) {
+          return false;
+        }
+      } else if (response.statusCode == 401) {
+        // Try to refresh the token
+        final refreshSuccess = await _attemptTokenRefresh(loginViewModel);
+        if (refreshSuccess) {
+          // Retry the API health check with refreshed token
+          return await _retryApiHealthCheck(server, loginViewModel);
+        } else {
+          await _logoutUserInBackground(loginViewModel);
+          return false;
+        }
+      } else {
+        return false;
+      }
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Retry API health check after token refresh
+  Future<bool> _retryApiHealthCheck(
+    DiscoveredServer server,
+    LoginViewModel loginViewModel,
+  ) async {
+    try {
+      final tokenData = await loginViewModel.getStoredTokenData();
+      if (tokenData == null) {
+        return false;
+      }
+
+      final accessToken = tokenData['access_token'] as String;
+      final baseUrl =
+          server.baseUrl ?? 'http://${server.ipAddress}:${server.port ?? 8123}';
+      final apiUrl = '$baseUrl/api/';
+
+      final response = await http
+          .get(
+            Uri.parse(apiUrl),
+            headers: {
+              'accept': 'application/json',
+              'Authorization': 'Bearer $accessToken',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        try {
+          final responseData = jsonDecode(response.body);
+          if (responseData['message'] == 'API running.') {
+            return true;
+          } else {
+            return false;
+          }
+        } catch (e) {
+          return false;
+        }
+      } else {
+        return false;
+      }
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Attempt to refresh the access token
+  Future<bool> _attemptTokenRefresh(LoginViewModel loginViewModel) async {
+    try {
+      // Use the existing token refresh logic from LoginViewModel
+      final refreshSuccess = await loginViewModel.checkLoginStatusAndRefresh();
+      return refreshSuccess;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Logout user in background without showing UI
+  Future<void> _logoutUserInBackground(LoginViewModel loginViewModel) async {
+    try {
+      // Clear stored token data
+      await loginViewModel.clearStoredTokenData();
+    } catch (e) {
+      // Error during background logout
+    }
   }
 }
