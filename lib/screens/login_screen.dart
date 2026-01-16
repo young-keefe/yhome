@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:young_home/screens/dashboard_screen.dart';
+import 'package:young_home/screens/new_dashboard_screen.dart';
 
 import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
@@ -142,7 +142,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => DashboardScreen()),
+          MaterialPageRoute(builder: (context) => NewDashboardScreen()),
         );
       }
     } else {

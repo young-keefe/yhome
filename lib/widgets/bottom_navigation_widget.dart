@@ -3,7 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../theme/app_theme.dart';
 import '../screens/automate_screen.dart';
 import '../screens/devices_screen.dart';
-import '../screens/dashboard_screen.dart';
+import '../screens/new_dashboard_screen.dart';
 import '../screens/profile_screen.dart';
 
 class BottomNavigationWidget extends StatelessWidget {
@@ -108,7 +108,7 @@ class BottomNavigationWidget extends StatelessWidget {
     
     switch (index) {
       case 0:
-        screen = const DashboardScreen();
+        screen = const NewDashboardScreen();
         break;
       case 1:
         screen = const DevicesScreen();

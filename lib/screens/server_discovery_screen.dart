@@ -18,7 +18,7 @@ import '../utils/responsive_utils.dart';
 import '../viewmodels/login_viewmodel.dart';
 import '../viewmodels/server_discovery_viewmodel.dart';
 import 'create_profile_screen.dart';
-import 'dashboard_screen.dart';
+import 'new_dashboard_screen.dart';
 import 'welcome_screen.dart';
 
 class ServerDiscoveryScreen extends StatefulWidget {
@@ -97,6 +97,46 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
 
     try {
       final loginViewModel = context.read<LoginViewModel>();
+      
+      // First, check if there's a previous instance (last logged in server)
+      final prefs = await SharedPreferences.getInstance();
+      final lastServerIp = prefs.getString('last_logged_in_server_ip');
+      final hasPreviousInstance = lastServerIp != null && lastServerIp.isNotEmpty;
+
+      if (!hasPreviousInstance) {
+        // No previous instance, proceed with discovery
+        if (mounted) {
+          setState(() {
+            _isCheckingToken = false;
+            _hasValidToken = false;
+          });
+          await _startDiscoveryProcess();
+        }
+        return;
+      }
+
+      // Restore the last logged in server to ServerManager FIRST
+      // This is required because isLoggedIn() needs ServerManager.selectedServer
+      // to generate the correct server key for token lookup
+      final serverRestored = await loginViewModel.restoreLastLoggedInServer();
+
+      if (!serverRestored) {
+        // Failed to restore server, proceed with discovery
+        if (mounted) {
+          setState(() {
+            _isCheckingToken = false;
+            _hasValidToken = false;
+          });
+          await _startDiscoveryProcess();
+        }
+        return;
+      }
+
+      if (!mounted) {
+        return;
+      }
+
+      // Now check if user is logged in (after server is restored)
       final hasValidToken = await loginViewModel.isLoggedIn();
 
       if (!mounted) {
@@ -110,7 +150,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
       });
 
       if (hasValidToken) {
-        // User has valid token, show loader and navigate after 1 second
+        // User has valid token and session is valid, navigate to dashboard
         await Future.delayed(const Duration(seconds: 1));
         if (mounted && !_hasNavigatedToDevices) {
           _hasNavigatedToDevices = true;
@@ -400,12 +440,12 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
       await loginViewModel.getProviders();
       //
 
-      // Navigate directly to DashboardScreen
+      // Navigate directly to NewDashboardScreen
       if (mounted) {
-        // '🚀 Server discovery screen: Navigating to DashboardScreen');
+        // '🚀 Server discovery screen: Navigating to NewDashboardScreen');
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => DashboardScreen()),
+          MaterialPageRoute(builder: (context) => NewDashboardScreen()),
         );
         // '✅ Server discovery screen: Navigation completed');
       } else {}
@@ -1784,7 +1824,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
       if (apiHealthCheck) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => DashboardScreen()),
+          MaterialPageRoute(builder: (context) => NewDashboardScreen()),
         );
       } else {
         Navigator.pushReplacement(
@@ -1802,7 +1842,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
         // User is already logged in with valid token, go to DashboardScreen
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => DashboardScreen()),
+          MaterialPageRoute(builder: (context) => NewDashboardScreen()),
         );
       } else {
         // No valid token, go to CreateProfileScreen
@@ -2333,7 +2373,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                                     Navigator.pushReplacement(
                                       this.context,
                                       MaterialPageRoute(
-                                        builder: (context) => DashboardScreen(),
+                                        builder: (context) => NewDashboardScreen(),
                                       ),
                                     );
                                   } else {
@@ -2356,7 +2396,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                                     Navigator.pushReplacement(
                                       this.context,
                                       MaterialPageRoute(
-                                        builder: (context) => DashboardScreen(),
+                                        builder: (context) => NewDashboardScreen(),
                                       ),
                                     );
                                   } else {

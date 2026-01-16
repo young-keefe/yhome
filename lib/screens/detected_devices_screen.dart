@@ -14,7 +14,7 @@ import '../viewmodels/login_viewmodel.dart';
 import '../widgets/add_device_method_dialog.dart';
 import '../widgets/device_discovery_confirmation_dialog.dart';
 import '../widgets/zha_device_onboarding_dialog.dart';
-import 'dashboard_screen.dart';
+import 'new_dashboard_screen.dart';
 
 // Device model for API response
 class Device {
@@ -367,7 +367,7 @@ class _DetectedDevicesScreenState extends State<DetectedDevicesScreen> {
                                         context,
                                         MaterialPageRoute(
                                           builder: (context) =>
-                                              const DashboardScreen(),
+                                              const NewDashboardScreen(),
                                         ),
                                         (route) => false,
                                       );
