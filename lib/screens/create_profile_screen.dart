@@ -155,7 +155,7 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Consumer<CreateProfileViewModel>(
           builder: (context, viewModel, child) {

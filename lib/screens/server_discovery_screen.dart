@@ -450,6 +450,18 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                           ? _buildLoadingState(context)
                           : _buildContent(context, viewModel),
                     ),
+
+                    // Add Manually button at bottom of main screen
+                    if (!shouldShowLoader)
+                      Padding(
+                        padding: EdgeInsets.all(
+                          ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s16,
+                          ),
+                        ),
+                        child: _buildAddManuallyButton(context),
+                      ),
                   ],
                 );
               },
@@ -1802,6 +1814,92 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
         );
       }
     }
+  }
+
+  Widget _buildAddManuallyButton(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isMobile = ResponsiveUtils.isMobile(context);
+        final double buttonWidth = isMobile
+            ? MediaQuery.of(context).size.width * 0.6
+            : MediaQuery.of(context).size.width * 0.42;
+        final double borderRadius =
+            ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s12,
+            );
+
+        return Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: buttonWidth),
+            child: Container(
+              width: double.infinity,
+              height: ResponsiveUtils.getResponsiveButtonHeight(
+                context,
+              ),
+              decoration: BoxDecoration(
+                color: AppTheme.splashButtonBackgroundColor,
+                borderRadius: BorderRadius.circular(borderRadius),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.shadowColor,
+                    blurRadius: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s8,
+                    ),
+                    offset: Offset(
+                      0,
+                      ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(borderRadius),
+                child: InkWell(
+                  onTap: () {
+                    // Set flag first to prevent bottom sheet from showing again
+                    setState(() {
+                      _isManualEntryDialogShowing = true;
+                    });
+                    // Small delay to ensure UI is ready
+                    Future.delayed(
+                      const Duration(milliseconds: 50),
+                      () {
+                        if (mounted) {
+                          _showManualEntryDialog(context);
+                        }
+                      },
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(borderRadius),
+                  child: Center(
+                    child: Text(
+                      'Add Manually',
+                      style: AppTextStyles.button(
+                        color: AppTheme.textWhite,
+                      ).copyWith(
+                        fontSize: ResponsiveUtils.getResponsiveFontSize(
+                          context,
+                          AppTextStyles.button().fontSize ?? 16,
+                        ),
+                        fontWeight: FontWeight.bold,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _showManualEntryDialog(BuildContext context) {
