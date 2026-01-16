@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syncfusion_flutter_gauges/gauges.dart';
 
 import '../services/areas_service.dart';
+import '../services/server_manager.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_constants.dart';
 import '../utils/responsive_utils.dart';
@@ -165,130 +166,59 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     final areasService = AreasService();
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.backgroundWhite,
       body: Stack(
         children: [
           // Main content
           SafeArea(
             child: Column(
               children: [
-                // WebSocket Connection Status
-                // Consumer<DashboardViewModel>(
-                //   builder: (context, viewModel, child) {
-                //     if (viewModel.connectionError != null) {
-                //       return Container(
-                //         width: double.infinity,
-                //         padding: EdgeInsets.all(AppSpacing.s12),
-                //         margin: EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
-                //         decoration: BoxDecoration(
-                //           color: Colors.red.withOpacity(0.1),
-                //           borderRadius: BorderRadius.circular(AppSpacing.s8),
-                //           border: Border.all(color: Colors.red.withOpacity(0.3)),
-                //         ),
-                //         child: Row(
-                //           children: [
-                //             Icon(Icons.error_outline, color: Colors.red, size: AppSpacing.s16),
-                //             SizedBox(width: AppSpacing.s8),
-                //             Expanded(
-                //               child: Text(
-                //                 viewModel.connectionError!,
-                //                 style: AppTextStyles.bodySmall(color: Colors.red),
-                //               ),
-                //             ),
-                //           ],
-                //         ),
-                //       );
-                //     } else if (viewModel.isWebSocketConnected) {
-                //       return Container(
-                //         width: double.infinity,
-                //         padding: EdgeInsets.all(AppSpacing.s12),
-                //         margin: EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
-                //         decoration: BoxDecoration(
-                //           color: Colors.green.withOpacity(0.1),
-                //           borderRadius: BorderRadius.circular(AppSpacing.s8),
-                //           border: Border.all(color: Colors.green.withOpacity(0.3)),
-                //         ),
-                //         child: Row(
-                //           children: [
-                //             Icon(Icons.wifi, color: Colors.green, size: AppSpacing.s16),
-                //             SizedBox(width: AppSpacing.s8),
-                //             Expanded(
-                //               child: Text(
-                //                 'Connected to Home Assistant',
-                //                 style: AppTextStyles.bodySmall(color: Colors.green),
-                //               ),
-                //             ),
-                //           ],
-                //         ),
-                //       );
-                //     }
-                //     return SizedBox.shrink();
-                //   },
-                // ),
-
-                // Scrollable Content
+                // New UI: Header, Weather, and Home Overview
                 Expanded(
-                  child: Scrollbar(
-                    thumbVisibility: true,
-                    trackVisibility: true,
-                    thickness: AppSpacing.s6,
-                    radius: Radius.circular(AppSpacing.s2),
-                    child: Consumer<DashboardViewModel>(
-                      builder: (context, viewModel, child) {
-                        return RefreshIndicator(
-                          onRefresh: () async {
-                            // Refresh both devices and their states
-                            await viewModel.fetchDevicesForAllAreas();
-                            await viewModel.refreshStates();
-                          },
-                          child: SingleChildScrollView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: EdgeInsets.only(bottom: AppSpacing.s20),
-                            child: Column(
-                              children: [
-                                // Thermostat Control Section
-                                _buildThermostatSection(),
+                  child: Consumer<DashboardViewModel>(
+                    builder: (context, viewModel, child) {
+                      return ListenableBuilder(
+                        listenable: areasService,
+                        builder: (context, child) {
+                          return RefreshIndicator(
+                            onRefresh: () async {
+                              await viewModel.fetchDevicesForAllAreas();
+                              await viewModel.refreshStates();
+                            },
+                            child: SingleChildScrollView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Header Section
+                                  _buildHeaderSection(),
 
-                                // SizedBox(height: AppSpacing.s20),
+                                  SizedBox(
+                                    height: ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s20,
+                                    ),
+                                  ),
 
-                                // Dynamic YH Thermostat Section
-                                // _buildDynamicThermostatSection(),
-                                SizedBox(height: AppSpacing.s20),
+                                  // Weather Section
+                                  _buildWeatherSection(viewModel),
 
-                                // Room/Device Filter Section
-                                _buildFilterSection(),
+                                  SizedBox(
+                                    height: ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s24,
+                                    ),
+                                  ),
 
-                                SizedBox(height: AppSpacing.s20),
-
-                                // Device Cards Grid
-                                _buildDeviceGrid(),
-
-                                // Integrations Section
-                                if (_showIntegrations) ...[
-                                  SizedBox(height: AppSpacing.s20),
-                                  _buildIntegrationsSection(),
+                                  // Home Overview Section
+                                  _buildHomeOverviewSection(viewModel, areasService),
                                 ],
-
-                                SizedBox(height: AppSpacing.s20),
-
-                                // WebSocket Test Section (for testing purposes)
-                                // _buildWebSocketTestSection(),
-
-                                // SizedBox(height: AppSpacing.s20),
-
-                                // States API Section
-                                // _buildStatesSection(),
-
-                                // SizedBox(height: AppSpacing.s20),
-
-                                // Device List Section
-                                // _buildDeviceListSection(),
-                              ],
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                          );
+                        },
+                      );
+                    },
                   ),
                 ),
 
@@ -310,7 +240,6 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                   final areas = areasService.areas;
 
                   // Load MDI icons after areas and devices are loaded
-                  // Also check that areas are actually available
                   if (!isLoading && !_mdiIconsLoaded && areas.isNotEmpty) {
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (mounted) {
@@ -324,9 +253,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                   }
 
                   return Container(
-                    color: Colors.black.withOpacity(
-                      0.3,
-                    ), // Transparent dark overlay
+                    color: Colors.black.withOpacity(0.3),
                     child: Center(
                       child: Container(
                         padding: EdgeInsets.all(
@@ -380,6 +307,681 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         ],
       ),
     );
+  }
+
+  // New UI Methods
+  Widget _buildHeaderSection() {
+    return FutureBuilder<String?>(
+      future: _getUserName(),
+      builder: (context, snapshot) {
+        final userName = snapshot.data ?? 'User';
+        return Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s20,
+            ),
+            vertical: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
+            ),
+          ),
+          child: Row(
+            children: [
+              // Profile Picture
+              Stack(
+                children: [
+                  Container(
+                    width: ResponsiveUtils.getResponsiveIconSize(context, 48),
+                    height: ResponsiveUtils.getResponsiveIconSize(context, 48),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppTheme.createProfileInputBgColor,
+                    ),
+                    child: Icon(
+                      Icons.person,
+                      size: ResponsiveUtils.getResponsiveIconSize(context, 32),
+                      color: AppTheme.createProfileIconColor,
+                    ),
+                  ),
+                  // Online status indicator
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: Container(
+                      width: ResponsiveUtils.getResponsiveIconSize(context, 14),
+                      height: ResponsiveUtils.getResponsiveIconSize(context, 14),
+                      decoration: BoxDecoration(
+                        color: Colors.green,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppTheme.backgroundWhite,
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(
+                width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+              ),
+              // Greeting
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hello, $userName',
+                      style: AppTextStyles.h3(
+                        color: AppTheme.createProfileTitleColor,
+                      ).copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontSize: ResponsiveUtils.getResponsiveFontSize(context, 24),
+                      ),
+                    ),
+                    SizedBox(
+                      height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4),
+                    ),
+                    Text(
+                      'Good to see you again!',
+                      style: AppTextStyles.body(
+                        color: AppTheme.createProfileTitleColor.withOpacity(0.7),
+                      ).copyWith(
+                        fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Cloud Icon
+              Icon(
+                Icons.cloud_outlined,
+                size: ResponsiveUtils.getResponsiveIconSize(context, 24),
+                color: AppTheme.createProfileTitleColor.withOpacity(0.5),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<String?> _getUserName() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final serverManager = ServerManager();
+      final selectedServer = serverManager.selectedServer;
+      if (selectedServer != null) {
+        final serverKey = '${selectedServer.ipAddress}_${selectedServer.port ?? 8123}';
+        return prefs.getString('${serverKey}_username') ?? 'User';
+      }
+      return 'User';
+    } catch (e) {
+      return 'User';
+    }
+  }
+
+  Widget _buildWeatherSection(DashboardViewModel viewModel) {
+    // Find weather device
+    final weatherDevices = viewModel.devices.where((device) {
+      final deviceId = device['id']?.toString() ?? '';
+      return viewModel.isWeatherDevice(deviceId);
+    }).toList();
+
+    String? weatherCondition;
+    String? temperature;
+    String? temperatureUnit;
+    String? location;
+
+    if (weatherDevices.isNotEmpty) {
+      final weatherDevice = weatherDevices.first;
+      final deviceId = weatherDevice['id']?.toString() ?? '';
+      weatherCondition = viewModel.getWeatherCondition(deviceId);
+      final sensorValues = viewModel.getSensorValuesForDevice(deviceId);
+      for (final sensor in sensorValues) {
+        final name = sensor['name']?.toString().toLowerCase() ?? '';
+        if (name == 'temperature') {
+          temperature = sensor['value']?.toString();
+          temperatureUnit = sensor['unit']?.toString();
+        }
+      }
+      location = weatherDevice['name']?.toString() ?? 'Noida, Uttar Pradesh';
+    }
+
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+      ),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(
+          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+        ),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppTheme.splashButtonBackgroundColor,
+              AppTheme.splashButtonBackgroundColor.withOpacity(0.8),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(
+            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    weatherCondition ?? 'Mostly Cloudy',
+                    style: AppTextStyles.h2(
+                      color: AppTheme.textWhite,
+                    ).copyWith(
+                      fontWeight: FontWeight.bold,
+                      fontSize: ResponsiveUtils.getResponsiveFontSize(context, 20),
+                    ),
+                  ),
+                  SizedBox(
+                    height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4),
+                  ),
+                  Text(
+                    location ?? 'Noida, Uttar Pradesh',
+                    style: AppTextStyles.body(
+                      color: AppTheme.textWhite.withOpacity(0.9),
+                    ).copyWith(
+                      fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              '${temperature ?? '22'}${temperatureUnit ?? '°C'}',
+              style: AppTextStyles.h1(
+                color: AppTheme.textWhite,
+              ).copyWith(
+                fontWeight: FontWeight.bold,
+                fontSize: ResponsiveUtils.getResponsiveFontSize(context, 32),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHomeOverviewSection(
+    DashboardViewModel viewModel,
+    AreasService areasService,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Title and Add Button
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Home overview',
+                style: AppTextStyles.h3(
+                  color: AppTheme.createProfileTitleColor,
+                ).copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: ResponsiveUtils.getResponsiveFontSize(context, 20),
+                ),
+              ),
+              GestureDetector(
+                onTap: () {
+                  // TODO: Add area functionality
+                },
+                child: Container(
+                  width: ResponsiveUtils.getResponsiveIconSize(context, 32),
+                  height: ResponsiveUtils.getResponsiveIconSize(context, 32),
+                  decoration: BoxDecoration(
+                    color: AppTheme.createProfileInputBgColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.add,
+                    size: ResponsiveUtils.getResponsiveIconSize(context, 20),
+                    color: AppTheme.createProfileIconColor,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+        ),
+        // Horizontal Area Cards List
+        ListenableBuilder(
+          listenable: areasService,
+          builder: (context, child) {
+            final areas = areasService.areas;
+            final areaNames = areasService.getAreaNames();
+
+            if (areas.isEmpty) {
+              return SizedBox(
+                height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s192),
+                child: Center(
+                  child: Text(
+                    'No areas found',
+                    style: AppTextStyles.body(
+                      color: AppTheme.createProfileTitleColor.withOpacity(0.5),
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            return SizedBox(
+              height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s384),
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.symmetric(
+                  horizontal: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+                ),
+                itemCount: areaNames.length + 1, // +1 for Add button
+                itemBuilder: (context, index) {
+                  if (index == areaNames.length) {
+                    // Add New Area Card
+                    return _buildAddAreaCard();
+                  }
+
+                  final areaName = areaNames[index];
+                  final area = areasService.getAreaByName(areaName);
+                  final areaId = area?.areaId ?? '';
+                  final deviceCount = _getDeviceCountForArea(viewModel, areaId);
+
+                  return _buildAreaCard(
+                    areaName: areaName,
+                    areaId: areaId,
+                    deviceCount: deviceCount,
+                    viewModel: viewModel,
+                    areasService: areasService,
+                    index: index,
+                  );
+                },
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  int _getDeviceCountForArea(DashboardViewModel viewModel, String areaId) {
+    if (areaId.isEmpty) return 0;
+    final devices = viewModel.getDevicesForArea(areaId);
+    // Count only devices with exposed entities
+    int count = 0;
+    for (final device in devices) {
+      final deviceId = device['id']?.toString() ?? '';
+      final exposedEntities = viewModel.getExposedEntitiesForDevice(deviceId);
+      if (exposedEntities.isNotEmpty) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  Widget _buildAreaCard({
+    required String areaName,
+    required String areaId,
+    required int deviceCount,
+    required DashboardViewModel viewModel,
+    required AreasService areasService,
+    required int index,
+  }) {
+    final gradient = _getAreaGradient(areaName, index);
+    final isOn = _getAreaToggleState(viewModel, areaId);
+    IconData? iconData;
+    String? iconPath;
+
+    // Get icon for area
+    final isDefaultArea = _isDefaultArea(areaName);
+    if (isDefaultArea) {
+      iconPath = _getIconPathForArea(areaName);
+    } else {
+      final area = areasService.getAreaByName(areaName);
+      final backendIcon = area?.icon;
+      if (backendIcon != null && backendIcon.isNotEmpty) {
+        if (backendIcon.startsWith('mdi:')) {
+          iconData = _mdiIconCache.containsKey(backendIcon)
+              ? _mdiIconCache[backendIcon]
+              : _getIconDataForArea(areaName);
+        } else {
+          iconData = _getIconDataForArea(areaName);
+        }
+      } else {
+        iconData = _getIconDataForArea(areaName);
+      }
+    }
+
+    return Container(
+      width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s192),
+      margin: EdgeInsets.only(
+        right: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+      ),
+      decoration: BoxDecoration(
+        gradient: gradient,
+        borderRadius: BorderRadius.circular(
+          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+        ),
+      ),
+      child: Stack(
+        children: [
+          // Background Image (placeholder - can be replaced with actual room image)
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(
+                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+                ),
+              ),
+              child: Opacity(
+                opacity: 0.3,
+                child: Container(
+                  color: Colors.black.withOpacity(0.1),
+                ),
+              ),
+            ),
+          ),
+          // Content
+          Padding(
+            padding: EdgeInsets.all(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Icon
+                iconData != null
+                    ? Icon(
+                        iconData,
+                        size: ResponsiveUtils.getResponsiveIconSize(context, 32),
+                        color: AppTheme.textWhite,
+                      )
+                    : iconPath != null
+                        ? SvgPicture.asset(
+                            iconPath,
+                            width: ResponsiveUtils.getResponsiveIconSize(context, 32),
+                            height: ResponsiveUtils.getResponsiveIconSize(context, 32),
+                            colorFilter: ColorFilter.mode(
+                              AppTheme.textWhite,
+                              BlendMode.srcIn,
+                            ),
+                          )
+                        : Icon(
+                            Icons.home,
+                            size: ResponsiveUtils.getResponsiveIconSize(context, 32),
+                            color: AppTheme.textWhite,
+                          ),
+                SizedBox(
+                  height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+                ),
+                // Area Name
+                Text(
+                  areaName,
+                  style: AppTextStyles.body(
+                    color: AppTheme.textWhite,
+                  ).copyWith(
+                    fontWeight: FontWeight.bold,
+                    fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+                  ),
+                ),
+                SizedBox(
+                  height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4),
+                ),
+                // Device Count
+                Text(
+                  '$deviceCount Devices',
+                  style: AppTextStyles.bodySmall(
+                    color: AppTheme.textWhite.withOpacity(0.9),
+                  ).copyWith(
+                    fontSize: ResponsiveUtils.getResponsiveFontSize(context, 12),
+                  ),
+                ),
+                const Spacer(),
+                // Toggle Switch
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    _toggleAreaDevices(viewModel, areaId, !isOn);
+                  },
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Container(
+                        width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48),
+                        height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s32),
+                        decoration: BoxDecoration(
+                          color: isOn
+                              ? Colors.yellow
+                              : AppTheme.textWhite.withOpacity(0.3),
+                          borderRadius: BorderRadius.circular(
+                            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+                          ),
+                        ),
+                        child: Stack(
+                          children: [
+                            AnimatedPositioned(
+                              duration: const Duration(milliseconds: 200),
+                              curve: Curves.easeInOut,
+                              left: isOn
+                                  ? ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24)
+                                  : ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s2),
+                              top: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s2),
+                              child: Container(
+                                width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+                                height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.textWhite,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAddAreaCard() {
+    return Container(
+      width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s192),
+      margin: EdgeInsets.only(
+        right: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+      ),
+      decoration: BoxDecoration(
+        color: AppTheme.backgroundWhite,
+        borderRadius: BorderRadius.circular(
+          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+        ),
+        border: Border.all(
+          color: AppTheme.createProfileInputBgColor,
+          width: 2,
+        ),
+      ),
+      child: GestureDetector(
+        onTap: () {
+          // TODO: Add area functionality
+        },
+        child: Center(
+          child: Icon(
+            Icons.add,
+            size: ResponsiveUtils.getResponsiveIconSize(context, 48),
+            color: AppTheme.splashButtonBackgroundColor,
+          ),
+        ),
+      ),
+    );
+  }
+
+  LinearGradient _getAreaGradient(String areaName, int index) {
+    final normalizedName = areaName.toLowerCase();
+    
+    // Define gradients for common areas
+    if (normalizedName.contains('living') || normalizedName.contains('lounge')) {
+      return LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFF4A90E2),
+          const Color(0xFF5BA3F5),
+        ],
+      );
+    } else if (normalizedName.contains('kitchen')) {
+      return LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFFFFA726),
+          const Color(0xFFFFB74D),
+        ],
+      );
+    } else if (normalizedName.contains('bedroom') || normalizedName.contains('bed room')) {
+      return LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFF66BB6A),
+          const Color(0xFF81C784),
+        ],
+      );
+    } else if (normalizedName.contains('garage')) {
+      return LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFFEC407A),
+          const Color(0xFFF48FB1),
+        ],
+      );
+    } else if (normalizedName.contains('office')) {
+      return LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFF9C27B0),
+          const Color(0xFFBA68C8),
+        ],
+      );
+    }
+    
+    // Default gradients based on index
+    final gradients = [
+      LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFF4A90E2),
+          const Color(0xFF5BA3F5),
+        ],
+      ),
+      LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFFFFA726),
+          const Color(0xFFFFB74D),
+        ],
+      ),
+      LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFF66BB6A),
+          const Color(0xFF81C784),
+        ],
+      ),
+      LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFFEC407A),
+          const Color(0xFFF48FB1),
+        ],
+      ),
+    ];
+    
+    return gradients[index % gradients.length];
+  }
+
+  bool _getAreaToggleState(DashboardViewModel viewModel, String areaId) {
+    if (areaId.isEmpty) return false;
+    final devices = viewModel.getDevicesForArea(areaId);
+    // Check if any device in the area is on
+    for (final device in devices) {
+      final deviceId = device['id']?.toString() ?? '';
+      final primaryEntityId = viewModel.getPrimaryEntityId(deviceId);
+      if (primaryEntityId != null) {
+        final state = viewModel.getEntityState(primaryEntityId);
+        if (state != null) {
+          final entityState = state['state']?.toString() ?? '';
+          if (primaryEntityId.startsWith('light.') || primaryEntityId.startsWith('switch.')) {
+            if (entityState == 'on') return true;
+          } else if (primaryEntityId.startsWith('lock.')) {
+            if (entityState == 'unlocked') return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  Future<void> _toggleAreaDevices(
+    DashboardViewModel viewModel,
+    String areaId,
+    bool turnOn,
+  ) async {
+    if (areaId.isEmpty) return;
+    
+    final devices = viewModel.getDevicesForArea(areaId);
+    for (final device in devices) {
+      final deviceId = device['id']?.toString() ?? '';
+      final primaryEntityId = viewModel.getPrimaryEntityId(deviceId);
+      
+      if (primaryEntityId != null) {
+        final domain = primaryEntityId.split('.').first;
+        if (domain == 'light' || domain == 'switch') {
+          await _callDeviceService(
+            context,
+            viewModel,
+            domain,
+            turnOn ? 'turn_on' : 'turn_off',
+            primaryEntityId,
+          );
+        } else if (domain == 'lock') {
+          await _callDeviceService(
+            context,
+            viewModel,
+            domain,
+            turnOn ? 'unlock' : 'lock',
+            primaryEntityId,
+          );
+        }
+      }
+    }
   }
 
   Widget _buildThermostatSection() {

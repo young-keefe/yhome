@@ -28,7 +28,7 @@ class _WelcomeScreenContent extends StatelessWidget {
     AppTheme.updateStatusBarStyle();
     
     return Scaffold(
-      backgroundColor: AppTheme.welcomeBackground,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -256,12 +256,16 @@ class _WelcomeScreenContent extends StatelessWidget {
       context,
       AppSpacing.s24,
     );
+    final activeDotWidth = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s12,
+    );
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Container(
-          width: dotWidth,
+          width: activeDotWidth,
           height: dotSize,
           decoration: BoxDecoration(
             color: AppTheme.progressIndicatorHighlighted,
