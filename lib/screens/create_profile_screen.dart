@@ -446,6 +446,11 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
       AppSpacing.s24,
     );
 
+    final activeDotWidth = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s12,
+    );
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -459,7 +464,7 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
         ),
         SizedBox(width: dotSpacing),
         Container(
-          width: dotWidth,
+          width: activeDotWidth,
           height: dotSize,
           decoration: BoxDecoration(
             color: AppTheme.progressIndicatorHighlighted,
