@@ -230,7 +230,7 @@ class _DetectedDevicesScreenState extends State<DetectedDevicesScreen> {
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      backgroundColor: AppTheme.detectedDevicesBackground,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Stack(
           children: [
@@ -257,15 +257,15 @@ class _DetectedDevicesScreenState extends State<DetectedDevicesScreen> {
                       // Title
                       Text(
                         'Detected Devices',
-                        style:
-                            AppTextStyles.h2(
-                              color: AppTheme.onboardingTitleColor,
-                            ).copyWith(
-                              fontSize: ResponsiveUtils.getResponsiveFontSize(
-                                context,
-                                36,
-                              ),
-                            ),
+                        style: AppTextStyles.h2(
+                          color: AppTheme.createProfileTitleColor,
+                        ).copyWith(
+                          fontSize: ResponsiveUtils.getResponsiveFontSize(
+                            context,
+                            AppTextStyles.h2().fontSize ?? 36,
+                          ),
+                          fontWeight: FontWeight.bold,
+                        ),
                         textAlign: TextAlign.center,
                       ),
 
@@ -276,18 +276,33 @@ class _DetectedDevicesScreenState extends State<DetectedDevicesScreen> {
                         height: MediaQuery.of(context).size.height * 0.5,
                         child: Container(
                           padding: EdgeInsets.all(
-                            ResponsiveUtils.getResponsiveSpacing(context, 16),
+                            ResponsiveUtils.getResponsiveSpacing(
+                              context,
+                              AppSpacing.s16,
+                            ),
                           ),
                           decoration: BoxDecoration(
-                            color: AppTheme.devicesGridBgColor,
+                            color: AppTheme.backgroundWhite,
                             borderRadius: BorderRadius.circular(
-                              ResponsiveUtils.getResponsiveSpacing(context, 12),
+                              ResponsiveUtils.getResponsiveSpacing(
+                                context,
+                                AppSpacing.s12,
+                              ),
                             ),
                             boxShadow: [
                               BoxShadow(
                                 color: AppTheme.shadowColor,
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
+                                blurRadius: ResponsiveUtils.getResponsiveSpacing(
+                                  context,
+                                  AppSpacing.s8,
+                                ),
+                                offset: Offset(
+                                  0,
+                                  ResponsiveUtils.getResponsiveSpacing(
+                                    context,
+                                    AppSpacing.s2,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -298,83 +313,112 @@ class _DetectedDevicesScreenState extends State<DetectedDevicesScreen> {
                       SizedBox(height: AppSpacing.s48),
 
                       // Finish Onboarding Button
-                      Container(
-                        width: ResponsiveUtils.isMobile(context)
-                            ? MediaQuery.of(context).size.width * 0.7
-                            : MediaQuery.of(context).size.width * 0.45,
-                        height: ResponsiveUtils.getResponsiveButtonHeight(
-                          context,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppTheme.welcomeStartButtonBg,
-                          borderRadius: BorderRadius.circular(
-                            ResponsiveUtils.getResponsiveSpacing(context, 12),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppTheme.shadowColor,
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () {
-                              // Navigate to dashboard screen
-                              Navigator.pushAndRemoveUntil(
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final bool isMobile =
+                              ResponsiveUtils.isMobile(context);
+                          final double buttonWidth = isMobile
+                              ? MediaQuery.of(context).size.width * 0.6
+                              : MediaQuery.of(context).size.width * 0.42;
+                          final double borderRadius =
+                              ResponsiveUtils.getResponsiveSpacing(
                                 context,
-                                MaterialPageRoute(
-                                  builder: (context) => const DashboardScreen(),
-                                ),
-                                (route) => false,
+                                AppSpacing.s12,
                               );
-                            },
-                            borderRadius: BorderRadius.circular(
-                              ResponsiveUtils.getResponsiveSpacing(context, 12),
-                            ),
-                            child: Center(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.arrow_forward_rounded,
-                                    color: AppTheme.welcomeStartButtonText,
-                                    size: ResponsiveUtils.getResponsiveIconSize(
-                                      context,
-                                      20,
+
+                          return Center(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: buttonWidth),
+                              child: Container(
+                                width: double.infinity,
+                                height: ResponsiveUtils.getResponsiveButtonHeight(
+                                  context,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.splashButtonBackgroundColor,
+                                  borderRadius:
+                                      BorderRadius.circular(borderRadius),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppTheme.shadowColor,
+                                      blurRadius: ResponsiveUtils
+                                          .getResponsiveSpacing(
+                                        context,
+                                        AppSpacing.s8,
+                                      ),
+                                      offset: Offset(
+                                        0,
+                                        ResponsiveUtils.getResponsiveSpacing(
+                                          context,
+                                          AppSpacing.s2,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                  SizedBox(
-                                    width: ResponsiveUtils.getResponsiveSpacing(
-                                      context,
-                                      8,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    child: Text(
-                                      'Finish Onboarding',
-                                      style:
-                                          AppTextStyles.button(
-                                            color:
-                                                AppTheme.welcomeStartButtonText,
-                                          ).copyWith(
-                                            fontSize:
-                                                ResponsiveUtils.getResponsiveFontSize(
-                                                  context,
-                                                  16,
-                                                ),
+                                  ],
+                                ),
+                                child: Material(
+                                  color: Colors.transparent,
+                                  borderRadius:
+                                      BorderRadius.circular(borderRadius),
+                                  child: InkWell(
+                                    onTap: () {
+                                      // Navigate to dashboard screen
+                                      Navigator.pushAndRemoveUntil(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              const DashboardScreen(),
+                                        ),
+                                        (route) => false,
+                                      );
+                                    },
+                                    borderRadius:
+                                        BorderRadius.circular(borderRadius),
+                                    child: Center(
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.arrow_forward,
+                                            color: AppTheme.textWhite,
+                                            size: ResponsiveUtils
+                                                .getResponsiveIconSize(
+                                              context,
+                                              AppSpacing.s20,
+                                            ),
                                           ),
-                                      overflow: TextOverflow.ellipsis,
-                                      maxLines: 1,
+                                          SizedBox(
+                                            width: ResponsiveUtils
+                                                .getResponsiveSpacing(
+                                              context,
+                                              AppSpacing.s8,
+                                            ),
+                                          ),
+                                          Text(
+                                            'Finish Onboarding',
+                                            style: AppTextStyles.button(
+                                              color: AppTheme.textWhite,
+                                            ).copyWith(
+                                              fontSize: ResponsiveUtils
+                                                  .getResponsiveFontSize(
+                                                context,
+                                                AppTextStyles.button()
+                                                        .fontSize ??
+                                                    16,
+                                              ),
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
                             ),
-                          ),
-                        ),
+                          );
+                        },
                       ),
 
                       SizedBox(height: AppSpacing.s48),
@@ -399,9 +443,11 @@ class _DetectedDevicesScreenState extends State<DetectedDevicesScreen> {
   /// Build devices content based on loading state
   Widget _buildDevicesContent() {
     if (_isLoading) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryGray),
+          valueColor: AlwaysStoppedAnimation<Color>(
+            AppTheme.progressIndicatorHighlighted,
+          ),
         ),
       );
     }
@@ -413,27 +459,47 @@ class _DetectedDevicesScreenState extends State<DetectedDevicesScreen> {
           children: [
             Icon(
               Icons.error_outline,
-              size: ResponsiveUtils.getResponsiveIconSize(context, 48),
-              color: AppTheme.textSecondary,
+              size: ResponsiveUtils.getResponsiveIconSize(
+                context,
+                AppSpacing.s48,
+              ),
+              color: AppTheme.createProfileIconColor,
             ),
-            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, 16)),
+            SizedBox(
+              height: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s16,
+              ),
+            ),
             Text(
               _errorMessage!,
-              style: AppTextStyles.body(color: AppTheme.textSecondary).copyWith(
-                fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
+              style: AppTextStyles.body(
+                color: AppTheme.createProfileHintColor,
+              ).copyWith(
+                fontSize: ResponsiveUtils.getResponsiveFontSize(
+                  context,
+                  AppTextStyles.body().fontSize ?? 14,
+                ),
               ),
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, 16)),
+            SizedBox(
+              height: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s16,
+              ),
+            ),
             ElevatedButton(
               onPressed: _fetchDiscoveredIntegrations,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primaryGray,
-                foregroundColor: Colors.white,
+                backgroundColor: AppTheme.splashButtonBackgroundColor,
+                foregroundColor: AppTheme.textWhite,
               ),
               child: Text(
                 'Retry',
-                style: AppTextStyles.button(color: Colors.white),
+                style: AppTextStyles.button(
+                  color: AppTheme.textWhite,
+                ),
               ),
             ),
           ],
@@ -448,28 +514,47 @@ class _DetectedDevicesScreenState extends State<DetectedDevicesScreen> {
           children: [
             Icon(
               Icons.device_hub_outlined,
-              size: ResponsiveUtils.getResponsiveIconSize(context, 48),
-              color: AppTheme.textSecondary,
+              size: ResponsiveUtils.getResponsiveIconSize(
+                context,
+                AppSpacing.s48,
+              ),
+              color: AppTheme.createProfileIconColor,
             ),
-            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, 16)),
+            SizedBox(
+              height: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s16,
+              ),
+            ),
             Text(
               'No devices found',
-              style: AppTextStyles.body(color: AppTheme.textSecondary).copyWith(
-                fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+              style: AppTextStyles.body(
+                color: AppTheme.createProfileTitleColor,
+              ).copyWith(
+                fontSize: ResponsiveUtils.getResponsiveFontSize(
+                  context,
+                  AppTextStyles.body().fontSize ?? 16,
+                ),
                 fontWeight: FontWeight.bold,
               ),
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, 8)),
+            SizedBox(
+              height: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s8,
+              ),
+            ),
             Text(
               'No switch, sensor, or climate devices detected\n(excluding backup sensors)',
-              style: AppTextStyles.bodySmall(color: AppTheme.textSecondary)
-                  .copyWith(
-                    fontSize: ResponsiveUtils.getResponsiveFontSize(
-                      context,
-                      12,
-                    ),
-                  ),
+              style: AppTextStyles.bodySmall(
+                color: AppTheme.createProfileHintColor,
+              ).copyWith(
+                fontSize: ResponsiveUtils.getResponsiveFontSize(
+                  context,
+                  AppTextStyles.bodySmall().fontSize ?? 12,
+                ),
+              ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -481,8 +566,14 @@ class _DetectedDevicesScreenState extends State<DetectedDevicesScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
-        crossAxisSpacing: ResponsiveUtils.getResponsiveSpacing(context, 12),
-        mainAxisSpacing: ResponsiveUtils.getResponsiveSpacing(context, 12),
+        crossAxisSpacing: ResponsiveUtils.getResponsiveSpacing(
+          context,
+          AppSpacing.s12,
+        ),
+        mainAxisSpacing: ResponsiveUtils.getResponsiveSpacing(
+          context,
+          AppSpacing.s12,
+        ),
         childAspectRatio: 1,
       ),
       itemCount: _detectedDevices.length,
@@ -528,15 +619,27 @@ class _DetectedDevicesScreenState extends State<DetectedDevicesScreen> {
       },
       child: Container(
         decoration: BoxDecoration(
-          color: AppTheme.detectedDeviceBackground,
+          color: AppTheme.createProfileInputBgColor,
           borderRadius: BorderRadius.circular(
-            ResponsiveUtils.getResponsiveSpacing(context, 12),
+            ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s12,
+            ),
           ),
           boxShadow: [
             BoxShadow(
               color: AppTheme.shadowColor,
-              blurRadius: 4,
-              offset: const Offset(0, 1),
+              blurRadius: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s4,
+              ),
+              offset: Offset(
+                0,
+                ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s1,
+                ),
+              ),
             ),
           ],
         ),
@@ -546,21 +649,29 @@ class _DetectedDevicesScreenState extends State<DetectedDevicesScreen> {
             children: [
               Icon(
                 deviceIcon,
-                size: ResponsiveUtils.getResponsiveIconSize(context, 24),
+                size: ResponsiveUtils.getResponsiveIconSize(
+                  context,
+                  AppSpacing.s24,
+                ),
                 color: deviceColor,
               ),
               SizedBox(
-                height: ResponsiveUtils.getResponsiveSpacing(context, 4),
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s4,
+                ),
               ),
               Flexible(
                 child: Text(
                   device.friendlyName,
-                  style: AppTextStyles.body(color: AppTheme.textColor).copyWith(
+                  style: AppTextStyles.body(
+                    color: AppTheme.createProfileTitleColor,
+                  ).copyWith(
                     fontSize: ResponsiveUtils.getResponsiveFontSize(
                       context,
-                      12,
+                      AppTextStyles.body().fontSize ?? 12,
                     ),
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.bold,
                   ),
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
@@ -568,17 +679,21 @@ class _DetectedDevicesScreenState extends State<DetectedDevicesScreen> {
                 ),
               ),
               SizedBox(
-                height: ResponsiveUtils.getResponsiveSpacing(context, 2),
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s2,
+                ),
               ),
               Text(
                 device.state,
-                style: AppTextStyles.bodySmall(color: AppTheme.textSecondary)
-                    .copyWith(
-                      fontSize: ResponsiveUtils.getResponsiveFontSize(
-                        context,
-                        10,
-                      ),
-                    ),
+                style: AppTextStyles.bodySmall(
+                  color: AppTheme.createProfileHintColor,
+                ).copyWith(
+                  fontSize: ResponsiveUtils.getResponsiveFontSize(
+                    context,
+                    10,
+                  ),
+                ),
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 maxLines: 1,
@@ -671,50 +786,59 @@ class _DetectedDevicesScreenState extends State<DetectedDevicesScreen> {
   }
 
   Widget _buildPageIndicator() {
+    final dotSize = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s6,
+    );
+    final dotSpacing = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s8,
+    );
+    final dotWidth = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s24,
+    );
+    final activeDotWidth = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s12,
+    );
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Container(
-          width: ResponsiveUtils.getResponsiveSpacing(context, 32),
-          height: ResponsiveUtils.getResponsiveSpacing(context, 4),
+          width: dotWidth,
+          height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarInactive,
-            borderRadius: BorderRadius.circular(
-              ResponsiveUtils.getResponsiveSpacing(context, 2),
-            ),
+            color: AppTheme.progressIndicatorUnhighlighted,
+            borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
-        SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, 8)),
+        SizedBox(width: dotSpacing),
         Container(
-          width: ResponsiveUtils.getResponsiveSpacing(context, 32),
-          height: ResponsiveUtils.getResponsiveSpacing(context, 4),
+          width: dotWidth,
+          height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarInactive,
-            borderRadius: BorderRadius.circular(
-              ResponsiveUtils.getResponsiveSpacing(context, 2),
-            ),
+            color: AppTheme.progressIndicatorUnhighlighted,
+            borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
-        SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, 8)),
+        SizedBox(width: dotSpacing),
         Container(
-          width: ResponsiveUtils.getResponsiveSpacing(context, 32),
-          height: ResponsiveUtils.getResponsiveSpacing(context, 4),
+          width: dotWidth,
+          height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarInactive,
-            borderRadius: BorderRadius.circular(
-              ResponsiveUtils.getResponsiveSpacing(context, 2),
-            ),
+            color: AppTheme.progressIndicatorUnhighlighted,
+            borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
-        SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, 8)),
+        SizedBox(width: dotSpacing),
         Container(
-          width: ResponsiveUtils.getResponsiveSpacing(context, 16),
-          height: ResponsiveUtils.getResponsiveSpacing(context, 4),
+          width: activeDotWidth,
+          height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarActive,
-            borderRadius: BorderRadius.circular(
-              ResponsiveUtils.getResponsiveSpacing(context, 2),
-            ),
+            color: AppTheme.progressIndicatorHighlighted,
+            borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
       ],

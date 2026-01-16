@@ -7,6 +7,7 @@ import 'package:young_home/screens/dashboard_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
 import '../viewmodels/login_viewmodel.dart';
+import '../widgets/forgot_password_dialog.dart';
 import 'server_discovery_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -155,88 +156,12 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showForgotPasswordDialog() {
-    showDialog(
+    showModalBottomSheet(
       context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
       builder: (BuildContext context) {
-        return Dialog(
-          backgroundColor: AppTheme.discoveryPopupBackground,
-          child: Container(
-            margin: EdgeInsets.symmetric(
-              horizontal: MediaQuery.of(context).size.width * 0.05,
-            ),
-            padding: EdgeInsets.all(MediaQuery.of(context).size.height * 0.024),
-            decoration: BoxDecoration(
-              color: AppTheme.discoveryPopupBackground,
-              borderRadius: BorderRadius.circular(
-                MediaQuery.of(context).size.height * 0.02,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Forgot your password?',
-                  style: TextStyle(
-                    fontSize: MediaQuery.of(context).size.height * 0.02,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textColor,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: MediaQuery.of(context).size.height * 0.02),
-                RichText(
-                  textAlign: TextAlign.center,
-                  text: TextSpan(
-                    style: TextStyle(
-                      fontSize: MediaQuery.of(context).size.height * 0.016,
-                      color: AppTheme.textColor,
-                    ),
-                    children: [
-                      const TextSpan(text: 'Please contact\n'),
-                      TextSpan(
-                        text: '000-000-0000',
-                        style: TextStyle(
-                          color: AppTheme.popupButtonColor,
-                          decoration: TextDecoration.underline,
-                        ),
-                      ),
-                      const TextSpan(text: '\nor\n'),
-                      TextSpan(
-                        text: 'email@email.com',
-                        style: TextStyle(
-                          color: AppTheme.popupButtonColor,
-                          decoration: TextDecoration.underline,
-                        ),
-                      ),
-                      const TextSpan(text: '\nfor assistance'),
-                    ],
-                  ),
-                ),
-                SizedBox(height: MediaQuery.of(context).size.height * 0.024),
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                  },
-                  child: Text(
-                    'Close',
-                    style: TextStyle(
-                      fontSize: MediaQuery.of(context).size.height * 0.016,
-                      color: AppTheme.popupButtonColor,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
+        return const ForgotPasswordDialog();
       },
     );
   }
@@ -244,7 +169,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Consumer<LoginViewModel>(
           builder: (context, loginViewModel, child) {
@@ -262,15 +187,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   // Login Title
                   Text(
                     'Login',
-                    style:
-                        AppTextStyles.h2(
-                          color: AppTheme.onboardingTitleColor,
-                        ).copyWith(
-                          fontSize: ResponsiveUtils.getResponsiveFontSize(
-                            context,
-                            32,
-                          ),
-                        ),
+                    style: AppTextStyles.h2(
+                      color: AppTheme.createProfileTitleColor,
+                    ).copyWith(
+                      fontSize: ResponsiveUtils.getResponsiveFontSize(
+                        context,
+                        AppTextStyles.h2().fontSize ?? 32,
+                      ),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
 
                   SizedBox(
@@ -280,136 +205,104 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
 
-                  // Login Form Card
-                  Container(
-                    padding: EdgeInsets.all(
-                      ResponsiveUtils.getResponsiveSpacing(
-                        context,
-                        AppSpacing.s16,
-                      ),
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.formCardBackground,
-                      borderRadius: BorderRadius.circular(
-                        ResponsiveUtils.getResponsiveSpacing(
-                          context,
-                          AppSpacing.s12,
-                        ),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.shadowColor,
-                          blurRadius: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s8,
-                          ),
-                          offset: Offset(
-                            0,
-                            ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s2,
+                  // Login Form
+                  Form(
+                    key: _formKey,
+                    child: Column(
+                      children: [
+                        // Error Message
+                        if (_errorMessage.isNotEmpty) ...[
+                          Container(
+                            padding: EdgeInsets.all(
+                              ResponsiveUtils.getResponsiveSpacing(
+                                context,
+                                AppSpacing.s12,
+                              ),
                             ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        children: [
-                          // Error Message
-                          if (_errorMessage.isNotEmpty) ...[
-                            Container(
-                              padding: EdgeInsets.all(
+                            decoration: BoxDecoration(
+                              color: AppTheme.createProfileErrorTextColor
+                                  .withValues(
+                                alpha: 0.1,
+                              ),
+                              borderRadius: BorderRadius.circular(
                                 ResponsiveUtils.getResponsiveSpacing(
                                   context,
-                                  AppSpacing.s12,
+                                  AppSpacing.s8,
                                 ),
                               ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.errorColor.withValues(
-                                  alpha: 0.1,
+                              border: Border.all(
+                                color: AppTheme.createProfileErrorTextColor
+                                    .withValues(
+                                  alpha: 0.3,
                                 ),
-                                borderRadius: BorderRadius.circular(
-                                  ResponsiveUtils.getResponsiveSpacing(
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.error_outline,
+                                  color: AppTheme.createProfileErrorTextColor,
+                                  size: ResponsiveUtils.getResponsiveIconSize(
+                                    context,
+                                    AppSpacing.s20,
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: ResponsiveUtils.getResponsiveSpacing(
                                     context,
                                     AppSpacing.s8,
                                   ),
                                 ),
-                                border: Border.all(
-                                  color: AppTheme.errorColor.withValues(
-                                    alpha: 0.3,
+                                Expanded(
+                                  child: Text(
+                                    _errorMessage,
+                                    style: AppTextStyles.bodySmall(
+                                      color: AppTheme.createProfileErrorTextColor,
+                                    ).copyWith(
+                                      fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                        context,
+                                        AppTextStyles.bodySmall().fontSize ?? 14,
+                                      ),
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
-                                  width: 1,
                                 ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.error_outline,
-                                    color: AppTheme.errorColor,
-                                    size: ResponsiveUtils.getResponsiveIconSize(
-                                      context,
-                                      20,
-                                    ),
-                                  ),
-                                  SizedBox(
-                                    width: ResponsiveUtils.getResponsiveSpacing(
-                                      context,
-                                      AppSpacing.s8,
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Text(
-                                      _errorMessage,
-                                      style:
-                                          AppTextStyles.bodySmall(
-                                            color: AppTheme.errorColor,
-                                          ).copyWith(
-                                            fontSize:
-                                                ResponsiveUtils.getResponsiveFontSize(
-                                                  context,
-                                                  14,
-                                                ),
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                              ],
                             ),
-                            SizedBox(
-                              height: ResponsiveUtils.getResponsiveSpacing(
-                                context,
-                                AppSpacing.s16,
-                              ),
-                            ),
-                          ],
-
-                          // Username Field
-                          _buildTextField(
-                            controller: _usernameController,
-                            label: 'Username',
-                            hintText: 'Username',
-                            hasError: _hasUsernameError,
-                            isEnabled: !loginViewModel.isLoading,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return 'Please enter a username';
-                              }
-                              return null;
-                            },
                           ),
-
                           SizedBox(
                             height: ResponsiveUtils.getResponsiveSpacing(
                               context,
-                              AppSpacing.s24,
+                              AppSpacing.s16,
                             ),
                           ),
+                        ],
 
-                          // Password Field
-                          _buildPasswordField(
+                        // Username Field
+                        _buildTextField(
+                          controller: _usernameController,
+                          label: 'Username',
+                          hintText: 'Username',
+                          hasError: _hasUsernameError,
+                          isEnabled: !loginViewModel.isLoading,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Please enter a username';
+                            }
+                            return null;
+                          },
+                        ),
+
+                        SizedBox(
+                          height: ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s16,
+                          ),
+                        ),
+
+                        // Password Field
+                        _buildPasswordField(
                             controller: _passwordController,
                             label: 'Password',
                             hintText: 'Password',
@@ -436,29 +329,26 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
 
-                          // Forgot Password Link
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: GestureDetector(
-                              onTap: _showForgotPasswordDialog,
-                              child: Text(
-                                'Forgot Password?',
-                                style:
-                                    AppTextStyles.bodySmall(
-                                      color: AppTheme.textColor,
-                                    ).copyWith(
-                                      fontSize:
-                                          ResponsiveUtils.getResponsiveFontSize(
-                                            context,
-                                            14,
-                                          ),
-                                      decoration: TextDecoration.underline,
-                                    ),
+                        // Forgot Password Link
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: GestureDetector(
+                            onTap: _showForgotPasswordDialog,
+                            child: Text(
+                              'Forgot Password?',
+                              style: AppTextStyles.bodySmall(
+                                color: AppTheme.createProfileIconColor,
+                              ).copyWith(
+                                fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                  context,
+                                  AppTextStyles.bodySmall().fontSize ?? 14,
+                                ),
+                                decoration: TextDecoration.underline,
                               ),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
 
@@ -470,107 +360,112 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
 
                   // Login Button
-                  Container(
-                    width: ResponsiveUtils.isMobile(context)
-                        ? MediaQuery.of(context).size.width *
-                              0.6 // 60% width for mobile
-                        : MediaQuery.of(context).size.width *
-                              0.4, // 40% width for tablet
-                    height: ResponsiveUtils.getResponsiveButtonHeight(context),
-                    decoration: BoxDecoration(
-                      color: AppTheme.welcomeStartButtonBg,
-                      borderRadius: BorderRadius.circular(
-                        ResponsiveUtils.getResponsiveSpacing(
-                          context,
-                          AppSpacing.s12,
-                        ),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.shadowColor,
-                          blurRadius: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s8,
-                          ),
-                          offset: Offset(
-                            0,
-                            ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s2,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: loginViewModel.isLoading ? null : _login,
-                        borderRadius: BorderRadius.circular(
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final bool isMobile =
+                          ResponsiveUtils.isMobile(context);
+                      final double buttonWidth = isMobile
+                          ? MediaQuery.of(context).size.width * 0.6
+                          : MediaQuery.of(context).size.width * 0.42;
+                      final double borderRadius =
                           ResponsiveUtils.getResponsiveSpacing(
                             context,
                             AppSpacing.s12,
+                          );
+
+                      return Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: buttonWidth),
+                          child: Container(
+                            width: double.infinity,
+                            height: ResponsiveUtils.getResponsiveButtonHeight(
+                              context,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.splashButtonBackgroundColor,
+                              borderRadius: BorderRadius.circular(borderRadius),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppTheme.shadowColor,
+                                  blurRadius: ResponsiveUtils.getResponsiveSpacing(
+                                    context,
+                                    AppSpacing.s8,
+                                  ),
+                                  offset: Offset(
+                                    0,
+                                    ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s2,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            child: Material(
+                              color: Colors.transparent,
+                              borderRadius: BorderRadius.circular(borderRadius),
+                              child: InkWell(
+                                onTap: loginViewModel.isLoading ? null : _login,
+                                borderRadius: BorderRadius.circular(borderRadius),
+                                child: Center(
+                                  child: loginViewModel.isLoading
+                                      ? SizedBox(
+                                          width: ResponsiveUtils.getResponsiveIconSize(
+                                            context,
+                                            AppSpacing.s20,
+                                          ),
+                                          height: ResponsiveUtils.getResponsiveIconSize(
+                                            context,
+                                            AppSpacing.s20,
+                                          ),
+                                          child: CircularProgressIndicator(
+                                            strokeWidth:
+                                                ResponsiveUtils.isMobile(context)
+                                                    ? 2
+                                                    : 3,
+                                            valueColor: AlwaysStoppedAnimation<Color>(
+                                              AppTheme.textWhite,
+                                            ),
+                                          ),
+                                        )
+                                      : Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.arrow_forward,
+                                              color: AppTheme.textWhite,
+                                              size: ResponsiveUtils.getResponsiveIconSize(
+                                                context,
+                                                AppSpacing.s20,
+                                              ),
+                                            ),
+                                            SizedBox(
+                                              width: ResponsiveUtils.getResponsiveSpacing(
+                                                context,
+                                                AppSpacing.s8,
+                                              ),
+                                            ),
+                                            Text(
+                                              'Login',
+                                              style: AppTextStyles.button(
+                                                color: AppTheme.textWhite,
+                                              ).copyWith(
+                                                fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                                  context,
+                                                  AppTextStyles.button().fontSize ?? 16,
+                                                ),
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                        child: Center(
-                          child: loginViewModel.isLoading
-                              ? SizedBox(
-                                  width: ResponsiveUtils.getResponsiveIconSize(
-                                    context,
-                                    20,
-                                  ),
-                                  height: ResponsiveUtils.getResponsiveIconSize(
-                                    context,
-                                    20,
-                                  ),
-                                  child: CircularProgressIndicator(
-                                    strokeWidth:
-                                        ResponsiveUtils.isMobile(context)
-                                        ? 2
-                                        : 3,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white,
-                                    ),
-                                  ),
-                                )
-                              : Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.arrow_forward_rounded,
-                                      color: AppTheme.welcomeStartButtonText,
-                                      size:
-                                          ResponsiveUtils.getResponsiveIconSize(
-                                            context,
-                                            20,
-                                          ),
-                                    ),
-                                    SizedBox(
-                                      width:
-                                          ResponsiveUtils.getResponsiveSpacing(
-                                            context,
-                                            AppSpacing.s8,
-                                          ),
-                                    ),
-                                    Text(
-                                      'Login',
-                                      style:
-                                          AppTextStyles.button(
-                                            color:
-                                                AppTheme.welcomeStartButtonText,
-                                          ).copyWith(
-                                            fontSize:
-                                                ResponsiveUtils.getResponsiveFontSize(
-                                                  context,
-                                                  16,
-                                                ),
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                        ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
 
                   SizedBox(
@@ -581,99 +476,107 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
 
                   // Change Instance Button
-                  Container(
-                    width: ResponsiveUtils.isMobile(context)
-                        ? MediaQuery.of(context).size.width *
-                              0.6 // 60% width for mobile
-                        : MediaQuery.of(context).size.width *
-                              0.4, // 40% width for tablet
-                    height: ResponsiveUtils.getResponsiveButtonHeight(context),
-                    decoration: BoxDecoration(
-                      color: AppTheme.welcomeStartButtonBg,
-                      borderRadius: BorderRadius.circular(
-                        ResponsiveUtils.getResponsiveSpacing(
-                          context,
-                          AppSpacing.s12,
-                        ),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.shadowColor,
-                          blurRadius: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s8,
-                          ),
-                          offset: Offset(
-                            0,
-                            ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s2,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () {
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  ServerDiscoveryScreen(prefs: prefs),
-                            ),
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final bool isMobile =
+                          ResponsiveUtils.isMobile(context);
+                      final double buttonWidth = isMobile
+                          ? MediaQuery.of(context).size.width * 0.6
+                          : MediaQuery.of(context).size.width * 0.42;
+                      final double borderRadius =
                           ResponsiveUtils.getResponsiveSpacing(
                             context,
                             AppSpacing.s12,
-                          ),
-                        ),
-                        child: Center(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SvgPicture.asset(
-                                'assets/images/server_icon.svg',
-                                width: ResponsiveUtils.getResponsiveIconSize(
-                                  context,
-                                  20,
-                                ),
-                                height: ResponsiveUtils.getResponsiveIconSize(
-                                  context,
-                                  20,
-                                ),
-                                colorFilter: ColorFilter.mode(
-                                  AppTheme.welcomeStartButtonText,
-                                  BlendMode.srcIn,
-                                ),
-                              ),
-                              SizedBox(
-                                width: ResponsiveUtils.getResponsiveSpacing(
-                                  context,
-                                  AppSpacing.s8,
-                                ),
-                              ),
-                              Text(
-                                'Change Instance',
-                                style:
-                                    AppTextStyles.button(
-                                      color: AppTheme.welcomeStartButtonText,
-                                    ).copyWith(
-                                      fontSize:
-                                          ResponsiveUtils.getResponsiveFontSize(
-                                            context,
-                                            16,
-                                          ),
+                          );
+
+                      return Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: buttonWidth),
+                          child: Container(
+                            width: double.infinity,
+                            height: ResponsiveUtils.getResponsiveButtonHeight(
+                              context,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.splashButtonBackgroundColor,
+                              borderRadius: BorderRadius.circular(borderRadius),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppTheme.shadowColor,
+                                  blurRadius: ResponsiveUtils.getResponsiveSpacing(
+                                    context,
+                                    AppSpacing.s8,
+                                  ),
+                                  offset: Offset(
+                                    0,
+                                    ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s2,
                                     ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            child: Material(
+                              color: Colors.transparent,
+                              borderRadius: BorderRadius.circular(borderRadius),
+                              child: InkWell(
+                                onTap: () {
+                                  Navigator.pushReplacement(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          ServerDiscoveryScreen(prefs: prefs),
+                                    ),
+                                  );
+                                },
+                                borderRadius: BorderRadius.circular(borderRadius),
+                                child: Center(
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      SvgPicture.asset(
+                                        'assets/images/server_icon.svg',
+                                        width: ResponsiveUtils.getResponsiveIconSize(
+                                          context,
+                                          AppSpacing.s20,
+                                        ),
+                                        height: ResponsiveUtils.getResponsiveIconSize(
+                                          context,
+                                          AppSpacing.s20,
+                                        ),
+                                        colorFilter: ColorFilter.mode(
+                                          AppTheme.textWhite,
+                                          BlendMode.srcIn,
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        width: ResponsiveUtils.getResponsiveSpacing(
+                                          context,
+                                          AppSpacing.s8,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Change Instance',
+                                        style: AppTextStyles.button(
+                                          color: AppTheme.textWhite,
+                                        ).copyWith(
+                                          fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                            context,
+                                            AppTextStyles.button().fontSize ?? 16,
+                                          ),
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
 
                   SizedBox(
@@ -700,132 +603,96 @@ class _LoginScreenState extends State<LoginScreen> {
     String? Function(String?)? validator,
   }) {
     return Container(
-      padding: EdgeInsets.only(
-        top: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+      decoration: BoxDecoration(
+        color: AppTheme.createProfileInputBgColor,
+        borderRadius: BorderRadius.circular(
+          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+        ),
       ),
-      child: Stack(
-        children: [
-          TextFormField(
-            controller: controller,
-            enabled: isEnabled,
-            validator: validator,
-            style:
-                AppTextStyles.body(
-                  color: isEnabled
-                      ? AppTheme.onboardingTitleColor
-                      : AppTheme.hintsColor,
-                ).copyWith(
-                  fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
-                ),
-            decoration: InputDecoration(
-              hintText: hintText,
-              hintStyle: AppTextStyles.body(color: AppTheme.hintsColor)
-                  .copyWith(
-                    fontSize: ResponsiveUtils.getResponsiveFontSize(
+      child: TextFormField(
+        controller: controller,
+        enabled: isEnabled,
+        validator: validator,
+        style: AppTextStyles.body(
+          color: AppTheme.createProfileTitleColor,
+        ).copyWith(
+          fontSize: ResponsiveUtils.getResponsiveFontSize(
+            context,
+            AppTextStyles.body().fontSize ?? 16,
+          ),
+          fontWeight: FontWeight.bold,
+        ),
+        decoration: InputDecoration(
+          hintText: hintText,
+          hintStyle: AppTextStyles.body(
+            color: AppTheme.createProfileHintColor,
+          ).copyWith(
+            fontSize: ResponsiveUtils.getResponsiveFontSize(
+              context,
+              AppTextStyles.body().fontSize ?? 16,
+            ),
+          ),
+          prefixIcon: Icon(
+            Icons.alternate_email,
+            color: AppTheme.createProfileIconColor,
+            size: ResponsiveUtils.getResponsiveIconSize(
+              context,
+              AppSpacing.s20,
+            ),
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+            ),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+            ),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+            ),
+            borderSide: BorderSide.none,
+          ),
+          filled: true,
+          fillColor: AppTheme.createProfileInputBgColor,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
+            ),
+            vertical: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
+            ),
+          ),
+          suffixIcon: hasError
+              ? Container(
+                  margin: EdgeInsets.all(
+                    ResponsiveUtils.getResponsiveSpacing(
                       context,
-                      16,
+                      AppSpacing.s8,
                     ),
                   ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
-                ),
-                borderSide: BorderSide(
-                  color: hasError
-                      ? AppTheme.errorColor
-                      : AppTheme.textFieldBorderColor,
-                  width: hasError ? 2 : 1,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
-                ),
-                borderSide: BorderSide(
-                  color: hasError
-                      ? AppTheme.errorColor
-                      : AppTheme.textFieldBorderColor,
-                  width: hasError ? 2 : 1,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
-                ),
-                borderSide: BorderSide(
-                  color: hasError
-                      ? AppTheme.errorColor
-                      : AppTheme.textFieldBorderColor,
-                  width: hasError ? 2 : 2,
-                ),
-              ),
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s16,
-                ),
-                vertical: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s16,
-                ),
-              ),
-              suffixIcon: hasError
-                  ? Container(
-                      margin: EdgeInsets.all(
-                        ResponsiveUtils.getResponsiveSpacing(
-                          context,
-                          AppSpacing.s8,
-                        ),
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.errorColor,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.error_outline,
-                        color: Colors.white,
-                        size: ResponsiveUtils.getResponsiveIconSize(
-                          context,
-                          16,
-                        ),
-                      ),
-                    )
-                  : null,
-            ),
-          ),
-          Positioned(
-            left: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s6),
-            top: ResponsiveUtils.getResponsiveSpacing(context, -AppSpacing.s6),
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s8,
-                ),
-                vertical: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s2,
-                ),
-              ),
-              decoration: BoxDecoration(color: AppTheme.formCardBackground),
-              child: Text(
-                label,
-                style:
-                    AppTextStyles.bodySmall(
-                      color: hasError
-                          ? AppTheme.errorColor
-                          : AppTheme.textFieldHeaderColor,
-                    ).copyWith(
-                      fontSize: ResponsiveUtils.getResponsiveFontSize(
-                        context,
-                        12,
-                      ),
-                      fontWeight: FontWeight.w500,
+                  decoration: BoxDecoration(
+                    color: AppTheme.createProfileErrorTextColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.error_outline,
+                    color: AppTheme.textWhite,
+                    size: ResponsiveUtils.getResponsiveIconSize(
+                      context,
+                      AppSpacing.s16,
                     ),
-              ),
-            ),
-          ),
-        ],
+                  ),
+                )
+              : null,
+        ),
       ),
     );
   }
@@ -841,143 +708,107 @@ class _LoginScreenState extends State<LoginScreen> {
     String? Function(String?)? validator,
   }) {
     return Container(
-      padding: EdgeInsets.only(
-        top: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+      decoration: BoxDecoration(
+        color: AppTheme.createProfileInputBgColor,
+        borderRadius: BorderRadius.circular(
+          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+        ),
       ),
-      child: Stack(
-        children: [
-          TextFormField(
-            controller: controller,
-            enabled: isEnabled,
-            obscureText: obscureText,
-            validator: validator,
-            style:
-                AppTextStyles.body(
-                  color: isEnabled
-                      ? AppTheme.onboardingTitleColor
-                      : AppTheme.hintsColor,
-                ).copyWith(
-                  fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
-                ),
-            decoration: InputDecoration(
-              hintText: hintText,
-              hintStyle: AppTextStyles.body(color: AppTheme.hintsColor)
-                  .copyWith(
-                    fontSize: ResponsiveUtils.getResponsiveFontSize(
+      child: TextFormField(
+        controller: controller,
+        enabled: isEnabled,
+        obscureText: obscureText,
+        validator: validator,
+        style: AppTextStyles.body(
+          color: AppTheme.createProfileTitleColor,
+        ).copyWith(
+          fontSize: ResponsiveUtils.getResponsiveFontSize(
+            context,
+            AppTextStyles.body().fontSize ?? 16,
+          ),
+          fontWeight: FontWeight.bold,
+        ),
+        decoration: InputDecoration(
+          hintText: hintText,
+          hintStyle: AppTextStyles.body(
+            color: AppTheme.createProfileHintColor,
+          ).copyWith(
+            fontSize: ResponsiveUtils.getResponsiveFontSize(
+              context,
+              AppTextStyles.body().fontSize ?? 16,
+            ),
+          ),
+          prefixIcon: Icon(
+            Icons.lock,
+            color: AppTheme.createProfileIconColor,
+            size: ResponsiveUtils.getResponsiveIconSize(
+              context,
+              AppSpacing.s20,
+            ),
+          ),
+          suffixIcon: hasError
+              ? Container(
+                  margin: EdgeInsets.all(
+                    ResponsiveUtils.getResponsiveSpacing(
                       context,
-                      16,
+                      AppSpacing.s8,
                     ),
                   ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
-                ),
-                borderSide: BorderSide(
-                  color: hasError
-                      ? AppTheme.errorColor
-                      : AppTheme.textFieldBorderColor,
-                  width: hasError ? 2 : 1,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
-                ),
-                borderSide: BorderSide(
-                  color: hasError
-                      ? AppTheme.errorColor
-                      : AppTheme.textFieldBorderColor,
-                  width: hasError ? 2 : 1,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
-                ),
-                borderSide: BorderSide(
-                  color: hasError
-                      ? AppTheme.errorColor
-                      : AppTheme.textFieldBorderColor,
-                  width: hasError ? 2 : 2,
-                ),
-              ),
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s16,
-                ),
-                vertical: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s16,
-                ),
-              ),
-              suffixIcon: hasError
-                  ? Container(
-                      margin: EdgeInsets.all(
-                        ResponsiveUtils.getResponsiveSpacing(
-                          context,
-                          AppSpacing.s8,
-                        ),
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.errorColor,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.error_outline,
-                        color: Colors.white,
-                        size: ResponsiveUtils.getResponsiveIconSize(
-                          context,
-                          16,
-                        ),
-                      ),
-                    )
-                  : IconButton(
-                      icon: Icon(
-                        obscureText ? Icons.visibility : Icons.visibility_off,
-                        color: AppTheme.textFieldBorderColor,
-                        size: ResponsiveUtils.getResponsiveIconSize(
-                          context,
-                          20,
-                        ),
-                      ),
-                      onPressed: onToggleVisibility,
+                  decoration: BoxDecoration(
+                    color: AppTheme.createProfileErrorTextColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.error_outline,
+                    color: AppTheme.textWhite,
+                    size: ResponsiveUtils.getResponsiveIconSize(
+                      context,
+                      AppSpacing.s16,
                     ),
+                  ),
+                )
+              : IconButton(
+                  icon: Icon(
+                    obscureText ? Icons.visibility : Icons.visibility_off,
+                    color: AppTheme.createProfileIconColor,
+                    size: ResponsiveUtils.getResponsiveIconSize(
+                      context,
+                      AppSpacing.s20,
+                    ),
+                  ),
+                  onPressed: onToggleVisibility,
+                ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+            ),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+            ),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+            ),
+            borderSide: BorderSide.none,
+          ),
+          filled: true,
+          fillColor: AppTheme.createProfileInputBgColor,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
+            ),
+            vertical: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
             ),
           ),
-          Positioned(
-            left: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s6),
-            top: ResponsiveUtils.getResponsiveSpacing(context, -AppSpacing.s6),
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s8,
-                ),
-                vertical: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s2,
-                ),
-              ),
-              decoration: BoxDecoration(color: AppTheme.formCardBackground),
-              child: Text(
-                label,
-                style:
-                    AppTextStyles.bodySmall(
-                      color: hasError
-                          ? AppTheme.errorColor
-                          : AppTheme.textFieldHeaderColor,
-                    ).copyWith(
-                      fontSize: ResponsiveUtils.getResponsiveFontSize(
-                        context,
-                        12,
-                      ),
-                      fontWeight: FontWeight.w500,
-                    ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -1,134 +1,200 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive_utils.dart';
 
 class ForgotPasswordDialog extends StatelessWidget {
   const ForgotPasswordDialog({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20),
-        decoration: BoxDecoration(
-          color: AppTheme.backgroundGray,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.backgroundWhite,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(
+            ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
             ),
-          ],
+          ),
+          topRight: Radius.circular(
+            ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
+            ),
+          ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Handle bar
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppTheme.textSecondary,
-                  borderRadius: BorderRadius.circular(2),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Handle bar
+          Container(
+            margin: EdgeInsets.only(
+              top: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s12,
+              ),
+            ),
+            width: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s48,
+            ),
+            height: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s4,
+            ),
+            decoration: BoxDecoration(
+              color: AppTheme.createProfileHintColor,
+              borderRadius: BorderRadius.circular(
+                ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s2,
                 ),
               ),
             ),
-            
-            const SizedBox(height: 20),
-            
-            // Title
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                'Forgot your password?',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
-                ),
-                textAlign: TextAlign.center,
+          ),
+          Padding(
+            padding: EdgeInsets.all(
+              ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s24,
               ),
             ),
-            
-            const SizedBox(height: 20),
-            
-            // Content
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: RichText(
-                textAlign: TextAlign.center,
-                text: TextSpan(
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: AppTheme.textPrimary,
-                    height: 1.5,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Title
+                Text(
+                  'Forgot your password?',
+                  style: AppTextStyles.h3(
+                    color: AppTheme.createProfileTitleColor,
+                  ).copyWith(
+                    fontSize: ResponsiveUtils.getResponsiveFontSize(
+                      context,
+                      AppTextStyles.h3().fontSize ?? 20,
+                    ),
+                    fontWeight: FontWeight.bold,
                   ),
-                  children: [
-                    const TextSpan(text: 'Please contact '),
-                    TextSpan(
-                      text: '000-000-0000',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryGray,
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(
+                  height: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
+                ),
+                // Content
+                RichText(
+                  textAlign: TextAlign.center,
+                  text: TextSpan(
+                    style: AppTextStyles.body(
+                      color: AppTheme.createProfileTitleColor,
+                    ).copyWith(
+                      fontSize: ResponsiveUtils.getResponsiveFontSize(
+                        context,
+                        AppTextStyles.body().fontSize ?? 16,
                       ),
                     ),
-                    const TextSpan(text: ' or '),
-                    TextSpan(
-                      text: 'email@email.com',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryGray,
-                      ),
-                    ),
-                    const TextSpan(text: ' for assistance.'),
-                  ],
-                ),
-              ),
-            ),
-            
-            const SizedBox(height: 30),
-            
-            // Close button
-            Padding(
-              padding: const EdgeInsets.only(left: 20, right: 20, bottom: 20),
-              child: Container(
-                width: double.infinity,
-                height: 50,
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryGray,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.shadowColor,
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () => Navigator.of(context).pop(),
-                    borderRadius: BorderRadius.circular(12),
-                    child: const Center(
-                      child: Text(
-                        'Close',
+                    children: [
+                      const TextSpan(text: 'Please contact\n'),
+                      TextSpan(
+                        text: '000-000-0000',
                         style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.textWhite,
+                          color: AppTheme.createProfileIconColor,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                      const TextSpan(text: '\nor\n'),
+                      TextSpan(
+                        text: 'email@email.com',
+                        style: TextStyle(
+                          color: AppTheme.createProfileIconColor,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                      const TextSpan(text: '\nfor assistance'),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  height: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s24,
+                  ),
+                ),
+                // Close button
+                Container(
+                  width: double.infinity,
+                  height: ResponsiveUtils.getResponsiveButtonHeight(context),
+                  decoration: BoxDecoration(
+                    color: AppTheme.splashButtonBackgroundColor,
+                    borderRadius: BorderRadius.circular(
+                      ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s12,
+                      ),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.shadowColor,
+                        blurRadius: ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s8,
+                        ),
+                        offset: Offset(
+                          0,
+                          ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(
+                      ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s12,
+                      ),
+                    ),
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).pop(),
+                      borderRadius: BorderRadius.circular(
+                        ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s12,
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          'Close',
+                          style: AppTextStyles.button(
+                            color: AppTheme.textWhite,
+                          ).copyWith(
+                            fontSize: ResponsiveUtils.getResponsiveFontSize(
+                              context,
+                              AppTextStyles.button().fontSize ?? 16,
+                            ),
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
+                SizedBox(
+                  height: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s64,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
