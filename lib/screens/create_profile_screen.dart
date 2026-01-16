@@ -435,7 +435,7 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
   Widget _buildPageIndicator() {
     final dotSize = ResponsiveUtils.getResponsiveSpacing(
       context,
-      AppSpacing.s4,
+      AppSpacing.s6,
     );
     final dotSpacing = ResponsiveUtils.getResponsiveSpacing(
       context,

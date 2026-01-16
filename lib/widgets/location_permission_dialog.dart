@@ -14,7 +14,7 @@ class LocationPermissionDialog extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: AppTheme.formCardBackground,
+          color: AppTheme.backgroundWhite,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
@@ -25,13 +25,13 @@ class LocationPermissionDialog extends StatelessWidget {
               width: 60,
               height: 60,
               decoration: BoxDecoration(
-                color: AppTheme.onboardingTitleColor.withValues(alpha: 0.1),
+                color: AppTheme.createProfileIconColor.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.location_on,
                 size: 30,
-                color: AppTheme.onboardingTitleColor,
+                color: AppTheme.createProfileIconColor,
               ),
             ),
 
@@ -43,7 +43,7 @@ class LocationPermissionDialog extends StatelessWidget {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.onboardingTitleColor,
+                color: AppTheme.createProfileTitleColor,
               ),
               textAlign: TextAlign.center,
             ),
@@ -55,7 +55,7 @@ class LocationPermissionDialog extends StatelessWidget {
               'Young home app need location permission to continue',
               style: TextStyle(
                 fontSize: 14,
-                color: AppTheme.hintsColor,
+                color: AppTheme.createProfileHintColor,
                 height: 1.4,
               ),
               textAlign: TextAlign.center,
@@ -70,8 +70,8 @@ class LocationPermissionDialog extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: onOkPressed,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.welcomeStartButtonBg,
-                  foregroundColor: AppTheme.welcomeStartButtonText,
+                  backgroundColor: AppTheme.splashButtonBackgroundColor,
+                  foregroundColor: AppTheme.textWhite,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -81,8 +81,8 @@ class LocationPermissionDialog extends StatelessWidget {
                   'OK',
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.welcomeStartButtonText,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.textWhite,
                   ),
                 ),
               ),

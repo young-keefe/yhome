@@ -155,7 +155,7 @@ class _SetLocationScreenState extends State<SetLocationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Consumer<SetLocationViewModel>(
           builder: (context, viewModel, child) {
@@ -192,15 +192,15 @@ class _SetLocationScreenState extends State<SetLocationScreen> {
                       // Title
                       Text(
                         'Location',
-                        style:
-                            AppTextStyles.h2(
-                              color: AppTheme.onboardingTitleColor,
-                            ).copyWith(
-                              fontSize: ResponsiveUtils.getResponsiveFontSize(
-                                context,
-                                32,
-                              ),
-                            ),
+                        style: AppTextStyles.h2(
+                          color: AppTheme.createProfileTitleColor,
+                        ).copyWith(
+                          fontSize: ResponsiveUtils.getResponsiveFontSize(
+                            context,
+                            AppTextStyles.h2().fontSize ?? 32,
+                          ),
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
 
                       SizedBox(
@@ -212,14 +212,15 @@ class _SetLocationScreenState extends State<SetLocationScreen> {
 
                       // Description
                       Text(
-                        'This will determine configurations like temperature units, weather information, etc.',
-                        style: AppTextStyles.body(color: AppTheme.hintsColor)
-                            .copyWith(
-                              fontSize: ResponsiveUtils.getResponsiveFontSize(
-                                context,
-                                14,
-                              ),
-                            ),
+                        'This will determine configurations like\ntemperature units, weather information, etc.',
+                        style: AppTextStyles.body(
+                          color: Colors.black,
+                        ).copyWith(
+                          fontSize: ResponsiveUtils.getResponsiveFontSize(
+                            context,
+                            12,
+                          ),
+                        ),
                         textAlign: TextAlign.center,
                       ),
 
@@ -263,38 +264,38 @@ class _SetLocationScreenState extends State<SetLocationScreen> {
   Widget _buildProgressIndicators() {
     final dotSize = ResponsiveUtils.getResponsiveSpacing(
       context,
-      AppSpacing.s8,
+      AppSpacing.s6,
     );
     final dotSpacing = ResponsiveUtils.getResponsiveSpacing(
       context,
       AppSpacing.s8,
     );
+    final dotWidth = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s24,
+    );
     final activeDotWidth = ResponsiveUtils.getResponsiveSpacing(
       context,
-      AppSpacing.s16,
-    );
-    final inactiveDotWidth = ResponsiveUtils.getResponsiveSpacing(
-      context,
-      AppSpacing.s36,
+      AppSpacing.s12,
     );
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Container(
-          width: inactiveDotWidth,
+          width: dotWidth,
           height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarInactive,
+            color: AppTheme.progressIndicatorUnhighlighted,
             borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
         SizedBox(width: dotSpacing),
         Container(
-          width: inactiveDotWidth,
+          width: dotWidth,
           height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarInactive,
+            color: AppTheme.progressIndicatorUnhighlighted,
             borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
@@ -303,16 +304,16 @@ class _SetLocationScreenState extends State<SetLocationScreen> {
           width: activeDotWidth,
           height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarActive,
+            color: AppTheme.progressIndicatorHighlighted,
             borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
         SizedBox(width: dotSpacing),
         Container(
-          width: inactiveDotWidth,
+          width: dotWidth,
           height: dotSize,
           decoration: BoxDecoration(
-            color: AppTheme.welcomeTabBarInactive,
+            color: AppTheme.progressIndicatorUnhighlighted,
             borderRadius: BorderRadius.circular(dotSize / 2),
           ),
         ),
@@ -326,7 +327,7 @@ class _SetLocationScreenState extends State<SetLocationScreen> {
         ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
       ),
       decoration: BoxDecoration(
-        color: AppTheme.formCardBackground,
+        color: AppTheme.backgroundWhite,
         borderRadius: BorderRadius.circular(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
         ),
@@ -370,79 +371,101 @@ class _SetLocationScreenState extends State<SetLocationScreen> {
       ),
       child: Stack(
         children: [
-          TextFormField(
-            controller: _addressController,
-            readOnly: true, // Make field read-only
-            style: AppTextStyles.body(color: AppTheme.onboardingTitleColor)
-                .copyWith(
-                  fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+          Container(
+            decoration: BoxDecoration(
+              color: AppTheme.createProfileInputBgColor,
+              borderRadius: BorderRadius.circular(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+              ),
+            ),
+            child: TextFormField(
+              controller: _addressController,
+              readOnly: true, // Make field read-only
+              style: AppTextStyles.body(
+                color: AppTheme.createProfileTitleColor,
+              ).copyWith(
+                fontSize: ResponsiveUtils.getResponsiveFontSize(
+                  context,
+                  AppTextStyles.body().fontSize ?? 16,
                 ),
-            decoration: InputDecoration(
-              hintText: 'Tap location icon to get address',
-              hintStyle: AppTextStyles.body(color: AppTheme.hintsColor)
-                  .copyWith(
-                    fontSize: ResponsiveUtils.getResponsiveFontSize(
+                fontWeight: FontWeight.bold,
+              ),
+              decoration: InputDecoration(
+                hintText: 'Tap location icon to get address',
+                hintStyle: AppTextStyles.body(
+                  color: AppTheme.createProfileHintColor,
+                ).copyWith(
+                  fontSize: ResponsiveUtils.getResponsiveFontSize(
+                    context,
+                    AppTextStyles.body().fontSize ?? 16,
+                  ),
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(
+                    ResponsiveUtils.getResponsiveSpacing(
                       context,
-                      16,
+                      AppSpacing.s8,
                     ),
                   ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+                  borderSide: BorderSide.none,
                 ),
-                borderSide: BorderSide(
-                  color: AppTheme.textFieldBorderColor,
-                  width: 1,
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(
+                    ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s8,
+                    ),
+                  ),
+                  borderSide: BorderSide.none,
                 ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(
+                    ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s8,
+                    ),
+                  ),
+                  borderSide: BorderSide.none,
                 ),
-                borderSide: BorderSide(
-                  color: AppTheme.textFieldBorderColor,
-                  width: 1,
+                filled: true,
+                fillColor: AppTheme.createProfileInputBgColor,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
+                  vertical: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
                 ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+                prefixIcon: Icon(
+                  Icons.location_on,
+                  color: AppTheme.createProfileIconColor,
+                  size: ResponsiveUtils.getResponsiveIconSize(
+                    context,
+                    AppSpacing.s20,
+                  ),
                 ),
-                borderSide: BorderSide(
-                  color: AppTheme.textFieldBorderColor,
-                  width: 2,
-                ),
-              ),
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s16,
-                ),
-                vertical: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s16,
-                ),
-              ),
-              prefixIcon: Icon(
-                Icons.location_on,
-                color: AppTheme.textFieldBorderColor,
-                size: ResponsiveUtils.getResponsiveIconSize(context, 20),
-              ),
-              suffixIcon: IconButton(
-                onPressed: viewModel.isLoading
-                    ? null
-                    : () async {
-                        // Get current location and update address
-                        await viewModel.getCurrentLocation();
-                        if (viewModel.currentPosition != null) {
-                          _addressController.text = viewModel.address;
-                          _moveMapToCurrentLocation(viewModel);
-                        }
-                      },
-                icon: Icon(
-                  Icons.my_location,
-                  color: AppTheme.textFieldBorderColor,
-                  size: ResponsiveUtils.getResponsiveIconSize(context, 20),
+                suffixIcon: IconButton(
+                  onPressed: viewModel.isLoading
+                      ? null
+                      : () async {
+                          // Get current location and update address
+                          await viewModel.getCurrentLocation();
+                          if (viewModel.currentPosition != null) {
+                            _addressController.text = viewModel.address;
+                            _moveMapToCurrentLocation(viewModel);
+                          }
+                        },
+                  icon: Icon(
+                    Icons.my_location,
+                    color: AppTheme.createProfileIconColor,
+                    size: ResponsiveUtils.getResponsiveIconSize(
+                      context,
+                      AppSpacing.s20,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -465,9 +488,12 @@ class _SetLocationScreenState extends State<SetLocationScreen> {
     return Container(
       height: 400,
       decoration: BoxDecoration(
-        color: AppTheme.formCardBackground,
+        color: AppTheme.backgroundWhite,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppTheme.textFieldBorderColor, width: 1),
+        border: Border.all(
+          color: AppTheme.createProfileInputBgColor,
+          width: 1,
+        ),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(8),
@@ -504,7 +530,7 @@ class _SetLocationScreenState extends State<SetLocationScreen> {
                         height: 40,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: AppTheme.serverIconColor,
+                            color: AppTheme.createProfileIconColor,
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 3),
                             boxShadow: [
@@ -548,7 +574,7 @@ class _SetLocationScreenState extends State<SetLocationScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppTheme.welcomeTabBarActive,
+                  color: AppTheme.progressIndicatorHighlighted,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
@@ -774,82 +800,109 @@ class _SetLocationScreenState extends State<SetLocationScreen> {
   }
 
   Widget _buildSetLocationButton(SetLocationViewModel viewModel) {
-    return Container(
-      width: ResponsiveUtils.isMobile(context)
-          ? MediaQuery.of(context).size.width *
-                0.6 // 60% width for mobile
-          : MediaQuery.of(context).size.width * 0.4, // 40% width for tablet
-      height: ResponsiveUtils.getResponsiveButtonHeight(context),
-      decoration: BoxDecoration(
-        color: AppTheme.welcomeStartButtonBg,
-        borderRadius: BorderRadius.circular(
-          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.shadowColor,
-            blurRadius: ResponsiveUtils.getResponsiveSpacing(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool isMobile = ResponsiveUtils.isMobile(context);
+        final double buttonWidth = isMobile
+            ? MediaQuery.of(context).size.width * 0.6
+            : MediaQuery.of(context).size.width * 0.42;
+        final double borderRadius =
+            ResponsiveUtils.getResponsiveSpacing(
               context,
-              AppSpacing.s8,
-            ),
-            offset: Offset(
-              0,
-              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s2),
-            ),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: viewModel.isLoading ? null : _setLocation,
-          borderRadius: BorderRadius.circular(
-            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
-          ),
-          child: Center(
-            child: viewModel.isLoading
-                ? SizedBox(
-                    width: ResponsiveUtils.getResponsiveIconSize(context, 20),
-                    height: ResponsiveUtils.getResponsiveIconSize(context, 20),
-                    child: CircularProgressIndicator(
-                      strokeWidth: ResponsiveUtils.isMobile(context) ? 2 : 3,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              AppSpacing.s12,
+            );
+
+        return Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: buttonWidth),
+            child: Container(
+              width: double.infinity,
+              height: ResponsiveUtils.getResponsiveButtonHeight(
+                context,
+              ),
+              decoration: BoxDecoration(
+                color: AppTheme.splashButtonBackgroundColor,
+                borderRadius: BorderRadius.circular(borderRadius),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.shadowColor,
+                    blurRadius: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s8,
                     ),
-                  )
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        color: AppTheme.welcomeStartButtonText,
-                        size: ResponsiveUtils.getResponsiveIconSize(
-                          context,
-                          20,
-                        ),
+                    offset: Offset(
+                      0,
+                      ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s2,
                       ),
-                      SizedBox(
-                        width: ResponsiveUtils.getResponsiveSpacing(
-                          context,
-                          AppSpacing.s8,
-                        ),
-                      ),
-                      Text(
-                        'Set Location',
-                        style:
-                            AppTextStyles.button(
-                              color: AppTheme.welcomeStartButtonText,
-                            ).copyWith(
-                              fontSize: ResponsiveUtils.getResponsiveFontSize(
-                                context,
-                                16,
+                    ),
+                  ),
+                ],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(borderRadius),
+                child: InkWell(
+                  onTap: viewModel.isLoading ? null : _setLocation,
+                  borderRadius: BorderRadius.circular(borderRadius),
+                  child: Center(
+                    child: viewModel.isLoading
+                        ? SizedBox(
+                            width: ResponsiveUtils.getResponsiveIconSize(
+                              context,
+                              AppSpacing.s20,
+                            ),
+                            height: ResponsiveUtils.getResponsiveIconSize(
+                              context,
+                              AppSpacing.s20,
+                            ),
+                            child: CircularProgressIndicator(
+                              strokeWidth:
+                                  ResponsiveUtils.isMobile(context) ? 2 : 3,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                AppTheme.textWhite,
                               ),
                             ),
-                      ),
-                    ],
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.arrow_forward,
+                                color: AppTheme.textWhite,
+                                size: ResponsiveUtils.getResponsiveIconSize(
+                                  context,
+                                  AppSpacing.s20,
+                                ),
+                              ),
+                              SizedBox(
+                                width: ResponsiveUtils.getResponsiveSpacing(
+                                  context,
+                                  AppSpacing.s8,
+                                ),
+                              ),
+                              Text(
+                                'Set Location',
+                                style: AppTextStyles.button(
+                                  color: AppTheme.textWhite,
+                                ).copyWith(
+                                  fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                    context,
+                                    AppTextStyles.button().fontSize ?? 16,
+                                  ),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
                   ),
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
