@@ -1367,7 +1367,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryGray),
+            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
           ),
           SizedBox(
             height: ResponsiveUtils.getResponsiveSpacing(
@@ -1377,7 +1377,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
           ),
           Text(
             'Searching for Young Home servers...',
-            style: AppTextStyles.body(color: AppTheme.textSecondary).copyWith(
+            style: AppTextStyles.body(color: Colors.white).copyWith(
               fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
             ),
           ),
