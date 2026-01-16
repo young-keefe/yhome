@@ -485,7 +485,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
       title = 'Checking login status';
       showLoadingIcon = true;
     } else if (viewModel.hasError) {
-      title = 'Discovery failed';
+      title = 'Couldn\'t find servers';
     } else if (viewModel.hasServers && !viewModel.isDiscovering) {
       title = 'Discovered Servers';
     } else if (viewModel.hasServers && viewModel.isDiscovering) {
@@ -591,7 +591,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
       title = 'Checking login status';
       showLoadingIcon = true;
     } else if (viewModel.hasError) {
-      title = 'Discovery failed';
+      title = 'Couldn\'t find servers';
     } else if (viewModel.hasServers && !viewModel.isDiscovering) {
       title = 'Found ${viewModel.discoveredServers.length} server(s)';
     } else if (viewModel.hasServers && viewModel.isDiscovering) {
@@ -1281,7 +1281,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
           Icon(
             Icons.error_outline,
             size: ResponsiveUtils.getResponsiveIconSize(context, 64),
-            color: AppTheme.textSecondary,
+            color: Colors.white,
           ),
           SizedBox(
             height: ResponsiveUtils.getResponsiveSpacing(
@@ -1291,7 +1291,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
           ),
           Text(
             viewModel.errorMessage,
-            style: AppTextStyles.body(color: AppTheme.textSecondary).copyWith(
+            style: AppTextStyles.body(color: Colors.white).copyWith(
               fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
             ),
             textAlign: TextAlign.center,
@@ -1308,11 +1308,11 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
               viewModel.startDiscovery();
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primaryGray,
+              backgroundColor: const Color(0xFFEC2020),
               foregroundColor: Colors.white,
             ),
             child: Text(
-              'Retry',
+              'Try Again',
               style: AppTextStyles.button(color: Colors.white),
             ),
           ),
