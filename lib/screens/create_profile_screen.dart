@@ -692,13 +692,14 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
           ),
           Text(
             errorText,
-            style: AppTextStyles.bodySmall(color: AppTheme.errorColor)
-                .copyWith(
-                  fontSize: ResponsiveUtils.getResponsiveFontSize(
-                    context,
-                    12,
-                  ),
-                ),
+            style: AppTextStyles.bodySmall(
+              color: AppTheme.createProfileErrorTextColor,
+            ).copyWith(
+              fontSize: ResponsiveUtils.getResponsiveFontSize(
+                context,
+                12,
+              ),
+            ),
           ),
         ],
       ],

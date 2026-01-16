@@ -36,6 +36,7 @@ class AppTheme {
   static const Color createProfileInputBgColor = Color(0xFFE7F0F2);
   static const Color createProfileIconColor = Color(0xFF2E8BC5);
   static const Color createProfileHintColor = Color(0xFFC2C2C2);
+  static const Color createProfileErrorTextColor = Color(0xFFB3271E);
 
   // NEW UI END
   // Light Mode Colors
