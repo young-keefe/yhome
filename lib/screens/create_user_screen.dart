@@ -108,127 +108,123 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: AppTheme.themeNotifier,
-      builder: (context, isDarkMode, child) {
-        return Scaffold(
-          backgroundColor: AppTheme.createUserBackground,
-          body: SafeArea(
-            child: Stack(
+    AppTheme.updateStatusBarStyle();
+    const isDarkMode = false;
+    return Scaffold(
+      backgroundColor: AppTheme.backgroundWhite,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            Column(
               children: [
-                Column(
-                  children: [
-                    // Header
-                    _buildHeader(context),
+                // Header
+                _buildHeader(context),
 
-                    // Form Content
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s20,
-                          ),
-                        ),
-                        child: Consumer<CreateUserViewModel>(
-                          builder: (context, viewModel, child) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SizedBox(
-                                  height: ResponsiveUtils.getResponsiveSpacing(
-                                    context,
-                                    AppSpacing.s24,
-                                  ),
-                                ),
-
-                                // Username Field
-                                _buildTextField(
-                                  context,
-                                  controller: viewModel.usernameController,
-                                  label: AppConstants.username,
-                                  hintText: AppConstants.username,
-                                ),
-
-                                // Password Field
-                                _buildPasswordField(
-                                  context,
-                                  controller: viewModel.passwordController,
-                                  label: AppConstants.password,
-                                  hintText: AppConstants.password,
-                                  obscureText: _obscurePassword,
-                                  onToggleVisibility: () {
-                                    setState(() {
-                                      _obscurePassword = !_obscurePassword;
-                                    });
-                                  },
-                                  onChanged: _validatePasswords,
-                                ),
-
-                                // Confirm Password Field
-                                _buildPasswordField(
-                                  context,
-                                  controller:
-                                      viewModel.confirmPasswordController,
-                                  label: AppConstants.confirmPassword,
-                                  hintText: AppConstants.confirmPassword,
-                                  obscureText: _obscureConfirmPassword,
-                                  onToggleVisibility: () {
-                                    setState(() {
-                                      _obscureConfirmPassword =
-                                          !_obscureConfirmPassword;
-                                    });
-                                  },
-                                  hasError: _hasConfirmPasswordError,
-                                  errorText: _hasConfirmPasswordError
-                                      ? 'Passwords do not match'
-                                      : null,
-                                  onChanged: _validatePasswords,
-                                ),
-
-                                // Display Name Field
-                                _buildTextField(
-                                  context,
-                                  controller: viewModel.nameController,
-                                  label: AppConstants.displayName,
-                                  hintText: AppConstants.namePlaceholder,
-                                ),
-
-                                // Role Dropdown
-                                _buildRoleDropdown(context, viewModel),
-
-                                SizedBox(
-                                  height: ResponsiveUtils.getResponsiveSpacing(
-                                    context,
-                                    AppSpacing.s32,
-                                  ),
-                                ),
-
-                                // Create Button
-                                _buildCreateButton(context, viewModel),
-
-                                SizedBox(
-                                  height: ResponsiveUtils.getResponsiveSpacing(
-                                    context,
-                                    AppSpacing.s32,
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
+                // Form Content
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s20,
                       ),
                     ),
-                  ],
-                ),
+                    child: Consumer<CreateUserViewModel>(
+                      builder: (context, viewModel, child) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              height: ResponsiveUtils.getResponsiveSpacing(
+                                context,
+                                AppSpacing.s24,
+                              ),
+                            ),
 
-                // Success Popup
-                if (_showSuccessPopup) _buildSuccessPopup(context),
+                            // Username Field
+                            _buildTextField(
+                              context,
+                              controller: viewModel.usernameController,
+                              label: AppConstants.username,
+                              hintText: AppConstants.username,
+                            ),
+
+                            // Password Field
+                            _buildPasswordField(
+                              context,
+                              controller: viewModel.passwordController,
+                              label: AppConstants.password,
+                              hintText: AppConstants.password,
+                              obscureText: _obscurePassword,
+                              onToggleVisibility: () {
+                                setState(() {
+                                  _obscurePassword = !_obscurePassword;
+                                });
+                              },
+                              onChanged: _validatePasswords,
+                            ),
+
+                            // Confirm Password Field
+                            _buildPasswordField(
+                              context,
+                              controller: viewModel.confirmPasswordController,
+                              label: AppConstants.confirmPassword,
+                              hintText: AppConstants.confirmPassword,
+                              obscureText: _obscureConfirmPassword,
+                              onToggleVisibility: () {
+                                setState(() {
+                                  _obscureConfirmPassword =
+                                      !_obscureConfirmPassword;
+                                });
+                              },
+                              hasError: _hasConfirmPasswordError,
+                              errorText: _hasConfirmPasswordError
+                                  ? 'Passwords do not match'
+                                  : null,
+                              onChanged: _validatePasswords,
+                            ),
+
+                            // Display Name Field
+                            _buildTextField(
+                              context,
+                              controller: viewModel.nameController,
+                              label: AppConstants.displayName,
+                              hintText: AppConstants.namePlaceholder,
+                            ),
+
+                            // Role Dropdown
+                            _buildRoleDropdown(context, viewModel),
+
+                            SizedBox(
+                              height: ResponsiveUtils.getResponsiveSpacing(
+                                context,
+                                AppSpacing.s32,
+                              ),
+                            ),
+
+                            // Create Button
+                            _buildCreateButton(context, viewModel),
+
+                            SizedBox(
+                              height: ResponsiveUtils.getResponsiveSpacing(
+                                context,
+                                AppSpacing.s32,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
               ],
             ),
-          ),
-        );
-      },
+
+            // Success Popup
+            if (_showSuccessPopup) _buildSuccessPopup(context),
+          ],
+        ),
+      ),
     );
   }
 
@@ -248,7 +244,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
             onTap: () => Navigator.pop(context),
             child: Icon(
               Icons.close,
-              color: AppTheme.createUserTextColor,
+              color: AppTheme.createProfileTitleColor,
               size: ResponsiveUtils.getResponsiveIconSize(context, 24),
             ),
           ),
@@ -258,7 +254,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                   ? widget.initialName ?? AppConstants.addNewUser
                   : AppConstants.addNewUser,
               textAlign: TextAlign.center,
-              style: AppTextStyles.h4(color: AppTheme.createUserTextColor)
+              style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor)
                   .copyWith(
                     fontSize: ResponsiveUtils.getResponsiveFontSize(
                       context,
@@ -289,15 +285,16 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
         children: [
           TextFormField(
             controller: controller,
-            style: AppTextStyles.body(color: AppTheme.createUserTextColor)
+            style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
                 .copyWith(
                   fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+                  fontWeight: FontWeight.bold,
                 ),
             decoration: InputDecoration(
               hintText: hintText,
               hintStyle:
                   AppTextStyles.body(
-                    color: AppTheme.createUserTextColor.withOpacity(0.5),
+                    color: AppTheme.createProfileHintColor,
                   ).copyWith(
                     fontSize: ResponsiveUtils.getResponsiveFontSize(
                       context,
@@ -308,28 +305,19 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                 borderRadius: BorderRadius.circular(
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
                 ),
-                borderSide: BorderSide(
-                  color: AppTheme.textFieldBorderColor,
-                  width: 1,
-                ),
+                borderSide: BorderSide.none,
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
                 ),
-                borderSide: BorderSide(
-                  color: AppTheme.textFieldBorderColor,
-                  width: 1,
-                ),
+                borderSide: BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
                 ),
-                borderSide: BorderSide(
-                  color: AppTheme.textFieldBorderColor,
-                  width: 2,
-                ),
+                borderSide: BorderSide.none,
               ),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: ResponsiveUtils.getResponsiveSpacing(
@@ -341,6 +329,8 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                   AppSpacing.s16,
                 ),
               ),
+              filled: true,
+              fillColor: AppTheme.createProfileInputBgColor,
             ),
           ),
           Positioned(
@@ -357,12 +347,12 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                   AppSpacing.s2,
                 ),
               ),
-              decoration: BoxDecoration(color: AppTheme.createUserBackground),
+              decoration: const BoxDecoration(color: AppTheme.backgroundWhite),
               child: Text(
                 label,
                 style:
                     AppTextStyles.bodySmall(
-                      color: AppTheme.createUserTextColor,
+                      color: AppTheme.createProfileTitleColor,
                     ).copyWith(
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,
@@ -389,8 +379,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
     String? errorText,
     VoidCallback? onChanged,
   }) {
-    final errorColor = AppTheme.errorColor;
-    final borderColor = hasError ? errorColor : AppTheme.textFieldBorderColor;
+    final errorColor = AppTheme.createProfileErrorTextColor;
 
     return Container(
       padding: EdgeInsets.only(
@@ -405,18 +394,19 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                 controller: controller,
                 obscureText: obscureText,
                 onChanged: onChanged != null ? (value) => onChanged() : null,
-                style: AppTextStyles.body(color: AppTheme.createUserTextColor)
+                style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
                     .copyWith(
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,
                         16,
                       ),
+                      fontWeight: FontWeight.bold,
                     ),
                 decoration: InputDecoration(
                   hintText: hintText,
                   hintStyle:
                       AppTextStyles.body(
-                        color: AppTheme.createUserTextColor.withOpacity(0.5),
+                        color: AppTheme.createProfileHintColor,
                       ).copyWith(
                         fontSize: ResponsiveUtils.getResponsiveFontSize(
                           context,
@@ -430,10 +420,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                         AppSpacing.s8,
                       ),
                     ),
-                    borderSide: BorderSide(
-                      color: borderColor,
-                      width: hasError ? 2 : 1,
-                    ),
+                    borderSide: BorderSide.none,
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(
@@ -442,10 +429,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                         AppSpacing.s8,
                       ),
                     ),
-                    borderSide: BorderSide(
-                      color: borderColor,
-                      width: hasError ? 2 : 1,
-                    ),
+                    borderSide: BorderSide.none,
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(
@@ -454,10 +438,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                         AppSpacing.s8,
                       ),
                     ),
-                    borderSide: BorderSide(
-                      color: borderColor,
-                      width: hasError ? 2 : 2,
-                    ),
+                    borderSide: BorderSide.none,
                   ),
                   contentPadding: EdgeInsets.symmetric(
                     horizontal: ResponsiveUtils.getResponsiveSpacing(
@@ -469,10 +450,14 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                       AppSpacing.s16,
                     ),
                   ),
+                  filled: true,
+                  fillColor: AppTheme.createProfileInputBgColor,
                   suffixIcon: IconButton(
                     icon: Icon(
                       obscureText ? Icons.visibility : Icons.visibility_off,
-                      color: borderColor,
+                      color: hasError
+                          ? AppTheme.createProfileErrorTextColor
+                          : AppTheme.createProfileIconColor,
                       size: ResponsiveUtils.getResponsiveIconSize(context, 20),
                     ),
                     onPressed: onToggleVisibility,
@@ -500,13 +485,13 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                     ),
                   ),
                   decoration: BoxDecoration(
-                    color: AppTheme.createUserBackground,
+                    color: AppTheme.backgroundWhite,
                   ),
                   child: Text(
                     label,
                     style:
                         AppTextStyles.bodySmall(
-                          color: AppTheme.createUserTextColor,
+                          color: AppTheme.createProfileTitleColor,
                         ).copyWith(
                           fontSize: ResponsiveUtils.getResponsiveFontSize(
                             context,
@@ -557,7 +542,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
           Container(
             decoration: BoxDecoration(
               border: Border.all(
-                color: AppTheme.textFieldBorderColor,
+                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                 width: 1,
               ),
               borderRadius: BorderRadius.circular(
@@ -581,17 +566,18 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
               ),
-              style: AppTextStyles.body(color: AppTheme.createUserTextColor)
+              style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
                   .copyWith(
                     fontSize: ResponsiveUtils.getResponsiveFontSize(
                       context,
                       16,
                     ),
+                    fontWeight: FontWeight.bold,
                   ),
-              dropdownColor: AppTheme.createUserBackground,
+              dropdownColor: AppTheme.backgroundWhite,
               icon: Icon(
                 Icons.keyboard_arrow_down,
-                color: AppTheme.createUserTextColor,
+                color: AppTheme.createProfileIconColor,
                 size: ResponsiveUtils.getResponsiveIconSize(context, 24),
               ),
               items: ['Admin', 'User', 'Limited'].map((String role) {
@@ -618,12 +604,12 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                   AppSpacing.s2,
                 ),
               ),
-              decoration: BoxDecoration(color: AppTheme.createUserBackground),
+              decoration: const BoxDecoration(color: AppTheme.backgroundWhite),
               child: Text(
                 AppConstants.role,
                 style:
                     AppTextStyles.bodySmall(
-                      color: AppTheme.createUserTextColor,
+                      color: AppTheme.createProfileTitleColor,
                     ).copyWith(
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,
@@ -654,7 +640,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text('PeopleViewModel not available'),
-                    backgroundColor: AppTheme.personDetailsDeleteText,
+                    backgroundColor: AppTheme.createProfileErrorTextColor,
                     duration: const Duration(seconds: 3),
                   ),
                 );
@@ -682,7 +668,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                       widget.peopleViewModel!.errorMessage ??
                           'Failed to update user',
                     ),
-                    backgroundColor: AppTheme.personDetailsDeleteText,
+                    backgroundColor: AppTheme.createProfileErrorTextColor,
                     duration: const Duration(seconds: 3),
                   ),
                 );
@@ -695,7 +681,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('Please enter a display name'),
-                  backgroundColor: AppTheme.personDetailsDeleteText,
+                  backgroundColor: AppTheme.createProfileErrorTextColor,
                   duration: const Duration(seconds: 2),
                 ),
               );
@@ -706,7 +692,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('Please enter a username'),
-                  backgroundColor: AppTheme.personDetailsDeleteText,
+                  backgroundColor: AppTheme.createProfileErrorTextColor,
                   duration: const Duration(seconds: 2),
                 ),
               );
@@ -717,7 +703,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('Please enter a password'),
-                  backgroundColor: AppTheme.personDetailsDeleteText,
+                  backgroundColor: AppTheme.createProfileErrorTextColor,
                   duration: const Duration(seconds: 2),
                 ),
               );
@@ -733,7 +719,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text('Passwords do not match'),
-                  backgroundColor: AppTheme.personDetailsDeleteText,
+                  backgroundColor: AppTheme.createProfileErrorTextColor,
                   duration: const Duration(seconds: 2),
                 ),
               );
@@ -759,7 +745,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text('PeopleViewModel not available'),
-                      backgroundColor: AppTheme.personDetailsDeleteText,
+                      backgroundColor: AppTheme.createProfileErrorTextColor,
                       duration: const Duration(seconds: 3),
                     ),
                   );
@@ -788,7 +774,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                     content: Text(
                       peopleViewModel.errorMessage ?? 'Failed to create user',
                     ),
-                    backgroundColor: AppTheme.personDetailsDeleteText,
+                    backgroundColor: AppTheme.createProfileErrorTextColor,
                     duration: const Duration(seconds: 3),
                   ),
                 );

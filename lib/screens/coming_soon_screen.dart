@@ -10,41 +10,38 @@ class ComingSoonScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: AppTheme.themeNotifier,
-      builder: (context, isDarkMode, child) {
-        return Scaffold(
-          backgroundColor: AppTheme.peopleBackground,
-          body: SafeArea(
-            child: Column(
-              children: [
-                // Header with Back Button
-                _buildHeader(context),
+    AppTheme.updateStatusBarStyle();
+    return Scaffold(
+      backgroundColor: AppTheme.backgroundWhite,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Header with Back Button
+            _buildHeader(context),
 
-                // Main content - centered "Coming Soon" text
-                Expanded(
-                  child: Center(
-                    child: Text(
-                      'Coming Soon',
-                      style: AppTextStyles.h2(color: AppTheme.peopleTextColor)
-                          .copyWith(
-                            fontSize: ResponsiveUtils.getResponsiveFontSize(
-                              context,
-                              36,
-                            ),
-                            fontWeight: FontWeight.bold,
-                          ),
-                      textAlign: TextAlign.center,
+            // Main content - centered "Coming Soon" text
+            Expanded(
+              child: Center(
+                child: Text(
+                  'Coming Soon',
+                  style: AppTextStyles.h2(
+                    color: AppTheme.createProfileTitleColor,
+                  ).copyWith(
+                    fontSize: ResponsiveUtils.getResponsiveFontSize(
+                      context,
+                      36,
                     ),
+                    fontWeight: FontWeight.bold,
                   ),
+                  textAlign: TextAlign.center,
                 ),
-                // Bottom Navigation
-                const BottomNavigationWidget(currentIndex: 3),
-              ],
+              ),
             ),
-          ),
-        );
-      },
+            // Bottom Navigation
+            const BottomNavigationWidget(currentIndex: 3),
+          ],
+        ),
+      ),
     );
   }
 
@@ -67,7 +64,7 @@ class ComingSoonScreen extends StatelessWidget {
               child: Icon(
                 Icons.arrow_back,
                 size: ResponsiveUtils.getResponsiveIconSize(context, 24),
-                color: AppTheme.peopleTextColor,
+                color: AppTheme.createProfileTitleColor,
               ),
             ),
           ),
@@ -80,7 +77,9 @@ class ComingSoonScreen extends StatelessWidget {
           // Title
           Text(
             AppConstants.remoteAccess,
-            style: AppTextStyles.h4(color: AppTheme.peopleTextColor).copyWith(
+            style: AppTextStyles.h4(
+              color: AppTheme.createProfileTitleColor,
+            ).copyWith(
               fontSize: ResponsiveUtils.getResponsiveFontSize(context, 24),
               fontWeight: FontWeight.bold,
             ),

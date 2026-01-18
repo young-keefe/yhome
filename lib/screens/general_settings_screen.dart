@@ -202,7 +202,7 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
               'Settings not initialized',
               style: AppTextStyles.body(color: Colors.white),
             ),
-            backgroundColor: AppTheme.personDetailsDeleteText,
+            backgroundColor: AppTheme.createProfileErrorTextColor,
             duration: const Duration(seconds: 2),
           ),
         );
@@ -256,7 +256,7 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
               viewModel.errorMessage ?? 'Failed to save settings',
               style: AppTextStyles.body(color: Colors.white),
             ),
-            backgroundColor: AppTheme.personDetailsDeleteText,
+            backgroundColor: AppTheme.createProfileErrorTextColor,
             duration: const Duration(seconds: 3),
           ),
         );
@@ -277,27 +277,22 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
           );
           _initializeViewModel(viewModel);
 
-          return ValueListenableBuilder<bool>(
-            valueListenable: AppTheme.themeNotifier,
-            builder: (context, isDarkMode, child) {
-              return Scaffold(
-                backgroundColor: AppTheme.peopleBackground,
-                body: SafeArea(
-                  child: Column(
-                    children: [
-                      // Header
-                      _buildHeader(context),
+          return Scaffold(
+            backgroundColor: AppTheme.backgroundWhite,
+            body: SafeArea(
+              child: Column(
+                children: [
+                  // Header
+                  _buildHeader(context),
 
-                      // Content
-                      Expanded(child: _buildContent(context)),
+                  // Content
+                  Expanded(child: _buildContent(context)),
 
-                      // Bottom Navigation
-                      const BottomNavigationWidget(currentIndex: 3),
-                    ],
-                  ),
-                ),
-              );
-            },
+                  // Bottom Navigation
+                  const BottomNavigationWidget(currentIndex: 3),
+                ],
+              ),
+            ),
           );
         },
       ),
@@ -323,7 +318,7 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
               child: Icon(
                 Icons.arrow_back,
                 size: ResponsiveUtils.getResponsiveIconSize(context, 24),
-                color: AppTheme.peopleTextColor,
+                color: AppTheme.createProfileTitleColor,
               ),
             ),
           ),
@@ -336,7 +331,9 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
           // Title
           Text(
             'General',
-            style: AppTextStyles.h4(color: AppTheme.peopleTextColor).copyWith(
+            style: AppTextStyles.h4(
+              color: AppTheme.createProfileTitleColor,
+            ).copyWith(
               fontSize: ResponsiveUtils.getResponsiveFontSize(context, 24),
               fontWeight: FontWeight.bold,
             ),
@@ -351,8 +348,8 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
                   AppConstants.save,
                   style: AppTextStyles.body(
                     color: viewModel.isLoading
-                        ? AppTheme.peopleTextColor.withOpacity(0.5)
-                        : AppTheme.peopleTextColor,
+                        ? AppTheme.createProfileHintColor
+                        : AppTheme.createProfileIconColor,
                   ).copyWith(fontWeight: FontWeight.bold),
                 ),
               );
@@ -408,7 +405,7 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
           return Center(
             child: CircularProgressIndicator(
               valueColor: AlwaysStoppedAnimation<Color>(
-                AppTheme.peopleTextColor,
+                AppTheme.splashButtonBackgroundColor,
               ),
             ),
           );
@@ -463,7 +460,8 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
       children: [
         Text(
           'Home Name',
-          style: AppTextStyles.body(color: AppTheme.peopleTextColor).copyWith(
+          style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
+              .copyWith(
             fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
             fontWeight: FontWeight.w500,
           ),
@@ -473,40 +471,32 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
         ),
         TextField(
           controller: _homeNameController,
-          style: AppTextStyles.body(color: AppTheme.peopleTextColor),
+          style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
+              .copyWith(fontWeight: FontWeight.bold),
           decoration: InputDecoration(
             hintText: 'Home',
             hintStyle: AppTextStyles.body(
-              color: AppTheme.peopleTextColor.withOpacity(0.5),
+              color: AppTheme.createProfileHintColor,
             ),
             filled: true,
-            fillColor: AppTheme.profileCardBackground,
+            fillColor: AppTheme.createProfileInputBgColor,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(
                 ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
               ),
-              borderSide: BorderSide(
-                color: AppTheme.peopleListItemBorderColor,
-                width: 1,
-              ),
+              borderSide: BorderSide.none,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(
                 ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
               ),
-              borderSide: BorderSide(
-                color: AppTheme.peopleListItemBorderColor,
-                width: 1,
-              ),
+              borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(
                 ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
               ),
-              borderSide: BorderSide(
-                color: AppTheme.peopleListItemBorderColor,
-                width: 2,
-              ),
+              borderSide: BorderSide.none,
             ),
             contentPadding: EdgeInsets.symmetric(
               horizontal: ResponsiveUtils.getResponsiveSpacing(
@@ -533,7 +523,8 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
       children: [
         Text(
           'Temperature Unit System',
-          style: AppTextStyles.body(color: AppTheme.peopleTextColor).copyWith(
+          style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
+              .copyWith(
             fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
             fontWeight: FontWeight.w500,
           ),
@@ -543,12 +534,12 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
         ),
         Container(
           decoration: BoxDecoration(
-            color: AppTheme.profileCardBackground,
+            color: AppTheme.createProfileInputBgColor,
             borderRadius: BorderRadius.circular(
               ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
             ),
             border: Border.all(
-              color: AppTheme.peopleListItemBorderColor,
+              color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
               width: 1,
             ),
           ),
@@ -597,8 +588,8 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
         ),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppTheme.serverIconBackground
-              : AppTheme.profileCardBackground,
+              ? AppTheme.splashButtonBackgroundColor
+              : AppTheme.createProfileInputBgColor,
           borderRadius: BorderRadius.circular(
             ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
           ),
@@ -609,8 +600,8 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
             style:
                 AppTextStyles.body(
                   color: isSelected
-                      ? AppTheme.serverIconColor
-                      : AppTheme.peopleTextColor,
+                      ? AppTheme.textWhite
+                      : AppTheme.createProfileTitleColor,
                 ).copyWith(
                   fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -630,7 +621,8 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
       children: [
         Text(
           'Location',
-          style: AppTextStyles.body(color: AppTheme.peopleTextColor).copyWith(
+          style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
+              .copyWith(
             fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
             fontWeight: FontWeight.w500,
           ),
@@ -643,12 +635,12 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
             ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
           ),
           decoration: BoxDecoration(
-            color: AppTheme.profileCardBackground,
+            color: AppTheme.serverCardBackgroundColor,
             borderRadius: BorderRadius.circular(
               ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
             ),
             border: Border.all(
-              color: AppTheme.peopleListItemBorderColor,
+              color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
               width: 1,
             ),
           ),
@@ -679,40 +671,32 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
   ) {
     return TextField(
       controller: _addressController,
-      style: AppTextStyles.body(color: AppTheme.peopleTextColor),
+      style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
+          .copyWith(fontWeight: FontWeight.bold),
       decoration: InputDecoration(
         hintText: 'Address',
         hintStyle: AppTextStyles.body(
-          color: AppTheme.peopleTextColor.withOpacity(0.5),
+          color: AppTheme.createProfileHintColor,
         ),
         filled: true,
-        fillColor: AppTheme.peopleBackground,
+        fillColor: AppTheme.createProfileInputBgColor,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(
             ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
           ),
-          borderSide: BorderSide(
-            color: AppTheme.peopleListItemBorderColor,
-            width: 1,
-          ),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(
             ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
           ),
-          borderSide: BorderSide(
-            color: AppTheme.peopleListItemBorderColor,
-            width: 1,
-          ),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(
             ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
           ),
-          borderSide: BorderSide(
-            color: AppTheme.peopleListItemBorderColor,
-            width: 2,
-          ),
+          borderSide: BorderSide.none,
         ),
         contentPadding: EdgeInsets.symmetric(
           horizontal: ResponsiveUtils.getResponsiveSpacing(
@@ -726,7 +710,7 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
         ),
         prefixIcon: Icon(
           Icons.search,
-          color: AppTheme.peopleTextColor.withOpacity(0.7),
+          color: AppTheme.createProfileIconColor,
           size: ResponsiveUtils.getResponsiveIconSize(context, 20),
         ),
         suffixIcon: IconButton(
@@ -746,7 +730,7 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
                 },
           icon: Icon(
             Icons.my_location,
-            color: AppTheme.peopleTextColor.withOpacity(0.7),
+            color: AppTheme.createProfileIconColor,
             size: ResponsiveUtils.getResponsiveIconSize(context, 20),
           ),
         ),
@@ -769,11 +753,14 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
     return Container(
       height: ResponsiveUtils.getResponsiveSpacing(context, 400),
       decoration: BoxDecoration(
-        color: AppTheme.profileCardBackground,
+        color: AppTheme.createProfileInputBgColor,
         borderRadius: BorderRadius.circular(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
         ),
-        border: Border.all(color: AppTheme.peopleListItemBorderColor, width: 1),
+        border: Border.all(
+          color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+          width: 1,
+        ),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(
@@ -818,7 +805,7 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
                         ),
                         child: Container(
                           decoration: BoxDecoration(
-                            color: AppTheme.serverIconColor,
+                            color: AppTheme.splashButtonBackgroundColor,
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 3),
                             boxShadow: [

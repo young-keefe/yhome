@@ -32,32 +32,27 @@ class _AboutScreenContentState extends State<_AboutScreenContent> {
 
   @override
   Widget build(BuildContext context) {
+    AppTheme.updateStatusBarStyle();
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
+    return Scaffold(
+      backgroundColor: AppTheme.backgroundWhite,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Header with Back Button
+            _buildHeader(context, screenWidth),
 
-    return ValueListenableBuilder<bool>(
-      valueListenable: AppTheme.themeNotifier,
-      builder: (context, isDarkMode, child) {
-        return Scaffold(
-          backgroundColor: AppTheme.peopleBackground,
-          body: SafeArea(
-            child: Column(
-              children: [
-                // Header with Back Button
-                _buildHeader(context, screenWidth),
-
-                // Content
-                Expanded(
-                  child: _buildContent(context, screenWidth, screenHeight),
-                ),
-
-                // Bottom Navigation
-                const BottomNavigationWidget(currentIndex: 3),
-              ],
+            // Content
+            Expanded(
+              child: _buildContent(context, screenWidth, screenHeight),
             ),
-          ),
-        );
-      },
+
+            // Bottom Navigation
+            const BottomNavigationWidget(currentIndex: 3),
+          ],
+        ),
+      ),
     );
   }
 
@@ -80,7 +75,7 @@ class _AboutScreenContentState extends State<_AboutScreenContent> {
               child: Icon(
                 Icons.arrow_back,
                 size: ResponsiveUtils.getResponsiveIconSize(context, 24),
-                color: AppTheme.peopleTextColor,
+                color: AppTheme.createProfileTitleColor,
               ),
             ),
           ),
@@ -93,7 +88,9 @@ class _AboutScreenContentState extends State<_AboutScreenContent> {
           // Title
           Text(
             AppConstants.about,
-            style: AppTextStyles.h4(color: AppTheme.peopleTextColor).copyWith(
+            style: AppTextStyles.h4(
+              color: AppTheme.createProfileTitleColor,
+            ).copyWith(
               fontSize: ResponsiveUtils.getResponsiveFontSize(context, 24),
               fontWeight: FontWeight.bold,
             ),
@@ -114,7 +111,7 @@ class _AboutScreenContentState extends State<_AboutScreenContent> {
           return Center(
             child: CircularProgressIndicator(
               valueColor: AlwaysStoppedAnimation<Color>(
-                AppTheme.peopleTextColor,
+                AppTheme.splashButtonBackgroundColor,
               ),
             ),
           );
@@ -131,7 +128,9 @@ class _AboutScreenContentState extends State<_AboutScreenContent> {
                 children: [
                   Text(
                     viewModel.errorMessage!,
-                    style: AppTextStyles.body(color: AppTheme.peopleTextColor),
+                    style: AppTextStyles.body(
+                      color: AppTheme.createProfileTitleColor,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   SizedBox(
@@ -238,18 +237,23 @@ class _AboutScreenContentState extends State<_AboutScreenContent> {
         ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
       ),
       decoration: BoxDecoration(
-        color: AppTheme.profileCardBackground,
+        color: AppTheme.serverCardBackgroundColor,
         borderRadius: BorderRadius.circular(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
         ),
-        border: Border.all(color: AppTheme.peopleListItemBorderColor, width: 1),
+        border: Border.all(
+          color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+          width: 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: AppTextStyles.h4(color: AppTheme.peopleTextColor).copyWith(
+            style: AppTextStyles.h4(
+              color: AppTheme.createProfileTitleColor,
+            ).copyWith(
               fontSize: ResponsiveUtils.getResponsiveFontSize(context, 18),
               fontWeight: FontWeight.bold,
             ),
@@ -273,11 +277,14 @@ class _AboutScreenContentState extends State<_AboutScreenContent> {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: AppTheme.profileCardBackground,
+        color: AppTheme.serverCardBackgroundColor,
         borderRadius: BorderRadius.circular(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
         ),
-        border: Border.all(color: AppTheme.peopleListItemBorderColor, width: 1),
+        border: Border.all(
+          color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+          width: 1,
+        ),
       ),
       child: Column(
         children: [
@@ -296,7 +303,9 @@ class _AboutScreenContentState extends State<_AboutScreenContent> {
                 children: [
                   Text(
                     'Loaded Components (${components.length})',
-                    style: AppTextStyles.h4(color: AppTheme.peopleTextColor)
+                    style: AppTextStyles.h4(
+                      color: AppTheme.createProfileTitleColor,
+                    )
                         .copyWith(
                           fontSize: ResponsiveUtils.getResponsiveFontSize(
                             context,
@@ -311,7 +320,7 @@ class _AboutScreenContentState extends State<_AboutScreenContent> {
                     duration: const Duration(milliseconds: 200),
                     child: Icon(
                       Icons.keyboard_arrow_down,
-                      color: AppTheme.peopleTextColor,
+                      color: AppTheme.createProfileIconColor,
                       size: ResponsiveUtils.getResponsiveIconSize(context, 24),
                     ),
                   ),
@@ -508,13 +517,13 @@ class _AboutScreenContentState extends State<_AboutScreenContent> {
           Expanded(
             child: Text(
               title,
-              style: AppTextStyles.body(color: AppTheme.peopleTextColor),
+              style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
             ),
           ),
           Icon(
             Icons.open_in_new,
             size: ResponsiveUtils.getResponsiveIconSize(context, 20),
-            color: AppTheme.peopleTextColor.withOpacity(0.7),
+            color: AppTheme.createProfileIconColor,
           ),
         ],
       ),
@@ -550,7 +559,7 @@ class _AboutScreenContentState extends State<_AboutScreenContent> {
           child: Text(
             label,
             style: AppTextStyles.bodySmall(
-              color: AppTheme.peopleTextColor.withOpacity(0.7),
+              color: AppTheme.createProfileHintColor,
             ),
           ),
         ),
@@ -559,7 +568,7 @@ class _AboutScreenContentState extends State<_AboutScreenContent> {
           child: Text(
             value,
             textAlign: TextAlign.right,
-            style: AppTextStyles.body(color: AppTheme.peopleTextColor),
+            style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
           ),
         ),
       ],

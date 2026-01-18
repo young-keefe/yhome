@@ -29,78 +29,74 @@ class _UserDetailsScreenContent extends StatefulWidget {
 class _UserDetailsScreenContentState extends State<_UserDetailsScreenContent> {
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: AppTheme.themeNotifier,
-      builder: (context, isDarkMode, child) {
-        return Scaffold(
-          backgroundColor: AppTheme.peopleBackground,
-          body: SafeArea(
-            child: Column(
-              children: [
-                // Header with Back Button
-                _buildHeader(context),
+    AppTheme.updateStatusBarStyle();
+    return Scaffold(
+      backgroundColor: AppTheme.backgroundWhite,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Header with Back Button
+            _buildHeader(context),
 
-                // Content
-                Expanded(
-                  child: Consumer<ProfileViewModel>(
-                    builder: (context, viewModel, child) {
-                      if (viewModel.isLoadingUserInfo) {
-                        return Center(
-                          child: CircularProgressIndicator(
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              AppTheme.peopleTextColor,
-                            ),
-                          ),
-                        );
-                      }
+            // Content
+            Expanded(
+              child: Consumer<ProfileViewModel>(
+                builder: (context, viewModel, child) {
+                  if (viewModel.isLoadingUserInfo) {
+                    return Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppTheme.splashButtonBackgroundColor,
+                        ),
+                      ),
+                    );
+                  }
 
-                      return SingleChildScrollView(
-                        padding: EdgeInsets.all(
-                          ResponsiveUtils.getResponsiveSpacing(
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.all(
+                      ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s20,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // User Avatar and Name
+                        _buildUserHeader(context, viewModel),
+
+                        SizedBox(
+                          height: ResponsiveUtils.getResponsiveSpacing(
                             context,
-                            AppSpacing.s20,
+                            AppSpacing.s24,
                           ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // User Avatar and Name
-                            _buildUserHeader(context, viewModel),
 
-                            SizedBox(
-                              height: ResponsiveUtils.getResponsiveSpacing(
-                                context,
-                                AppSpacing.s24,
-                              ),
+                        // User Details Card
+                        _buildUserDetailsCard(context, viewModel),
+
+                        // Owner Message if applicable
+                        if (viewModel.isOwner) ...[
+                          SizedBox(
+                            height: ResponsiveUtils.getResponsiveSpacing(
+                              context,
+                              AppSpacing.s16,
                             ),
-
-                            // User Details Card
-                            _buildUserDetailsCard(context, viewModel),
-
-                            // Owner Message if applicable
-                            if (viewModel.isOwner) ...[
-                              SizedBox(
-                                height: ResponsiveUtils.getResponsiveSpacing(
-                                  context,
-                                  AppSpacing.s16,
-                                ),
-                              ),
-                              _buildOwnerMessage(context),
-                            ],
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-
-                // Bottom Navigation
-                const BottomNavigationWidget(currentIndex: 3),
-              ],
+                          ),
+                          _buildOwnerMessage(context),
+                        ],
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
-        );
-      },
+
+            // Bottom Navigation
+            const BottomNavigationWidget(currentIndex: 3),
+          ],
+        ),
+      ),
     );
   }
 
@@ -123,7 +119,7 @@ class _UserDetailsScreenContentState extends State<_UserDetailsScreenContent> {
               child: Icon(
                 Icons.arrow_back,
                 size: ResponsiveUtils.getResponsiveIconSize(context, 24),
-                color: AppTheme.peopleTextColor,
+                color: AppTheme.createProfileTitleColor,
               ),
             ),
           ),
@@ -136,7 +132,9 @@ class _UserDetailsScreenContentState extends State<_UserDetailsScreenContent> {
           // Title
           Text(
             'User Details',
-            style: AppTextStyles.h4(color: AppTheme.peopleTextColor).copyWith(
+            style: AppTextStyles.h4(
+              color: AppTheme.createProfileTitleColor,
+            ).copyWith(
               fontSize: ResponsiveUtils.getResponsiveFontSize(context, 24),
               fontWeight: FontWeight.bold,
             ),
@@ -159,13 +157,13 @@ class _UserDetailsScreenContentState extends State<_UserDetailsScreenContent> {
           width: ResponsiveUtils.getResponsiveIconSize(context, 80),
           height: ResponsiveUtils.getResponsiveIconSize(context, 80),
           decoration: BoxDecoration(
-            color: AppTheme.peopleAvatarBackground,
+            color: AppTheme.createProfileInputBgColor,
             shape: BoxShape.circle,
           ),
           child: Center(
             child: Text(
               firstLetter,
-              style: AppTextStyles.body(color: AppTheme.peopleAvatarTextColor)
+              style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
                   .copyWith(
                     fontSize: ResponsiveUtils.getResponsiveFontSize(
                       context,
@@ -186,7 +184,9 @@ class _UserDetailsScreenContentState extends State<_UserDetailsScreenContent> {
             children: [
               Text(
                 userName,
-                style: AppTextStyles.h4(color: AppTheme.peopleTextColor)
+                style: AppTextStyles.h4(
+                  color: AppTheme.createProfileTitleColor,
+                )
                     .copyWith(
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,
@@ -206,7 +206,7 @@ class _UserDetailsScreenContentState extends State<_UserDetailsScreenContent> {
                   viewModel.currentUserRole,
                   style:
                       AppTextStyles.bodySmall(
-                        color: AppTheme.peopleTextColor.withOpacity(0.8),
+                        color: AppTheme.createProfileHintColor,
                       ).copyWith(
                         fontSize: ResponsiveUtils.getResponsiveFontSize(
                           context,
@@ -233,11 +233,14 @@ class _UserDetailsScreenContentState extends State<_UserDetailsScreenContent> {
         ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
       ),
       decoration: BoxDecoration(
-        color: AppTheme.profileCardBackground,
+        color: AppTheme.serverCardBackgroundColor,
         borderRadius: BorderRadius.circular(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
         ),
-        border: Border.all(color: AppTheme.peopleListItemBorderColor, width: 1),
+        border: Border.all(
+          color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+          width: 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,7 +328,7 @@ class _UserDetailsScreenContentState extends State<_UserDetailsScreenContent> {
           label,
           style:
               AppTextStyles.bodySmall(
-                color: AppTheme.peopleTextColor.withOpacity(0.6),
+                color: AppTheme.createProfileHintColor,
               ).copyWith(
                 fontSize: ResponsiveUtils.getResponsiveFontSize(context, 12),
                 fontWeight: FontWeight.w500,
@@ -336,7 +339,9 @@ class _UserDetailsScreenContentState extends State<_UserDetailsScreenContent> {
         ),
         Text(
           value,
-          style: AppTextStyles.body(color: AppTheme.peopleTextColor).copyWith(
+          style: AppTextStyles.body(
+            color: AppTheme.createProfileTitleColor,
+          ).copyWith(
             fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
           ),
         ),
@@ -350,18 +355,21 @@ class _UserDetailsScreenContentState extends State<_UserDetailsScreenContent> {
         ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
       ),
       decoration: BoxDecoration(
-        color: AppTheme.profileCardBackground,
+        color: AppTheme.createProfileInputBgColor,
         borderRadius: BorderRadius.circular(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
         ),
-        border: Border.all(color: AppTheme.peopleListItemBorderColor, width: 1),
+        border: Border.all(
+          color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+          width: 1,
+        ),
       ),
       child: Row(
         children: [
           Icon(
             Icons.verified_user,
             size: ResponsiveUtils.getResponsiveIconSize(context, 24),
-            color: AppTheme.peopleTextColor,
+            color: AppTheme.createProfileIconColor,
           ),
           SizedBox(
             width: ResponsiveUtils.getResponsiveSpacing(
@@ -372,7 +380,7 @@ class _UserDetailsScreenContentState extends State<_UserDetailsScreenContent> {
           Expanded(
             child: Text(
               'You are an owner.',
-              style: AppTextStyles.body(color: AppTheme.peopleTextColor)
+              style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
                   .copyWith(
                     fontSize: ResponsiveUtils.getResponsiveFontSize(
                       context,

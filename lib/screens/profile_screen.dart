@@ -41,6 +41,7 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
   @override
   void initState() {
     super.initState();
+    AppTheme.updateStatusBarStyle();
     // Load current user info when screen initializes
     WidgetsBinding.instance.addPostFrameCallback((_) {
       viewModel = Provider.of<ProfileViewModel>(context, listen: false);
@@ -48,85 +49,250 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: AppTheme.themeNotifier,
-      builder: (context, isDarkMode, child) {
-        return Scaffold(
-          backgroundColor: AppTheme.profileBackground,
-          body: SafeArea(
+  Future<bool?> _showConfirmationBottomSheet(
+    BuildContext context, {
+    required String title,
+    required String message,
+    required String confirmText,
+    Color? confirmColor,
+  }) {
+    return showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final height = MediaQuery.of(sheetContext).size.height * 0.4;
+        final radius = BorderRadius.vertical(
+          top: Radius.circular(
+            ResponsiveUtils.getResponsiveSpacing(sheetContext, AppSpacing.s16),
+          ),
+        );
+
+        return SafeArea(
+          top: false,
+          child: Container(
+            height: height,
+            decoration: BoxDecoration(
+              color: AppTheme.backgroundWhite,
+              borderRadius: radius,
+              border: Border.all(
+                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+                width: 1,
+              ),
+            ),
+            padding: EdgeInsets.all(
+              ResponsiveUtils.getResponsiveSpacing(sheetContext, AppSpacing.s20),
+            ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Main Content Area
-                Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: () async {
-                      // Refresh people, about data, and current user info
-                      final profileViewModel = Provider.of<ProfileViewModel>(
-                        context,
-                        listen: false,
-                      );
-                      final peopleViewModel = PeopleViewModel();
-                      final aboutViewModel = AboutViewModel();
-                      await Future.wait([
-                        profileViewModel.loadCurrentUserInfo(),
-                        peopleViewModel.loadUsers(),
-                        aboutViewModel.loadAboutInfo(),
-                      ]);
-                    },
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding:
-                          ResponsiveUtils.getResponsiveHorizontalPadding(
-                            context,
-                          ).copyWith(
-                            top: ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s20,
-                            ),
-                            bottom: ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s20,
-                            ),
-                          ),
-                      child: Column(
-                        children: [
-                          // User Profile Card
-                          _buildUserProfileCard(context),
-
-                          SizedBox(
-                            height: ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s20,
-                            ),
-                          ),
-
-                          // Settings Sections
-                          _buildSettingsSections(context),
-
-                          SizedBox(
-                            height: ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s20,
-                            ),
-                          ),
-
-                          // System Controls
-                          _buildSystemControls(context),
-                        ],
+                Center(
+                  child: Container(
+                    width: ResponsiveUtils.getResponsiveSpacing(
+                      sheetContext,
+                      AppSpacing.s40,
+                    ),
+                    height: ResponsiveUtils.getResponsiveSpacing(
+                      sheetContext,
+                      AppSpacing.s4,
+                    ),
+                    decoration: BoxDecoration(
+                      color:
+                          AppTheme.createProfileHintColor.withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(
+                        ResponsiveUtils.getResponsiveSpacing(
+                          sheetContext,
+                          AppSpacing.s12,
+                        ),
                       ),
                     ),
                   ),
                 ),
-
-                // Bottom Navigation
-                const BottomNavigationWidget(currentIndex: 3),
+                SizedBox(
+                  height: ResponsiveUtils.getResponsiveSpacing(
+                    sheetContext,
+                    AppSpacing.s16,
+                  ),
+                ),
+                Text(
+                  title,
+                  style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
+                ),
+                SizedBox(
+                  height: ResponsiveUtils.getResponsiveSpacing(
+                    sheetContext,
+                    AppSpacing.s12,
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Text(
+                      message,
+                      style: AppTextStyles.body(
+                        color: AppTheme.createProfileTitleColor,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: ResponsiveUtils.getResponsiveSpacing(
+                    sheetContext,
+                    AppSpacing.s16,
+                  ),
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(sheetContext, false),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(
+                            color: AppTheme.createProfileHintColor
+                                .withValues(alpha: 0.3),
+                            width: 1,
+                          ),
+                          padding: EdgeInsets.symmetric(
+                            vertical: ResponsiveUtils.getResponsiveSpacing(
+                              sheetContext,
+                              AppSpacing.s12,
+                            ),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              ResponsiveUtils.getResponsiveSpacing(
+                                sheetContext,
+                                AppSpacing.s12,
+                              ),
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          AppConstants.cancel,
+                          style: AppTextStyles.body(
+                            color: AppTheme.createProfileTitleColor,
+                          ).copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: ResponsiveUtils.getResponsiveSpacing(
+                        sheetContext,
+                        AppSpacing.s12,
+                      ),
+                    ),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(sheetContext, true),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.splashButtonBackgroundColor,
+                          padding: EdgeInsets.symmetric(
+                            vertical: ResponsiveUtils.getResponsiveSpacing(
+                              sheetContext,
+                              AppSpacing.s12,
+                            ),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              ResponsiveUtils.getResponsiveSpacing(
+                                sheetContext,
+                                AppSpacing.s12,
+                              ),
+                            ),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: Text(
+                          confirmText,
+                          style: AppTextStyles.body(
+                            color: confirmColor ?? AppTheme.textWhite,
+                          ).copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
         );
       },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.backgroundWhite,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Main Content Area
+            Expanded(
+              child: RefreshIndicator(
+                color: AppTheme.splashButtonBackgroundColor,
+                onRefresh: () async {
+                  // Refresh people, about data, and current user info
+                  final profileViewModel = Provider.of<ProfileViewModel>(
+                    context,
+                    listen: false,
+                  );
+                  final peopleViewModel = PeopleViewModel();
+                  final aboutViewModel = AboutViewModel();
+                  await Future.wait([
+                    profileViewModel.loadCurrentUserInfo(),
+                    peopleViewModel.loadUsers(),
+                    aboutViewModel.loadAboutInfo(),
+                  ]);
+                },
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: ResponsiveUtils.getResponsiveHorizontalPadding(
+                    context,
+                  ).copyWith(
+                    top: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s20,
+                    ),
+                    bottom: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s20,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      // User Profile Card
+                      _buildUserProfileCard(context),
+
+                      SizedBox(
+                        height: ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s20,
+                        ),
+                      ),
+
+                      // Settings Sections
+                      _buildSettingsSections(context),
+
+                      SizedBox(
+                        height: ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s20,
+                        ),
+                      ),
+
+                      // System Controls
+                      _buildSystemControls(context),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            // Bottom Navigation
+            const BottomNavigationWidget(currentIndex: 3),
+          ],
+        ),
+      ),
     );
   }
 
@@ -154,16 +320,18 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
             ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
           ),
           child: Container(
-            margin: ResponsiveUtils.getResponsiveHorizontalPadding(context),
             padding: EdgeInsets.all(
               ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
             ),
             decoration: BoxDecoration(
-              color: AppTheme.profileCardBackground,
+              color: AppTheme.serverCardBackgroundColor,
               borderRadius: BorderRadius.circular(
                 ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
               ),
-              border: Border.all(color: AppTheme.profileBorderColor, width: 1),
+              border: Border.all(
+                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+                width: 1,
+              ),
             ),
             child: Row(
               children: [
@@ -172,10 +340,10 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
                   width: ResponsiveUtils.getResponsiveIconSize(context, 60),
                   height: ResponsiveUtils.getResponsiveIconSize(context, 60),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFACF2C8),
+                    color: AppTheme.createProfileInputBgColor,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: const Color(0xFF025134),
+                      color: AppTheme.createProfileIconColor,
                       width: 2,
                     ),
                   ),
@@ -187,8 +355,8 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
                         context,
                         30,
                       ),
-                      colorFilter: const ColorFilter.mode(
-                        Color(0xFF025134),
+                      colorFilter: ColorFilter.mode(
+                        AppTheme.createProfileIconColor,
                         BlendMode.srcIn,
                       ),
                     ),
@@ -211,7 +379,7 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
                         userName,
                         style:
                             AppTextStyles.body(
-                              color: AppTheme.profileTextColor,
+                              color: AppTheme.createProfileTitleColor,
                             ).copyWith(
                               fontSize: ResponsiveUtils.getResponsiveFontSize(
                                 context,
@@ -230,7 +398,7 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
                         userRole,
                         style:
                             AppTextStyles.bodySmall(
-                              color: AppTheme.profileTextColor.withOpacity(0.8),
+                              color: AppTheme.createProfileHintColor,
                             ).copyWith(
                               fontSize: ResponsiveUtils.getResponsiveFontSize(
                                 context,
@@ -246,7 +414,7 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
                 Icon(
                   Icons.arrow_right,
                   size: ResponsiveUtils.getResponsiveIconSize(context, 24),
-                  color: AppTheme.profileIconColor,
+                  color: AppTheme.createProfileIconColor,
                 ),
               ],
             ),
@@ -257,74 +425,67 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
   }
 
   Widget _buildSettingsSections(BuildContext context) {
-    return Container(
-      margin: ResponsiveUtils.getResponsiveHorizontalPadding(context),
-      decoration: BoxDecoration(
-        color: AppTheme.profileCardBackground,
-        borderRadius: BorderRadius.circular(
-          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+    final itemGap =
+        ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12);
+
+    return Column(
+      children: [
+        _buildSettingsItem(
+          context,
+          AppConstants.people,
+          AppConstants.peopleSubtitle,
+          'assets/images/people_icon.svg',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const PeopleScreen()),
+            );
+          },
         ),
-        border: Border.all(color: AppTheme.profileBorderColor, width: 1),
-      ),
-      child: Column(
-        children: [
-          _buildSettingsItem(
-            context,
-            AppConstants.people,
-            AppConstants.peopleSubtitle,
-            'assets/images/people_icon.svg',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const PeopleScreen()),
-              );
-            },
-          ),
-          _buildDivider(context),
-          _buildSettingsItem(
-            context,
-            AppConstants.remoteAccess,
-            AppConstants.remoteAccessSubtitle,
-            'assets/images/cloud_icon.svg',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const ComingSoonScreen(),
-                ),
-              );
-            },
-          ),
-          _buildDivider(context),
-          _buildSettingsItem(
-            context,
-            AppConstants.system,
-            AppConstants.systemSubtitle,
-            'assets/images/settings_icon.svg',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const GeneralSettingsScreen(),
-                ),
-              );
-            },
-          ),
-          _buildDivider(context),
-          _buildSettingsItem(
-            context,
-            AppConstants.about,
-            AppConstants.aboutSubtitle,
-            'assets/images/info_icon.svg',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const AboutScreen()),
-              );
-            },
-          ),
-        ],
-      ),
+        SizedBox(height: itemGap),
+        _buildSettingsItem(
+          context,
+          AppConstants.remoteAccess,
+          AppConstants.remoteAccessSubtitle,
+          'assets/images/cloud_icon.svg',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const ComingSoonScreen(),
+              ),
+            );
+          },
+        ),
+        SizedBox(height: itemGap),
+        _buildSettingsItem(
+          context,
+          AppConstants.system,
+          AppConstants.systemSubtitle,
+          'assets/images/settings_icon.svg',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const GeneralSettingsScreen(),
+              ),
+            );
+          },
+        ),
+        SizedBox(height: itemGap),
+        _buildSettingsItem(
+          context,
+          AppConstants.about,
+          AppConstants.aboutSubtitle,
+          'assets/images/info_icon.svg',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const AboutScreen()),
+            );
+          },
+        ),
+      ],
     );
   }
 
@@ -335,18 +496,25 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
     String iconPath, {
     VoidCallback? onTap,
   }) {
+    final radius =
+        BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12));
+
     return InkWell(
       onTap: onTap,
-      child: Padding(
+      borderRadius: radius,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppTheme.serverCardBackgroundColor,
+          borderRadius: radius,
+          border: Border.all(
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+            width: 1,
+          ),
+        ),
         padding: EdgeInsets.symmetric(
-          horizontal: ResponsiveUtils.getResponsiveSpacing(
-            context,
-            AppSpacing.s20,
-          ),
-          vertical: ResponsiveUtils.getResponsiveSpacing(
-            context,
-            AppSpacing.s16,
-          ),
+          horizontal:
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+          vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
         ),
         child: Row(
           children: [
@@ -356,7 +524,7 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
               width: ResponsiveUtils.getResponsiveIconSize(context, 24),
               height: ResponsiveUtils.getResponsiveIconSize(context, 24),
               colorFilter: ColorFilter.mode(
-                AppTheme.profileIconColor,
+                AppTheme.createProfileIconColor,
                 BlendMode.srcIn,
               ),
             ),
@@ -373,7 +541,9 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
                 children: [
                   Text(
                     title,
-                    style: AppTextStyles.body(color: AppTheme.profileTextColor)
+                    style: AppTextStyles.body(
+                      color: AppTheme.createProfileTitleColor,
+                    )
                         .copyWith(
                           fontSize: ResponsiveUtils.getResponsiveFontSize(
                             context,
@@ -393,7 +563,7 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
                       subtitle,
                       style:
                           AppTextStyles.bodySmall(
-                            color: AppTheme.profileTextColor.withOpacity(0.8),
+                            color: AppTheme.createProfileHintColor,
                           ).copyWith(
                             fontSize: ResponsiveUtils.getResponsiveFontSize(
                               context,
@@ -409,7 +579,7 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
             Icon(
               Icons.arrow_right,
               size: ResponsiveUtils.getResponsiveIconSize(context, 24),
-              color: AppTheme.profileIconColor,
+              color: AppTheme.createProfileIconColor,
             ),
           ],
         ),
@@ -420,7 +590,7 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
   Widget _buildDivider(BuildContext context) {
     return Container(
       height: 1,
-      color: AppTheme.profileBorderColor,
+      color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
       margin: EdgeInsets.symmetric(
         horizontal: ResponsiveUtils.getResponsiveSpacing(
           context,
@@ -431,33 +601,26 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
   }
 
   Widget _buildSystemControls(BuildContext context) {
-    return Container(
-      margin: ResponsiveUtils.getResponsiveHorizontalPadding(context),
-      decoration: BoxDecoration(
-        color: AppTheme.profileCardBackground,
-        borderRadius: BorderRadius.circular(
-          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+    final itemGap =
+        ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12);
+
+    return Column(
+      children: [
+        _buildChangeInstanceItem(context),
+        SizedBox(height: itemGap),
+        _buildSystemControlItem(
+          context,
+          AppConstants.restart,
+          'assets/images/refresh_icon.svg',
         ),
-        border: Border.all(color: AppTheme.profileBorderColor, width: 1),
-      ),
-      child: Column(
-        children: [
-          _buildChangeInstanceItem(context),
-          _buildDivider(context),
-          _buildSystemControlItem(
-            context,
-            AppConstants.restart,
-            'assets/images/refresh_icon.svg',
-          ),
-          _buildDivider(context),
-          _buildSystemControlItem(
-            context,
-            AppConstants.shutdown,
-            'assets/images/shutdown_icon.svg',
-            isShutdown: true,
-          ),
-        ],
-      ),
+        SizedBox(height: itemGap),
+        _buildSystemControlItem(
+          context,
+          AppConstants.shutdown,
+          'assets/images/shutdown_icon.svg',
+          isShutdown: true,
+        ),
+      ],
     );
   }
 
@@ -472,12 +635,31 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
         final isLoading = isShutdown
             ? viewModel.isShuttingDown
             : viewModel.isRestarting;
+        const shutdownBg = Color(0xFFF1E7E7);
+        const shutdownFg = Color(0xFFFF393C);
+        final bgColor =
+            isShutdown ? shutdownBg : AppTheme.serverCardBackgroundColor;
+        final fgColor =
+            isShutdown ? shutdownFg : AppTheme.createProfileIconColor;
+        final textColor =
+            isShutdown ? shutdownFg : AppTheme.createProfileTitleColor;
+        final radius =
+            BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12));
 
         return InkWell(
           onTap: isLoading
               ? null
               : () => _handleSystemAction(context, viewModel, isShutdown),
-          child: Padding(
+          borderRadius: radius,
+          child: Container(
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: radius,
+              border: Border.all(
+                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+                width: 1,
+              ),
+            ),
             padding: EdgeInsets.symmetric(
               horizontal: ResponsiveUtils.getResponsiveSpacing(
                 context,
@@ -498,9 +680,7 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        isShutdown
-                            ? AppTheme.profileShutdownTextColor
-                            : AppTheme.profileTextColor,
+                        isShutdown ? shutdownFg : AppTheme.splashButtonBackgroundColor,
                       ),
                     ),
                   )
@@ -510,7 +690,7 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
                     width: ResponsiveUtils.getResponsiveIconSize(context, 24),
                     height: ResponsiveUtils.getResponsiveIconSize(context, 24),
                     colorFilter: ColorFilter.mode(
-                      AppTheme.profileIconColor,
+                      fgColor,
                       BlendMode.srcIn,
                     ),
                   ),
@@ -526,9 +706,7 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
                     title,
                     style:
                         AppTextStyles.body(
-                          color: isShutdown
-                              ? AppTheme.profileShutdownTextColor
-                              : AppTheme.profileTextColor,
+                          color: textColor,
                         ).copyWith(
                           fontSize: ResponsiveUtils.getResponsiveFontSize(
                             context,
@@ -537,6 +715,11 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
                           fontWeight: FontWeight.w500,
                         ),
                   ),
+                ),
+                Icon(
+                  Icons.arrow_right,
+                  size: ResponsiveUtils.getResponsiveIconSize(context, 24),
+                  color: fgColor,
                 ),
               ],
             ),
@@ -547,18 +730,25 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
   }
 
   Widget _buildChangeInstanceItem(BuildContext context) {
+    final radius =
+        BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12));
+
     return InkWell(
       onTap: () => _handleChangeInstance(context),
-      child: Padding(
+      borderRadius: radius,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppTheme.serverCardBackgroundColor,
+          borderRadius: radius,
+          border: Border.all(
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+            width: 1,
+          ),
+        ),
         padding: EdgeInsets.symmetric(
-          horizontal: ResponsiveUtils.getResponsiveSpacing(
-            context,
-            AppSpacing.s20,
-          ),
-          vertical: ResponsiveUtils.getResponsiveSpacing(
-            context,
-            AppSpacing.s16,
-          ),
+          horizontal:
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+          vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
         ),
         child: Row(
           children: [
@@ -568,7 +758,7 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
               width: ResponsiveUtils.getResponsiveIconSize(context, 24),
               height: ResponsiveUtils.getResponsiveIconSize(context, 24),
               colorFilter: ColorFilter.mode(
-                AppTheme.profileIconColor,
+                AppTheme.createProfileIconColor,
                 BlendMode.srcIn,
               ),
             ),
@@ -582,7 +772,9 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
             Expanded(
               child: Text(
                 AppConstants.changeInstance,
-                style: AppTextStyles.body(color: AppTheme.profileTextColor)
+                style: AppTextStyles.body(
+                  color: AppTheme.createProfileTitleColor,
+                )
                     .copyWith(
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,
@@ -592,6 +784,11 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
                     ),
               ),
             ),
+            Icon(
+              Icons.arrow_right,
+              size: ResponsiveUtils.getResponsiveIconSize(context, 24),
+              color: AppTheme.createProfileIconColor,
+            ),
           ],
         ),
       ),
@@ -599,38 +796,13 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
   }
 
   Future<void> _handleChangeInstance(BuildContext context) async {
-    // Show confirmation dialog
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppTheme.personDetailsBackground,
-        title: Text(
-          AppConstants.changeInstance,
-          style: AppTextStyles.h4(color: AppTheme.personDetailsTextColor),
-        ),
-        content: Text(
+    final confirmed = await _showConfirmationBottomSheet(
+      context,
+      title: AppConstants.changeInstance,
+      message:
           'Are you sure you want to change instance? This will clear your current session and redirect you to server discovery.',
-          style: AppTextStyles.body(color: AppTheme.personDetailsTextColor),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(
-              AppConstants.cancel,
-              style: AppTextStyles.body(color: AppTheme.personDetailsTextColor),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(
-              AppConstants.changeInstance,
-              style: AppTextStyles.body(
-                color: AppTheme.createUserCloseText,
-              ).copyWith(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
+      confirmText: AppConstants.changeInstance,
+      confirmColor: AppTheme.textWhite,
     );
 
     if (confirmed != true) {
@@ -657,42 +829,14 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
     ProfileViewModel viewModel,
     bool isShutdown,
   ) async {
-    // Show confirmation dialog
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppTheme.personDetailsBackground,
-        title: Text(
-          isShutdown ? AppConstants.shutdown : AppConstants.restart,
-          style: AppTextStyles.h4(color: AppTheme.personDetailsTextColor),
-        ),
-        content: Text(
-          isShutdown
-              ? 'Are you sure you want to shutdown Home Assistant?'
-              : 'Are you sure you want to restart Home Assistant?',
-          style: AppTextStyles.body(color: AppTheme.personDetailsTextColor),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(
-              AppConstants.cancel,
-              style: AppTextStyles.body(color: AppTheme.personDetailsTextColor),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(
-              isShutdown ? AppConstants.shutdown : AppConstants.restart,
-              style: AppTextStyles.body(
-                color: isShutdown
-                    ? AppTheme.personDetailsDeleteText
-                    : AppTheme.createUserCloseText,
-              ).copyWith(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
+    final confirmed = await _showConfirmationBottomSheet(
+      context,
+      title: isShutdown ? AppConstants.shutdown : AppConstants.restart,
+      message: isShutdown
+          ? 'Are you sure you want to shutdown Home Assistant?'
+          : 'Are you sure you want to restart Home Assistant?',
+      confirmText: isShutdown ? AppConstants.shutdown : AppConstants.restart,
+      confirmColor: AppTheme.textWhite,
     );
 
     if (confirmed != true) {
@@ -721,7 +865,7 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
           ),
           backgroundColor: success
               ? Colors.green
-              : AppTheme.personDetailsDeleteText,
+              : AppTheme.createProfileErrorTextColor,
           duration: const Duration(seconds: 3),
         ),
       );

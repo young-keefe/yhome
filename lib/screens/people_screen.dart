@@ -32,6 +32,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
   @override
   void initState() {
     super.initState();
+    AppTheme.updateStatusBarStyle();
     // Load users when screen is initialized
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final viewModel = Provider.of<PeopleViewModel>(context, listen: false);
@@ -43,53 +44,49 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
+    const isDarkMode = false;
 
-    return ValueListenableBuilder<bool>(
-      valueListenable: AppTheme.themeNotifier,
-      builder: (context, isDarkMode, child) {
-        return Scaffold(
-          backgroundColor: AppTheme.peopleBackground,
-          body: SafeArea(
-            child: Stack(
+    return Scaffold(
+      backgroundColor: AppTheme.backgroundWhite,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            Column(
               children: [
-                Column(
-                  children: [
-                    // Header with Back Button
-                    _buildHeader(context, screenWidth),
+                // Header with Back Button
+                _buildHeader(context, screenWidth),
 
-                    // Search Bar
-                    _buildSearchBar(context, screenWidth, isDarkMode),
+                // Search Bar
+                _buildSearchBar(context, screenWidth, isDarkMode),
 
-                    // People List
-                    Expanded(
-                      child: _buildPeopleList(
-                        context,
-                        screenWidth,
-                        screenHeight,
-                      ),
-                    ),
-
-                    // Bottom Navigation
-                    const BottomNavigationWidget(currentIndex: 3),
-                  ],
-                ),
-
-                // Floating Add Button
-                Positioned(
-                  bottom: screenHeight * 0.12,
-                  right: screenWidth * 0.05,
-                  child: _buildFloatingAddButton(
+                // People List
+                Expanded(
+                  child: _buildPeopleList(
                     context,
                     screenWidth,
                     screenHeight,
-                    isDarkMode,
                   ),
                 ),
+
+                // Bottom Navigation
+                const BottomNavigationWidget(currentIndex: 3),
               ],
             ),
-          ),
-        );
-      },
+
+            // Floating Add Button
+            Positioned(
+              bottom: screenHeight * 0.12,
+              right: screenWidth * 0.05,
+              child: _buildFloatingAddButton(
+                context,
+                screenWidth,
+                screenHeight,
+                isDarkMode,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -112,7 +109,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
               child: Icon(
                 Icons.arrow_back,
                 size: ResponsiveUtils.getResponsiveIconSize(context, 24),
-                color: AppTheme.peopleTextColor,
+                color: AppTheme.createProfileTitleColor,
               ),
             ),
           ),
@@ -125,7 +122,9 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
           // Title
           Text(
             AppConstants.people,
-            style: AppTextStyles.h4(color: AppTheme.peopleTextColor).copyWith(
+            style: AppTextStyles.h4(
+              color: AppTheme.createProfileTitleColor,
+            ).copyWith(
               fontSize: ResponsiveUtils.getResponsiveFontSize(context, 24),
               fontWeight: FontWeight.bold,
             ),
@@ -151,7 +150,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
       child: Container(
         height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48),
         decoration: BoxDecoration(
-          color: AppTheme.automateSearchBarBg,
+          color: AppTheme.createProfileInputBgColor,
           borderRadius: BorderRadius.circular(
             ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
           ),
@@ -165,13 +164,11 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
               ),
             ),
             SvgPicture.asset(
-              isDarkMode
-                  ? 'assets/images/search_dark.svg'
-                  : 'assets/images/search_light.svg',
+              'assets/images/search_light.svg',
               width: ResponsiveUtils.getResponsiveIconSize(context, 20),
               height: ResponsiveUtils.getResponsiveIconSize(context, 20),
               colorFilter: ColorFilter.mode(
-                AppTheme.peopleTextColor,
+                AppTheme.createProfileIconColor,
                 BlendMode.srcIn,
               ),
             ),
@@ -184,25 +181,16 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
             Expanded(
               child: Text(
                 AppConstants.searchPlaceholder,
-                style: AppTextStyles.body(color: AppTheme.peopleTextColor),
+                style: AppTextStyles.body(color: AppTheme.createProfileHintColor),
               ),
             ),
-            GestureDetector(
-              onDoubleTap: () {
-                AppTheme.toggleDarkMode();
-                AppTheme.updateStatusBarStyle();
-                setState(() {});
-              },
-              child: SvgPicture.asset(
-                isDarkMode
-                    ? 'assets/images/search_trail_dark.svg'
-                    : 'assets/images/search_trail_light.svg',
-                width: ResponsiveUtils.getResponsiveIconSize(context, 20),
-                height: ResponsiveUtils.getResponsiveIconSize(context, 20),
-                colorFilter: ColorFilter.mode(
-                  AppTheme.peopleTextColor,
-                  BlendMode.srcIn,
-                ),
+            SvgPicture.asset(
+              'assets/images/search_trail_light.svg',
+              width: ResponsiveUtils.getResponsiveIconSize(context, 20),
+              height: ResponsiveUtils.getResponsiveIconSize(context, 20),
+              colorFilter: ColorFilter.mode(
+                AppTheme.createProfileIconColor,
+                BlendMode.srcIn,
               ),
             ),
             SizedBox(
@@ -228,7 +216,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
           return Center(
             child: CircularProgressIndicator(
               valueColor: AlwaysStoppedAnimation<Color>(
-                AppTheme.peopleTextColor,
+                AppTheme.splashButtonBackgroundColor,
               ),
             ),
           );
@@ -242,7 +230,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
                 Text(
                   viewModel.errorMessage!,
                   style: AppTextStyles.body(
-                    color: AppTheme.personDetailsDeleteText,
+                    color: AppTheme.createProfileErrorTextColor,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -266,7 +254,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
             child: Text(
               'No people found',
               style: AppTextStyles.body(
-                color: AppTheme.peopleTextColor.withOpacity(0.6),
+                color: AppTheme.createProfileHintColor,
               ),
             ),
           );
@@ -284,7 +272,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
                   ),
                 ),
                 decoration: BoxDecoration(
-                  color: AppTheme.profileCardBackground,
+                  color: AppTheme.serverCardBackgroundColor,
                   borderRadius: BorderRadius.circular(
                     ResponsiveUtils.getResponsiveSpacing(
                       context,
@@ -292,7 +280,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
                     ),
                   ),
                   border: Border.all(
-                    color: AppTheme.peopleListItemBorderColor,
+                    color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                     width: 1,
                   ),
                 ),
@@ -335,7 +323,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
                   width: ResponsiveUtils.getResponsiveIconSize(context, 48),
                   height: ResponsiveUtils.getResponsiveIconSize(context, 48),
                   decoration: BoxDecoration(
-                    color: AppTheme.peopleAvatarBackground,
+                    color: AppTheme.createProfileInputBgColor,
                     shape: BoxShape.circle,
                   ),
                   child: Center(
@@ -345,7 +333,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
                           : 'A',
                       style:
                           AppTextStyles.body(
-                            color: AppTheme.peopleAvatarTextColor,
+                            color: AppTheme.createProfileTitleColor,
                           ).copyWith(
                             fontSize: ResponsiveUtils.getResponsiveFontSize(
                               context,
@@ -371,7 +359,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
                         person.name,
                         style:
                             AppTextStyles.body(
-                              color: AppTheme.peopleTextColor,
+                              color: AppTheme.createProfileTitleColor,
                             ).copyWith(
                               fontSize: ResponsiveUtils.getResponsiveFontSize(
                                 context,
@@ -390,7 +378,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
                         person.role,
                         style:
                             AppTextStyles.bodySmall(
-                              color: AppTheme.peopleTextColor.withOpacity(0.8),
+                              color: AppTheme.createProfileHintColor,
                             ).copyWith(
                               fontSize: ResponsiveUtils.getResponsiveFontSize(
                                 context,
@@ -405,7 +393,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
                 Icon(
                   Icons.arrow_forward_rounded,
                   size: ResponsiveUtils.getResponsiveIconSize(context, 16),
-                  color: AppTheme.peopleTextColor,
+                  color: AppTheme.createProfileIconColor,
                 ),
               ],
             ),
@@ -415,7 +403,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
         if (!isLast)
           Container(
             height: 1,
-            color: AppTheme.peopleListItemDividerColor,
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
             margin: EdgeInsets.symmetric(
               horizontal: ResponsiveUtils.getResponsiveSpacing(
                 context,
@@ -428,12 +416,14 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
   }
 
   void _showPersonDetailsDialog(BuildContext context, PersonItem person) {
-    showDialog(
+    showModalBottomSheet<void>(
       context: context,
-      builder: (dialogContext) => _PersonDetailsDialog(
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => _PersonDetailsBottomSheet(
         person: person,
         onEditLogin: () {
-          Navigator.pop(dialogContext);
+          Navigator.pop(sheetContext);
           final viewModel = Provider.of<PeopleViewModel>(
             context,
             listen: false,
@@ -455,7 +445,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
           });
         },
         onDelete: () async {
-          Navigator.pop(dialogContext);
+          Navigator.pop(sheetContext);
           final viewModel = Provider.of<PeopleViewModel>(
             context,
             listen: false,
@@ -471,7 +461,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
                 ),
                 backgroundColor: success
                     ? Colors.green
-                    : AppTheme.personDetailsDeleteText,
+                    : AppTheme.createProfileErrorTextColor,
                 duration: const Duration(seconds: 3),
               ),
             );
@@ -565,22 +555,23 @@ class PersonItem {
   PersonItem({required this.id, required this.name, required this.role});
 }
 
-class _PersonDetailsDialog extends StatefulWidget {
+class _PersonDetailsBottomSheet extends StatefulWidget {
   final PersonItem person;
   final VoidCallback onEditLogin;
   final VoidCallback onDelete;
 
-  const _PersonDetailsDialog({
+  const _PersonDetailsBottomSheet({
     required this.person,
     required this.onEditLogin,
     required this.onDelete,
   });
 
   @override
-  State<_PersonDetailsDialog> createState() => _PersonDetailsDialogState();
+  State<_PersonDetailsBottomSheet> createState() =>
+      _PersonDetailsBottomSheetState();
 }
 
-class _PersonDetailsDialogState extends State<_PersonDetailsDialog> {
+class _PersonDetailsBottomSheetState extends State<_PersonDetailsBottomSheet> {
   final TextEditingController _displayNameController = TextEditingController();
   String _selectedRole = 'Admin';
 
@@ -599,134 +590,156 @@ class _PersonDetailsDialogState extends State<_PersonDetailsDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
+    final height = MediaQuery.of(context).size.height * 0.4;
+    final radius = BorderRadius.vertical(
+      top: Radius.circular(
+        ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+      ),
+    );
 
-    return ValueListenableBuilder<bool>(
-      valueListenable: AppTheme.themeNotifier,
-      builder: (context, isDarkMode, child) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          child: Container(
-            width: screenWidth * 0.9,
-            padding: EdgeInsets.all(
-              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
-            ),
-            decoration: BoxDecoration(
-              color: AppTheme.personDetailsBackground,
-              borderRadius: BorderRadius.circular(
-                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+    return SafeArea(
+      top: false,
+      child: Container(
+        height: height,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: AppTheme.backgroundWhite,
+          borderRadius: radius,
+          border: Border.all(
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+            width: 1,
+          ),
+        ),
+        padding: EdgeInsets.all(
+          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+        ),
+        child: Column(
+          children: [
+            Center(
+              child: Container(
+                width: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s40,
+                ),
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.createProfileHintColor.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(
+                    ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+                  ),
+                ),
               ),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            SizedBox(
+              height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+            ),
+            // Header with title and menu
+            Row(
               children: [
-                // Header with title and menu
-                Row(
-                  children: [
-                    Expanded(
+                Expanded(
+                  child: Text(
+                    widget.person.name,
+                    style: AppTextStyles.h4(
+                      color: AppTheme.createProfileTitleColor,
+                    ).copyWith(
+                      fontSize: ResponsiveUtils.getResponsiveFontSize(
+                        context,
+                        20,
+                      ),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  icon: Icon(
+                    Icons.more_vert,
+                    color: AppTheme.createProfileIconColor,
+                    size: ResponsiveUtils.getResponsiveIconSize(
+                      context,
+                      24,
+                    ),
+                  ),
+                  onSelected: (value) {
+                    if (value == 'edit') {
+                      widget.onEditLogin();
+                    } else if (value == 'delete') {
+                      widget.onDelete();
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'edit',
                       child: Text(
-                        widget.person.name,
-                        style:
-                            AppTextStyles.h4(
-                              color: AppTheme.personDetailsTextColor,
-                            ).copyWith(
-                              fontSize: ResponsiveUtils.getResponsiveFontSize(
-                                context,
-                                20,
-                              ),
-                              fontWeight: FontWeight.bold,
-                            ),
+                        AppConstants.editLogin,
+                        style: AppTextStyles.body(
+                          color: AppTheme.createProfileTitleColor,
+                        ),
                       ),
                     ),
-                    PopupMenuButton<String>(
-                      icon: Icon(
-                        Icons.more_vert,
-                        color: AppTheme.personDetailsTextColor,
-                        size: ResponsiveUtils.getResponsiveIconSize(
-                          context,
-                          24,
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(
+                        AppConstants.delete,
+                        style: AppTextStyles.body(
+                          color: AppTheme.createProfileErrorTextColor,
                         ),
                       ),
-                      onSelected: (value) {
-                        if (value == 'edit') {
-                          widget.onEditLogin();
-                        } else if (value == 'delete') {
-                          widget.onDelete();
-                        }
-                      },
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          value: 'edit',
-                          child: Text(
-                            AppConstants.editLogin,
-                            style: AppTextStyles.body(
-                              color: AppTheme.personDetailsTextColor,
-                            ),
-                          ),
-                        ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text(
-                            AppConstants.delete,
-                            style: AppTextStyles.body(
-                              color: AppTheme.personDetailsDeleteText,
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ],
                 ),
-                SizedBox(
-                  height: ResponsiveUtils.getResponsiveSpacing(
-                    context,
-                    AppSpacing.s24,
-                  ),
-                ),
-                // Display Name Field
-                _buildTextField(
-                  context,
-                  controller: _displayNameController,
-                  label: AppConstants.displayName,
-                  hintText: AppConstants.namePlaceholder,
-                ),
-                SizedBox(
-                  height: ResponsiveUtils.getResponsiveSpacing(
-                    context,
-                    AppSpacing.s16,
-                  ),
-                ),
-                // Role Dropdown
-                _buildRoleDropdown(context),
-                SizedBox(
-                  height: ResponsiveUtils.getResponsiveSpacing(
-                    context,
-                    AppSpacing.s32,
-                  ),
-                ),
-                // Exit Button
-                GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: Text(
-                    AppConstants.exit,
-                    style:
-                        AppTextStyles.body(
-                          color: AppTheme.personDetailsTextColor,
-                        ).copyWith(
-                          fontSize: ResponsiveUtils.getResponsiveFontSize(
-                            context,
-                            16,
-                          ),
-                          fontWeight: FontWeight.w500,
-                        ),
-                  ),
-                ),
               ],
             ),
-          ),
-        );
-      },
+            SizedBox(
+              height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    // Display Name Field
+                    _buildTextField(
+                      context,
+                      controller: _displayNameController,
+                      label: AppConstants.displayName,
+                      hintText: AppConstants.namePlaceholder,
+                    ),
+                    SizedBox(
+                      height: ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s16,
+                      ),
+                    ),
+                    // Role Dropdown
+                    _buildRoleDropdown(context),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(
+              height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+            ),
+            // Exit Button
+            GestureDetector(
+              onTap: () => Navigator.pop(context),
+              child: Text(
+                AppConstants.exit,
+                style: AppTextStyles.body(
+                  color: AppTheme.createProfileIconColor,
+                ).copyWith(
+                  fontSize: ResponsiveUtils.getResponsiveFontSize(
+                    context,
+                    16,
+                  ),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -745,15 +758,16 @@ class _PersonDetailsDialogState extends State<_PersonDetailsDialog> {
           TextFormField(
             controller: controller,
             enabled: false,
-            style: AppTextStyles.body(color: AppTheme.personDetailsTextColor)
+            style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
                 .copyWith(
                   fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+                  fontWeight: FontWeight.bold,
                 ),
             decoration: InputDecoration(
               hintText: hintText,
               hintStyle:
                   AppTextStyles.body(
-                    color: AppTheme.personDetailsTextColor.withOpacity(0.5),
+                    color: AppTheme.createProfileHintColor,
                   ).copyWith(
                     fontSize: ResponsiveUtils.getResponsiveFontSize(
                       context,
@@ -764,28 +778,19 @@ class _PersonDetailsDialogState extends State<_PersonDetailsDialog> {
                 borderRadius: BorderRadius.circular(
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
                 ),
-                borderSide: BorderSide(
-                  color: AppTheme.textFieldBorderColor,
-                  width: 1,
-                ),
+                borderSide: BorderSide.none,
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
                 ),
-                borderSide: BorderSide(
-                  color: AppTheme.textFieldBorderColor,
-                  width: 1,
-                ),
+                borderSide: BorderSide.none,
               ),
               disabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
                 ),
-                borderSide: BorderSide(
-                  color: AppTheme.textFieldBorderColor,
-                  width: 1,
-                ),
+                borderSide: BorderSide.none,
               ),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: ResponsiveUtils.getResponsiveSpacing(
@@ -797,6 +802,8 @@ class _PersonDetailsDialogState extends State<_PersonDetailsDialog> {
                   AppSpacing.s16,
                 ),
               ),
+              filled: true,
+              fillColor: AppTheme.createProfileInputBgColor,
             ),
           ),
           Positioned(
@@ -814,13 +821,13 @@ class _PersonDetailsDialogState extends State<_PersonDetailsDialog> {
                 ),
               ),
               decoration: BoxDecoration(
-                color: AppTheme.personDetailsBackground,
+                color: AppTheme.backgroundWhite,
               ),
               child: Text(
                 label,
                 style:
                     AppTextStyles.bodySmall(
-                      color: AppTheme.personDetailsTextColor,
+                      color: AppTheme.createProfileTitleColor,
                     ).copyWith(
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,
@@ -846,7 +853,7 @@ class _PersonDetailsDialogState extends State<_PersonDetailsDialog> {
           Container(
             decoration: BoxDecoration(
               border: Border.all(
-                color: AppTheme.textFieldBorderColor,
+                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                 width: 1,
               ),
               borderRadius: BorderRadius.circular(
@@ -870,17 +877,18 @@ class _PersonDetailsDialogState extends State<_PersonDetailsDialog> {
                 enabledBorder: InputBorder.none,
                 disabledBorder: InputBorder.none,
               ),
-              style: AppTextStyles.body(color: AppTheme.personDetailsTextColor)
+              style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
                   .copyWith(
                     fontSize: ResponsiveUtils.getResponsiveFontSize(
                       context,
                       16,
                     ),
+                    fontWeight: FontWeight.bold,
                   ),
-              dropdownColor: AppTheme.personDetailsBackground,
+              dropdownColor: AppTheme.backgroundWhite,
               icon: Icon(
                 Icons.keyboard_arrow_down,
-                color: AppTheme.personDetailsTextColor,
+                color: AppTheme.createProfileIconColor,
                 size: ResponsiveUtils.getResponsiveIconSize(context, 24),
               ),
               items: ['Admin', 'User', 'Limited'].map((String role) {
@@ -904,13 +912,13 @@ class _PersonDetailsDialogState extends State<_PersonDetailsDialog> {
                 ),
               ),
               decoration: BoxDecoration(
-                color: AppTheme.personDetailsBackground,
+                color: AppTheme.backgroundWhite,
               ),
               child: Text(
                 AppConstants.role,
                 style:
                     AppTextStyles.bodySmall(
-                      color: AppTheme.personDetailsTextColor,
+                      color: AppTheme.createProfileTitleColor,
                     ).copyWith(
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,
