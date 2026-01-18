@@ -783,7 +783,7 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
           }
         },
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppTheme.createUserButtonBg,
+          backgroundColor: AppTheme.splashButtonBackgroundColor,
           padding: EdgeInsets.symmetric(
             vertical: ResponsiveUtils.getResponsiveSpacing(
               context,
@@ -795,10 +795,11 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
               ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
             ),
           ),
+          elevation: 0,
         ),
         child: Text(
           _isEditMode ? AppConstants.update : AppConstants.create,
-          style: AppTextStyles.body(color: AppTheme.createUserButtonText)
+          style: AppTextStyles.body(color: AppTheme.textWhite)
               .copyWith(
                 fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
                 fontWeight: FontWeight.bold,
@@ -809,30 +810,56 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
   }
 
   Widget _buildSuccessPopup(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
 
     return Container(
       color: Colors.black.withOpacity(0.5),
-      child: Center(
+      child: Align(
+        alignment: Alignment.bottomCenter,
         child: Container(
-          width: screenWidth * 0.7,
-          height: screenHeight * 0.3,
+          height: screenHeight * 0.4,
+          width: double.infinity,
           padding: EdgeInsets.all(
-            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
           ),
           decoration: BoxDecoration(
-            color: AppTheme.createUserSuccessBg,
-            borderRadius: BorderRadius.circular(
-              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+            color: AppTheme.backgroundWhite,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+              ),
+            ),
+            border: Border.all(
+              color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+              width: 1,
             ),
           ),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              Center(
+                child: Container(
+                  width: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s48,
+                  ),
+                  height: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.createProfileHintColor.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(
+                      ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+              ),
               Text(
                 AppConstants.success,
-                style: AppTextStyles.h4(color: AppTheme.createUserSuccessText)
+                style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor)
                     .copyWith(
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,
@@ -841,33 +868,43 @@ class _CreateUserScreenContentState extends State<_CreateUserScreenContent> {
                       fontWeight: FontWeight.bold,
                     ),
               ),
+              const Spacer(),
               SizedBox(
-                height: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s24,
-                ),
-              ),
-              GestureDetector(
-                onTap: () {
-                  // Close the popup
-                  setState(() {
-                    _showSuccessPopup = false;
-                  });
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    setState(() {
+                      _showSuccessPopup = false;
+                    });
 
-                  // Close the screen and return to people screen
-                  // The PeopleScreen will handle refreshing the list when it receives true
-                  Navigator.pop(context, true);
-                },
-                child: Text(
-                  AppConstants.close,
-                  style: AppTextStyles.body(color: AppTheme.createUserCloseText)
-                      .copyWith(
-                        fontSize: ResponsiveUtils.getResponsiveFontSize(
-                          context,
-                          16,
-                        ),
-                        fontWeight: FontWeight.w500,
+                    // Return to people screen; PeopleScreen will refresh on `true`
+                    Navigator.pop(context, true);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.splashButtonBackgroundColor,
+                    padding: EdgeInsets.symmetric(
+                      vertical: ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s16,
                       ),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s12,
+                        ),
+                      ),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: Text(
+                    AppConstants.close,
+                    style: AppTextStyles.body(color: AppTheme.textWhite).copyWith(
+                      fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ),
             ],

@@ -503,7 +503,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
         width: buttonWidth,
         height: buttonHeight,
         decoration: BoxDecoration(
-          color: AppTheme.addDeviceBgColor,
+          color: AppTheme.splashButtonBackgroundColor,
           borderRadius: BorderRadius.circular(
             ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
           ),
@@ -520,7 +520,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
           children: [
             Icon(
               Icons.add,
-              color: AppTheme.addDeviceTextColor,
+              color: AppTheme.textWhite,
               size: ResponsiveUtils.getResponsiveIconSize(context, 24),
             ),
             SizedBox(
@@ -531,7 +531,7 @@ class _PeopleScreenContentState extends State<_PeopleScreenContent> {
             ),
             Text(
               AppConstants.add,
-              style: AppTextStyles.body(color: AppTheme.addDeviceTextColor)
+              style: AppTextStyles.body(color: AppTheme.textWhite)
                   .copyWith(
                     fontSize: ResponsiveUtils.getResponsiveFontSize(
                       context,

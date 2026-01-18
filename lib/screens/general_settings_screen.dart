@@ -782,9 +782,9 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
                 onTap: _onMapTap,
               ),
               children: [
-                // OpenStreetMap tiles (using HTTP)
+                // OpenStreetMap tiles
                 TileLayer(
-                  urlTemplate: 'http://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.young.home.young_home',
                   maxZoom: 18,
                 ),
