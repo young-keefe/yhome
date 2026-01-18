@@ -13,10 +13,8 @@ class SelectDeviceTypeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = AppTheme.isDarkMode;
-
     return Scaffold(
-      backgroundColor: AppTheme.selectDeviceTypeBackground,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(
@@ -39,7 +37,7 @@ class SelectDeviceTypeScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(16.0),
                   child: Icon(
                     Icons.close,
-                    color: AppTheme.selectDeviceTypeTextColor,
+                    color: AppTheme.createProfileIconColor,
                     size: ResponsiveUtils.getResponsiveIconSize(
                       context,
                       AppSpacing.s24,
@@ -60,7 +58,7 @@ class SelectDeviceTypeScreen extends StatelessWidget {
                 child: Text(
                   'Select Device Type',
                   style: AppTextStyles.h2(
-                    color: AppTheme.selectDeviceTypeTextColor,
+                    color: AppTheme.createProfileTitleColor,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -78,9 +76,7 @@ class SelectDeviceTypeScreen extends StatelessWidget {
                 child: Text(
                   'Select the type of device you are connecting.',
                   style: AppTextStyles.body(
-                    color: AppTheme.selectDeviceTypeTextColor.withValues(
-                      alpha: 0.7,
-                    ),
+                    color: AppTheme.createProfileHintColor,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -102,7 +98,6 @@ class SelectDeviceTypeScreen extends StatelessWidget {
                         context,
                         'Zigbee',
                         'Add a Zigbee device',
-                        isDarkMode,
                       ),
                       SizedBox(
                         height: ResponsiveUtils.getResponsiveSpacing(
@@ -114,7 +109,6 @@ class SelectDeviceTypeScreen extends StatelessWidget {
                         context,
                         'Z-Wave',
                         'Add a Z-Wave device',
-                        isDarkMode,
                       ),
                       SizedBox(
                         height: ResponsiveUtils.getResponsiveSpacing(
@@ -126,7 +120,6 @@ class SelectDeviceTypeScreen extends StatelessWidget {
                         context,
                         'HomeKit',
                         'Add a HomeKit device',
-                        isDarkMode,
                       ),
                       SizedBox(
                         height: ResponsiveUtils.getResponsiveSpacing(
@@ -138,7 +131,6 @@ class SelectDeviceTypeScreen extends StatelessWidget {
                         context,
                         'Matter',
                         'Add a Matter device',
-                        isDarkMode,
                       ),
                       SizedBox(
                         height: ResponsiveUtils.getResponsiveSpacing(
@@ -150,7 +142,6 @@ class SelectDeviceTypeScreen extends StatelessWidget {
                         context,
                         'WiZ',
                         'Add a WiZ device',
-                        isDarkMode,
                       ),
                       SizedBox(
                         height: ResponsiveUtils.getResponsiveSpacing(
@@ -162,7 +153,6 @@ class SelectDeviceTypeScreen extends StatelessWidget {
                         context,
                         'Discovered Devices',
                         'View and add discovered devices',
-                        isDarkMode,
                       ),
                     ],
                   ),
@@ -179,7 +169,6 @@ class SelectDeviceTypeScreen extends StatelessWidget {
     BuildContext context,
     String deviceName,
     String subhead,
-    bool isDarkMode,
   ) {
     final cardHeight = ResponsiveUtils.getResponsiveSpacing(
       context,
@@ -226,21 +215,17 @@ class SelectDeviceTypeScreen extends StatelessWidget {
         width: double.infinity,
         height: cardHeight,
         decoration: BoxDecoration(
-          color: isDarkMode
-              ? AppTheme.darkFormCardBackground
-              : AppTheme.lightFormCardBackground,
+          color: AppTheme.serverCardBackgroundColor,
           borderRadius: BorderRadius.circular(
             ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
           ),
           border: Border.all(
-            color: AppTheme.selectDeviceTypeBorderColor,
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
             width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s1),
           ),
           boxShadow: [
             BoxShadow(
-              color: isDarkMode
-                  ? Colors.black.withValues(alpha: 0.3)
-                  : Colors.black.withValues(alpha: 0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: ResponsiveUtils.getResponsiveSpacing(
                 context,
                 AppSpacing.s8,
@@ -281,7 +266,7 @@ class SelectDeviceTypeScreen extends StatelessWidget {
                       Text(
                         deviceName,
                         style: AppTextStyles.body(
-                          color: AppTheme.selectDeviceTypeTextColor,
+                          color: AppTheme.createProfileTitleColor,
                         ).copyWith(fontWeight: FontWeight.bold),
                       ),
                       SizedBox(
@@ -293,9 +278,7 @@ class SelectDeviceTypeScreen extends StatelessWidget {
                       Text(
                         subhead,
                         style: AppTextStyles.bodySmall(
-                          color: AppTheme.selectDeviceTypeTextColor.withValues(
-                            alpha: 0.6,
-                          ),
+                          color: AppTheme.createProfileHintColor,
                         ),
                       ),
                     ],
@@ -354,7 +337,11 @@ class SelectDeviceTypeScreen extends StatelessWidget {
         break;
       case 'Discovered Devices':
         // Use a device discovery icon - fallback to a simple icon
-        return Icon(Icons.search, size: iconSize, color: AppTheme.textColor);
+        return Icon(
+          Icons.search,
+          size: iconSize,
+          color: AppTheme.createProfileIconColor,
+        );
       default:
         return SizedBox(width: iconSize, height: iconSize);
     }

@@ -16,6 +16,7 @@ class AddDeviceDetailsInputDialog extends StatefulWidget {
   final String? deviceId; // Device registry ID or flow ID
   final String? flowId; // Flow ID for create_entry step
   final String? stepId; // Step ID to determine if this is create_entry
+  final bool asBottomSheet;
 
   const AddDeviceDetailsInputDialog({
     super.key,
@@ -23,6 +24,7 @@ class AddDeviceDetailsInputDialog extends StatefulWidget {
     this.deviceId,
     this.flowId,
     this.stepId,
+    this.asBottomSheet = false,
   });
 
   @override
@@ -137,7 +139,7 @@ class _AddDeviceDetailsInputDialogState
                       return Container(
                         padding: EdgeInsets.all(AppSpacing.s16),
                         decoration: BoxDecoration(
-                          color: AppTheme.addDeviceDialogDropdownBackground,
+                          color: AppTheme.backgroundWhite,
                           borderRadius: BorderRadius.circular(
                             ResponsiveUtils.getResponsiveSpacing(
                               context,
@@ -154,7 +156,7 @@ class _AddDeviceDetailsInputDialogState
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  AppTheme.addDeviceDialogTextColor,
+                                  AppTheme.createProfileTitleColor,
                                 ),
                               ),
                             ),
@@ -162,7 +164,7 @@ class _AddDeviceDetailsInputDialogState
                             Text(
                               'Loading areas...',
                               style: AppTextStyles.body(
-                                color: AppTheme.addDeviceDialogTextColor,
+                                color: AppTheme.createProfileTitleColor,
                               ),
                             ),
                           ],
@@ -174,7 +176,7 @@ class _AddDeviceDetailsInputDialogState
                       return Container(
                         padding: EdgeInsets.all(AppSpacing.s16),
                         decoration: BoxDecoration(
-                          color: AppTheme.addDeviceDialogDropdownBackground,
+                          color: AppTheme.backgroundWhite,
                           borderRadius: BorderRadius.circular(
                             ResponsiveUtils.getResponsiveSpacing(
                               context,
@@ -185,7 +187,7 @@ class _AddDeviceDetailsInputDialogState
                         child: Text(
                           'No areas available',
                           style: AppTextStyles.body(
-                            color: AppTheme.addDeviceDialogTextColor,
+                            color: AppTheme.createProfileTitleColor,
                           ),
                         ),
                       );
@@ -196,7 +198,7 @@ class _AddDeviceDetailsInputDialogState
                         maxHeight: MediaQuery.of(context).size.height * 0.3,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.addDeviceDialogDropdownBackground,
+                        color: AppTheme.backgroundWhite,
                         borderRadius: BorderRadius.circular(
                           ResponsiveUtils.getResponsiveSpacing(
                             context,
@@ -204,7 +206,7 @@ class _AddDeviceDetailsInputDialogState
                           ),
                         ),
                         border: Border.all(
-                          color: AppTheme.addDeviceDialogInputBorder,
+                          color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                           width: ResponsiveUtils.getResponsiveSpacing(
                             context,
                             AppSpacing.s1,
@@ -249,7 +251,7 @@ class _AddDeviceDetailsInputDialogState
                                 decoration: BoxDecoration(
                                   border: Border(
                                     top: BorderSide(
-                                      color: AppTheme.addDeviceDialogInputBorder
+                                      color: AppTheme.createProfileHintColor.withValues(alpha: 0.3)
                                           .withOpacity(0.3),
                                       width:
                                           ResponsiveUtils.getResponsiveSpacing(
@@ -264,7 +266,7 @@ class _AddDeviceDetailsInputDialogState
                                   style:
                                       AppTextStyles.body(
                                         color:
-                                            AppTheme.addDeviceDialogTextColor,
+                                            AppTheme.createProfileTitleColor,
                                       ).copyWith(
                                         fontSize:
                                             ResponsiveUtils.getResponsiveFontSize(
@@ -338,8 +340,6 @@ class _AddDeviceDetailsInputDialogState
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = AppTheme.isDarkMode;
-
     return ListenableBuilder(
       listenable: _areasService,
       builder: (context, child) {
@@ -353,114 +353,96 @@ class _AddDeviceDetailsInputDialogState
               _hideDropdownOverlay();
             }
           },
-          child: Dialog(
-            backgroundColor: Colors.transparent,
-            insetPadding: EdgeInsets.symmetric(
-              horizontal: ResponsiveUtils.getResponsiveSpacing(
-                context,
-                AppSpacing.s20,
-              ),
-            ),
-            child: GestureDetector(
-              onTap: () {
-                // Prevent closing when tapping inside dialog
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  color: AppTheme.addDeviceDialogBackground,
-                  borderRadius: BorderRadius.circular(
-                    ResponsiveUtils.getResponsiveSpacing(
+          child: widget.asBottomSheet
+              ? _buildSheetBody(context)
+              : Dialog(
+                  backgroundColor: Colors.transparent,
+                  insetPadding: EdgeInsets.symmetric(
+                    horizontal: ResponsiveUtils.getResponsiveSpacing(
                       context,
-                      AppSpacing.s16,
+                      AppSpacing.s20,
                     ),
                   ),
+                  child: _buildDialogBody(context),
                 ),
-                child: SingleChildScrollView(
-                  clipBehavior: Clip.none,
-                  child: Padding(
-                    padding: EdgeInsets.all(
-                      ResponsiveUtils.getResponsiveSpacing(
-                        context,
-                        AppSpacing.s24,
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Title
-                        Text(
-                          'Enter Device Details for ${widget.deviceName ?? 'Device'}',
-                          style:
-                              AppTextStyles.h2(
-                                color: AppTheme.addDeviceDialogTextColor,
-                              ).copyWith(
-                                fontSize: ResponsiveUtils.getResponsiveFontSize(
-                                  context,
-                                  24,
-                                ),
-                              ),
-                        ),
-
-                        SizedBox(
-                          height: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s8,
-                          ),
-                        ),
-
-                        // Subtitle
-                        Text(
-                          'Fill in some information about the device.',
-                          style:
-                              AppTextStyles.body(
-                                color: AppTheme.addDeviceDialogTextColor,
-                              ).copyWith(
-                                fontSize: ResponsiveUtils.getResponsiveFontSize(
-                                  context,
-                                  16,
-                                ),
-                              ),
-                        ),
-
-                        SizedBox(
-                          height: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s32,
-                          ),
-                        ),
-
-                        // Area Input Field
-                        _buildAreaInputField(context, isDarkMode),
-
-                        SizedBox(
-                          height: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s24,
-                          ),
-                        ),
-
-                        // Device Name Input Field
-                        _buildDeviceNameInputField(context, isDarkMode),
-
-                        SizedBox(
-                          height: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s32,
-                          ),
-                        ),
-
-                        // Save Button
-                        _buildSaveButton(context),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
         );
       },
+    );
+  }
+
+  Widget _buildDialogBody(BuildContext context) {
+    return GestureDetector(
+      onTap: () {},
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppTheme.backgroundWhite,
+          borderRadius: BorderRadius.circular(
+            ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
+            ),
+          ),
+          border: Border.all(
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+            width: 1,
+          ),
+        ),
+        child: SingleChildScrollView(
+          clipBehavior: Clip.none,
+          child: Padding(
+            padding: EdgeInsets.all(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+            ),
+            child: _buildFormContent(context),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSheetBody(BuildContext context) {
+    // In bottom sheet mode, the outer container/padding is handled by `showAppBottomSheet`.
+    return SingleChildScrollView(
+      clipBehavior: Clip.none,
+      child: _buildFormContent(context),
+    );
+  }
+
+  Widget _buildFormContent(BuildContext context) {
+    const isDarkMode = false;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Enter Device Details for ${widget.deviceName ?? 'Device'}',
+          style: AppTextStyles.h2(color: AppTheme.createProfileTitleColor).copyWith(
+            fontSize: ResponsiveUtils.getResponsiveFontSize(context, 24),
+          ),
+        ),
+        SizedBox(
+          height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+        ),
+        Text(
+          'Fill in some information about the device.',
+          style: AppTextStyles.body(color: AppTheme.createProfileHintColor).copyWith(
+            fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+          ),
+        ),
+        SizedBox(
+          height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s32),
+        ),
+        _buildAreaInputField(context, isDarkMode),
+        SizedBox(
+          height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+        ),
+        _buildDeviceNameInputField(context, isDarkMode),
+        SizedBox(
+          height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s32),
+        ),
+        _buildSaveButton(context),
+      ],
     );
   }
 
@@ -488,12 +470,12 @@ class _AddDeviceDetailsInputDialogState
             },
             child: Container(
               decoration: BoxDecoration(
-                color: AppTheme.addDeviceDialogBackground,
+                color: AppTheme.backgroundWhite,
                 borderRadius: BorderRadius.circular(
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
                 ),
                 border: Border.all(
-                  color: AppTheme.addDeviceDialogInputBorder,
+                  color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                   width: ResponsiveUtils.getResponsiveSpacing(
                     context,
                     AppSpacing.s1,
@@ -518,8 +500,8 @@ class _AddDeviceDetailsInputDialogState
                       style:
                           AppTextStyles.body(
                             color: _selectedArea != null
-                                ? AppTheme.addDeviceDialogTextColor
-                                : AppTheme.addDeviceDialogTextColor.withOpacity(
+                                ? AppTheme.createProfileTitleColor
+                                : AppTheme.createProfileTitleColor.withOpacity(
                                     0.5,
                                   ),
                           ).copyWith(
@@ -534,7 +516,7 @@ class _AddDeviceDetailsInputDialogState
                     _isDropdownOpen
                         ? Icons.keyboard_arrow_up
                         : Icons.keyboard_arrow_down,
-                    color: AppTheme.addDeviceDialogTextColor,
+                    color: AppTheme.createProfileTitleColor,
                     size: ResponsiveUtils.getResponsiveIconSize(
                       context,
                       AppSpacing.s24,
@@ -556,12 +538,12 @@ class _AddDeviceDetailsInputDialogState
                   AppSpacing.s4,
                 ),
               ),
-              color: AppTheme.addDeviceDialogBackground,
+              color: AppTheme.backgroundWhite,
               child: Text(
                 'Area',
                 style:
                     AppTextStyles.body(
-                      color: AppTheme.addDeviceDialogTextColor,
+                      color: AppTheme.createProfileTitleColor,
                     ).copyWith(
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,
@@ -595,7 +577,7 @@ class _AddDeviceDetailsInputDialogState
                       ),
                     ),
                     decoration: BoxDecoration(
-                      color: AppTheme.addDeviceDialogBackground,
+                      color: AppTheme.backgroundWhite,
                       borderRadius: BorderRadius.circular(
                         ResponsiveUtils.getResponsiveSpacing(
                           context,
@@ -603,7 +585,7 @@ class _AddDeviceDetailsInputDialogState
                         ),
                       ),
                       border: Border.all(
-                        color: AppTheme.addDeviceDialogInputBorder,
+                        color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                         width: ResponsiveUtils.getResponsiveSpacing(
                           context,
                           AppSpacing.s1,
@@ -617,7 +599,7 @@ class _AddDeviceDetailsInputDialogState
                           'Enter new area name',
                           style:
                               AppTextStyles.body(
-                                color: AppTheme.addDeviceDialogTextColor,
+                                color: AppTheme.createProfileTitleColor,
                               ).copyWith(
                                 fontSize: ResponsiveUtils.getResponsiveFontSize(
                                   context,
@@ -636,7 +618,7 @@ class _AddDeviceDetailsInputDialogState
                           autofocus: true,
                           style:
                               AppTextStyles.body(
-                                color: AppTheme.addDeviceDialogTextColor,
+                                color: AppTheme.createProfileTitleColor,
                               ).copyWith(
                                 fontSize: ResponsiveUtils.getResponsiveFontSize(
                                   context,
@@ -647,7 +629,7 @@ class _AddDeviceDetailsInputDialogState
                             hintText: 'Area name',
                             hintStyle:
                                 AppTextStyles.body(
-                                  color: AppTheme.addDeviceDialogTextColor
+                                  color: AppTheme.createProfileTitleColor
                                       .withOpacity(0.5),
                                 ).copyWith(
                                   fontSize:
@@ -664,7 +646,7 @@ class _AddDeviceDetailsInputDialogState
                                 ),
                               ),
                               borderSide: BorderSide(
-                                color: AppTheme.addDeviceDialogInputBorder,
+                                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                                 width: ResponsiveUtils.getResponsiveSpacing(
                                   context,
                                   AppSpacing.s1,
@@ -679,7 +661,7 @@ class _AddDeviceDetailsInputDialogState
                                 ),
                               ),
                               borderSide: BorderSide(
-                                color: AppTheme.addDeviceDialogInputBorder,
+                                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                                 width: ResponsiveUtils.getResponsiveSpacing(
                                   context,
                                   AppSpacing.s1,
@@ -694,7 +676,7 @@ class _AddDeviceDetailsInputDialogState
                                 ),
                               ),
                               borderSide: BorderSide(
-                                color: AppTheme.addDeviceDialogInputBorder,
+                                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                                 width: ResponsiveUtils.getResponsiveSpacing(
                                   context,
                                   AppSpacing.s2,
@@ -732,7 +714,7 @@ class _AddDeviceDetailsInputDialogState
                               child: Text(
                                 'Cancel',
                                 style: AppTextStyles.body(
-                                  color: AppTheme.addDeviceDialogTextColor,
+                                  color: AppTheme.createProfileTitleColor,
                                 ),
                               ),
                             ),
@@ -755,7 +737,7 @@ class _AddDeviceDetailsInputDialogState
                               child: Text(
                                 'Add',
                                 style: AppTextStyles.body(
-                                  color: AppTheme.addDeviceDialogSaveTextColor,
+                                  color: AppTheme.splashButtonBackgroundColor,
                                 ),
                               ),
                             ),
@@ -781,7 +763,7 @@ class _AddDeviceDetailsInputDialogState
         children: [
           TextFormField(
             controller: _deviceNameController,
-            style: AppTextStyles.body(color: AppTheme.addDeviceDialogTextColor)
+            style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
                 .copyWith(
                   fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
                 ),
@@ -789,7 +771,7 @@ class _AddDeviceDetailsInputDialogState
               hintText: 'Name',
               hintStyle:
                   AppTextStyles.body(
-                    color: AppTheme.addDeviceDialogTextColor.withOpacity(0.5),
+                    color: AppTheme.createProfileHintColor,
                   ).copyWith(
                     fontSize: ResponsiveUtils.getResponsiveFontSize(
                       context,
@@ -801,7 +783,7 @@ class _AddDeviceDetailsInputDialogState
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
                 ),
                 borderSide: BorderSide(
-                  color: AppTheme.addDeviceDialogInputBorder,
+                  color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                   width: ResponsiveUtils.getResponsiveSpacing(
                     context,
                     AppSpacing.s1,
@@ -813,7 +795,7 @@ class _AddDeviceDetailsInputDialogState
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
                 ),
                 borderSide: BorderSide(
-                  color: AppTheme.addDeviceDialogInputBorder,
+                  color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                   width: ResponsiveUtils.getResponsiveSpacing(
                     context,
                     AppSpacing.s1,
@@ -825,7 +807,7 @@ class _AddDeviceDetailsInputDialogState
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
                 ),
                 borderSide: BorderSide(
-                  color: AppTheme.addDeviceDialogInputBorder,
+                  color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                   width: ResponsiveUtils.getResponsiveSpacing(
                     context,
                     AppSpacing.s2,
@@ -856,12 +838,12 @@ class _AddDeviceDetailsInputDialogState
                   AppSpacing.s4,
                 ),
               ),
-              color: AppTheme.addDeviceDialogBackground,
+              color: AppTheme.backgroundWhite,
               child: Text(
                 'Device Name',
                 style:
                     AppTextStyles.body(
-                      color: AppTheme.addDeviceDialogTextColor,
+                      color: AppTheme.createProfileTitleColor,
                     ).copyWith(
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,
@@ -1129,7 +1111,7 @@ class _AddDeviceDetailsInputDialogState
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    AppTheme.addDeviceDialogSaveTextColor,
+                    AppTheme.splashButtonBackgroundColor,
                   ),
                 ),
               )
@@ -1137,7 +1119,7 @@ class _AddDeviceDetailsInputDialogState
                 'Save',
                 style:
                     AppTextStyles.body(
-                      color: AppTheme.addDeviceDialogSaveTextColor,
+                      color: AppTheme.splashButtonBackgroundColor,
                     ).copyWith(
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,

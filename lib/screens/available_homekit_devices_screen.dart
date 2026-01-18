@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
 import '../viewmodels/login_viewmodel.dart';
 import '../widgets/homekit_device_onboarding_dialog.dart';
+import '../widgets/app_bottom_sheet.dart';
 
 // HomeKit Device model
 class HomeKitDevice {
@@ -369,7 +370,7 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('Failed to start manual flow: ${response.statusCode}'),
-              backgroundColor: Colors.red,
+              backgroundColor: AppTheme.createProfileErrorTextColor,
             ),
           );
         }
@@ -379,7 +380,7 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error: ${e.toString()}'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppTheme.createProfileErrorTextColor,
           ),
         );
       }
@@ -390,13 +391,15 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
     HomeKitDevice device,
     String accessToken,
   ) async {
-    final result = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
+    final result = await showAppBottomSheet<bool>(
+      context,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (sheetContext) {
         return HomeKitDeviceOnboardingDialog(
           device: device,
           accessToken: accessToken,
+          asBottomSheet: true,
         );
       },
     );

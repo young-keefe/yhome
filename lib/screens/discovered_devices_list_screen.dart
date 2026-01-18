@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
 import '../viewmodels/login_viewmodel.dart';
 import '../widgets/device_discovery_confirmation_dialog.dart';
+import '../widgets/app_bottom_sheet.dart';
 
 // Device model for discovered devices
 class DiscoveredDevice {
@@ -200,9 +201,9 @@ class _DiscoveredDevicesListScreenState
     if (tokenData == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No authentication token available'),
-          backgroundColor: Colors.red,
+        SnackBar(
+          content: const Text('No authentication token available'),
+          backgroundColor: AppTheme.createProfileErrorTextColor,
         ),
       );
       return;
@@ -212,16 +213,18 @@ class _DiscoveredDevicesListScreenState
     final host = _extractHostFromDevice(device);
 
     if (!mounted) return;
-    final result = await showDialog<dynamic>(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
+    final result = await showAppBottomSheet<dynamic>(
+      context,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (sheetContext) {
         return DeviceDiscoveryConfirmationDialog(
           deviceName: device.friendlyName,
           deviceHost: host,
           flowId: device.flowId ?? '',
           handler: device.handler ?? '',
           accessToken: accessToken,
+          asBottomSheet: true,
         );
       },
     );
@@ -239,7 +242,7 @@ class _DiscoveredDevicesListScreenState
           content: Text(
             'Discovered Device ${device.friendlyName} is not found',
           ),
-          backgroundColor: Colors.orange,
+          backgroundColor: AppTheme.createProfileErrorTextColor,
           duration: const Duration(seconds: 3),
         ),
       );

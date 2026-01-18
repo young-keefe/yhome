@@ -5,8 +5,10 @@ import 'package:provider/provider.dart';
 import '../models/device.dart';
 import '../services/areas_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive_utils.dart';
 import '../viewmodels/devices_viewmodel.dart';
 import '../widgets/bottom_navigation_widget.dart';
+import '../widgets/app_bottom_sheet.dart';
 import '../widgets/device_edit_dialog.dart';
 import 'login_screen.dart';
 import 'select_device_type_screen.dart';
@@ -47,9 +49,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
     // Listen to search controller changes
     _searchController.addListener(_onSearchChanged);
     
-    // Initialize theme based on system preference
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      AppTheme.initializeTheme(context);
       AppTheme.updateStatusBarStyle();
 
       // Initialize WebSocket connection and fetch areas/devices
@@ -88,7 +88,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Stack(
           children: [
@@ -136,14 +136,16 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      const CircularProgressIndicator(),
+                                      CircularProgressIndicator(
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                          AppTheme.splashButtonBackgroundColor,
+                                        ),
+                                      ),
                                       SizedBox(height: screenHeight * 0.02),
                                       Text(
                                         'Loading areas...',
                                         style: AppTextStyles.body(
-                                          color: AppTheme.textColor.withOpacity(
-                                            0.6,
-                                          ),
+                                          color: AppTheme.createProfileHintColor,
                                         ),
                                       ),
                                     ],
@@ -163,9 +165,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
                                         viewModel.devicesError ??
                                         'Error loading data',
                                     style: AppTextStyles.body(
-                                      color: AppTheme.textColor.withOpacity(
-                                        0.6,
-                                      ),
+                                      color: AppTheme.createProfileErrorTextColor,
                                     ),
                                     textAlign: TextAlign.center,
                                   ),
@@ -181,9 +181,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
                                   child: Text(
                                     'No areas found',
                                     style: AppTextStyles.body(
-                                      color: AppTheme.textColor.withOpacity(
-                                        0.6,
-                                      ),
+                                      color: AppTheme.createProfileHintColor,
                                     ),
                                   ),
                                 ),
@@ -281,8 +279,6 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
   }
 
   Widget _buildSearchBar(BuildContext context, double screenWidth) {
-    final isDarkMode = AppTheme.isDarkMode;
-
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: screenWidth * 0.05,
@@ -291,24 +287,18 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
       child: Container(
         height: screenWidth * 0.12, // Responsive height based on screen width
         decoration: BoxDecoration(
-          color: isDarkMode
-              ? AppTheme.discoveryPopupBackground
-              : AppTheme.devicesGridBgColor,
+          color: AppTheme.createProfileInputBgColor,
           borderRadius: BorderRadius.circular(screenWidth * 0.03),
         ),
         child: Row(
           children: [
             SizedBox(width: screenWidth * 0.04),
             SvgPicture.asset(
-              isDarkMode
-                  ? 'assets/images/search_dark.svg'
-                  : 'assets/images/search_light.svg',
+              'assets/images/search_light.svg',
               width: screenWidth * 0.05,
               height: screenWidth * 0.05,
               colorFilter: ColorFilter.mode(
-                isDarkMode
-                    ? AppTheme.textFieldBorderColor
-                    : AppTheme.textFieldHeaderColor,
+                AppTheme.createProfileIconColor,
                 BlendMode.srcIn,
               ),
             ),
@@ -317,42 +307,16 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
               child: TextField(
                 controller: _searchController,
                 style: AppTextStyles.body(
-                  color: isDarkMode
-                      ? AppTheme.textFieldBorderColor
-                      : AppTheme.textFieldHeaderColor,
+                  color: AppTheme.createProfileTitleColor,
                 ),
                 decoration: InputDecoration(
                   hintText: 'Search',
                   hintStyle: AppTextStyles.body(
-                    color: isDarkMode
-                        ? AppTheme.textFieldBorderColor.withOpacity(0.6)
-                        : AppTheme.textFieldHeaderColor.withOpacity(0.6),
+                    color: AppTheme.createProfileHintColor,
                   ),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.zero,
                   isDense: true,
-                ),
-              ),
-            ),
-            GestureDetector(
-              onDoubleTap: () {
-                AppTheme.toggleDarkMode();
-                AppTheme.updateStatusBarStyle();
-                setState(() {
-                  // Trigger rebuild
-                });
-              },
-              child: SvgPicture.asset(
-                isDarkMode
-                    ? 'assets/images/search_trail_dark.svg'
-                    : 'assets/images/search_trail_light.svg',
-                width: screenWidth * 0.05,
-                height: screenWidth * 0.05,
-                colorFilter: ColorFilter.mode(
-                  isDarkMode
-                      ? AppTheme.textFieldBorderColor
-                      : AppTheme.textFieldHeaderColor,
-                  BlendMode.srcIn,
                 ),
               ),
             ),
@@ -395,7 +359,6 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
         : (_hasUserToggledArea[roomName] == null
             ? viewModel.isRoomExpanded(roomName)
             : viewModel.isRoomExpanded(roomName));
-    final isDarkMode = AppTheme.isDarkMode;
 
     return Column(
       children: [
@@ -413,9 +376,12 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
             height: screenHeight * 0.08, // Responsive height
             padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.04),
             decoration: BoxDecoration(
-              color:
-                  AppTheme.popupButtonColor, // Use theme color for room cards
+              color: AppTheme.serverCardBackgroundColor,
               borderRadius: BorderRadius.circular(screenWidth * 0.03),
+              border: Border.all(
+                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+                width: 1,
+              ),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.1),
@@ -431,7 +397,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
                   width: screenWidth * 0.06,
                   height: screenWidth * 0.06,
                   colorFilter: ColorFilter.mode(
-                    AppTheme.serverIconBackground,
+                    AppTheme.createProfileIconColor,
                     BlendMode.srcIn,
                   ),
                 ),
@@ -440,7 +406,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
                   child: Text(
                     roomName,
                     style: AppTextStyles.body(
-                      color: AppTheme.serverIconBackground,
+                      color: AppTheme.createProfileTitleColor,
                     ).copyWith(fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -449,7 +415,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
                   duration: const Duration(milliseconds: 200),
                   child: Icon(
                     Icons.keyboard_arrow_right,
-                    color: AppTheme.serverIconBackground,
+                    color: AppTheme.createProfileIconColor,
                     size: screenWidth * 0.06,
                   ),
                 ),
@@ -472,8 +438,6 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
     double screenHeight,
     double screenWidth,
   ) {
-    final isDarkMode = AppTheme.isDarkMode;
-
     return Consumer<DevicesViewModel>(
       builder: (context, viewModel, child) {
         // If devices for this specific area are loading, show loading indicator
@@ -482,8 +446,12 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
             width: double.infinity,
             padding: EdgeInsets.all(screenHeight * 0.02),
             decoration: BoxDecoration(
-              color: AppTheme.backgroundColor,
+              color: AppTheme.backgroundWhite,
               borderRadius: BorderRadius.circular(screenWidth * 0.03),
+              border: Border.all(
+                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+                width: 1,
+              ),
             ),
             child: Center(
               child: Column(
@@ -495,9 +463,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        isDarkMode
-                            ? AppTheme.textFieldBorderColor
-                            : AppTheme.textFieldHeaderColor,
+                        AppTheme.splashButtonBackgroundColor,
                       ),
                     ),
                   ),
@@ -505,9 +471,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
                   Text(
                     'Loading devices...',
                     style: AppTextStyles.body(
-                      color: isDarkMode
-                          ? AppTheme.textFieldBorderColor
-                          : AppTheme.textFieldHeaderColor,
+                      color: AppTheme.createProfileHintColor,
                     ),
                   ),
                 ],
@@ -533,8 +497,12 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
             width: double.infinity,
             padding: EdgeInsets.all(screenHeight * 0.02),
             decoration: BoxDecoration(
-              color: AppTheme.backgroundColor,
+              color: AppTheme.backgroundWhite,
               borderRadius: BorderRadius.circular(screenWidth * 0.03),
+              border: Border.all(
+                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+                width: 1,
+              ),
             ),
             child: Center(
               child: Text(
@@ -542,9 +510,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
                     ? 'No devices in $roomName'
                     : 'No devices found matching "$_searchQuery"',
                 style: AppTextStyles.body(
-                  color: isDarkMode
-                      ? AppTheme.textFieldBorderColor
-                      : AppTheme.textFieldHeaderColor,
+                  color: AppTheme.createProfileHintColor,
                 ),
               ),
             ),
@@ -554,8 +520,12 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
         return Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: AppTheme.backgroundColor,
+            color: AppTheme.backgroundWhite,
             borderRadius: BorderRadius.circular(screenWidth * 0.03),
+            border: Border.all(
+              color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+              width: 1,
+            ),
           ),
           child: Column(
             children: devices.asMap().entries.map((entry) {
@@ -579,9 +549,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
                         children: [
                           Icon(
                             Icons.devices,
-                            color: isDarkMode
-                                ? AppTheme.textFieldBorderColor
-                                : AppTheme.textFieldHeaderColor,
+                            color: AppTheme.createProfileIconColor,
                             size: screenWidth * 0.05,
                           ),
                           SizedBox(width: screenWidth * 0.03),
@@ -592,9 +560,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
                                 Text(
                                   device.name,
                                   style: AppTextStyles.body(
-                                    color: isDarkMode
-                                        ? AppTheme.textColor
-                                        : AppTheme.textColor,
+                                    color: AppTheme.createProfileTitleColor,
                                   ).copyWith(fontWeight: FontWeight.bold),
                                 ),
                                 if (device.label.isNotEmpty) ...[
@@ -602,9 +568,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
                                   Text(
                                     device.label,
                                     style: AppTextStyles.bodySmall(
-                                      color: isDarkMode
-                                          ? AppTheme.textFieldBorderColor
-                                          : AppTheme.textFieldHeaderColor,
+                                      color: AppTheme.createProfileHintColor,
                                     ),
                                   ),
                                 ],
@@ -621,9 +585,8 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
                       margin: EdgeInsets.symmetric(
                         horizontal: screenWidth * 0.04,
                       ),
-                      color: isDarkMode
-                          ? AppTheme.textFieldBorderColor
-                          : AppTheme.secondaryLightGray,
+                      color:
+                          AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                     ),
                 ],
               );
@@ -659,7 +622,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
         width: buttonWidth,
         height: buttonHeight,
         decoration: BoxDecoration(
-          color: AppTheme.addDeviceBgColor,
+          color: AppTheme.splashButtonBackgroundColor,
           borderRadius: BorderRadius.circular(screenWidth * 0.03),
           boxShadow: [
             BoxShadow(
@@ -674,14 +637,14 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
           children: [
             Icon(
               Icons.add,
-              color: AppTheme.addDeviceTextColor,
+              color: AppTheme.textWhite,
               size: screenWidth * 0.05,
             ),
             SizedBox(width: screenWidth * 0.02),
             Text(
               'Add Device',
               style: AppTextStyles.body(
-                color: AppTheme.addDeviceTextColor,
+                color: AppTheme.textWhite,
               ).copyWith(fontWeight: FontWeight.bold),
             ),
           ],
@@ -692,13 +655,15 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
 
   void _showDeviceEditDialog(BuildContext context, Device device) {
     final viewModel = Provider.of<DevicesViewModel>(context, listen: false);
-    showDialog(
-      context: context,
-      barrierDismissible: false, // Prevent accidental dismissal
-      useRootNavigator: true,
-      builder: (BuildContext dialogContext) {
-        return DeviceEditDialog(device: device, viewModel: viewModel);
-      },
+    showAppBottomSheet<void>(
+      context,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (sheetContext) => DeviceEditDialog(
+        device: device,
+        viewModel: viewModel,
+        asBottomSheet: true,
+      ),
     );
   }
 
@@ -708,45 +673,62 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
     // Reset the flag to prevent multiple dialogs
     viewModel.resetSessionExpired();
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext dialogContext) {
-        final screenWidth = MediaQuery.of(context).size.width;
-        final screenHeight = MediaQuery.of(context).size.height;
-        final isDarkMode = AppTheme.isDarkMode;
-
-        return AlertDialog(
-          backgroundColor: AppTheme.popupBackground,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(screenWidth * 0.06),
-          ),
-          title: Text(
-            'Session Expired',
-            style: AppTextStyles.body(color: AppTheme.textColor).copyWith(
-              fontWeight: FontWeight.bold,
-              fontSize: screenWidth * 0.05,
+    showAppBottomSheet<void>(
+      context,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (sheetContext) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Session Expired',
+              style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
             ),
-          ),
-          content: Text(
-            'Your session has expired. Please login again.',
-            style: AppTextStyles.body(color: AppTheme.textColor),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                // Navigate to login screen
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (context) => const LoginScreen()),
-                  (route) => false, // Remove all previous routes
-                );
-              },
-              child: Text(
-                'Okay',
-                style: AppTextStyles.body(
-                  color: AppTheme.popupTitleColor,
-                ).copyWith(fontWeight: FontWeight.w600),
+            SizedBox(
+              height: ResponsiveUtils.getResponsiveSpacing(
+                sheetContext,
+                AppSpacing.s12,
+              ),
+            ),
+            Text(
+              'Your session has expired. Please login again.',
+              style: AppTextStyles.body(color: AppTheme.createProfileHintColor),
+            ),
+            const Spacer(),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (context) => const LoginScreen()),
+                    (route) => false,
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.splashButtonBackgroundColor,
+                  padding: EdgeInsets.symmetric(
+                    vertical: ResponsiveUtils.getResponsiveSpacing(
+                      sheetContext,
+                      AppSpacing.s16,
+                    ),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      ResponsiveUtils.getResponsiveSpacing(
+                        sheetContext,
+                        AppSpacing.s12,
+                      ),
+                    ),
+                  ),
+                  elevation: 0,
+                ),
+                child: Text(
+                  'Okay',
+                  style: AppTextStyles.body(color: AppTheme.textWhite)
+                      .copyWith(fontWeight: FontWeight.bold),
+                ),
               ),
             ),
           ],

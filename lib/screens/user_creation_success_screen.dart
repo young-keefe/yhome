@@ -33,6 +33,9 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
             // Success Popup
             Consumer<UserCreationSuccessViewModel>(
               builder: (context, viewModel, child) {
+                if (!viewModel.isVisible) {
+                  return const SizedBox.shrink();
+                }
                 return _buildSuccessPopup(context, viewModel);
               },
             ),
@@ -55,7 +58,7 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
+                  color: AppTheme.createProfileTitleColor,
                 ),
               ),
               const Spacer(),
@@ -63,7 +66,7 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
                 padding: const EdgeInsets.all(8),
                 child: const Icon(
                   Icons.add,
-                  color: AppTheme.textPrimary,
+                  color: AppTheme.createProfileIconColor,
                   size: 24,
                 ),
               ),
@@ -93,7 +96,7 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
         _buildMediaPlayer(context),
         
         // Bottom Navigation
-        const BottomNavigationWidget(currentIndex: 4),
+        const BottomNavigationWidget(currentIndex: 1),
       ],
     );
   }
@@ -102,14 +105,18 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.backgroundGray,
+        color: AppTheme.serverCardBackgroundColor,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+          width: 1,
+        ),
       ),
       child: Row(
         children: [
           Icon(
             icon,
-            color: AppTheme.textPrimary,
+            color: AppTheme.createProfileIconColor,
             size: 24,
           ),
           const SizedBox(width: 12),
@@ -122,7 +129,7 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.textPrimary,
+                    color: AppTheme.createProfileTitleColor,
                   ),
                 ),
                 if (subtitle != null) ...[
@@ -131,7 +138,7 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
                     subtitle,
                     style: const TextStyle(
                       fontSize: 14,
-                      color: AppTheme.textSecondary,
+                      color: AppTheme.createProfileHintColor,
                     ),
                   ),
                 ],
@@ -140,7 +147,7 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
           ),
           const Icon(
             Icons.arrow_forward_rounded,
-            color: AppTheme.textSecondary,
+            color: AppTheme.createProfileIconColor,
             size: 16,
           ),
         ],
@@ -153,8 +160,12 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppTheme.backgroundGray,
+        color: AppTheme.serverCardBackgroundColor,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+          width: 1,
+        ),
       ),
       child: Column(
         children: [
@@ -164,7 +175,7 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
                 width: 50,
                 height: 50,
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryGray,
+                  color: AppTheme.createProfileInputBgColor,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(
@@ -180,7 +191,7 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
+                    color: AppTheme.createProfileTitleColor,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -194,7 +205,7 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
                     padding: const EdgeInsets.all(6),
                     child: const Icon(
                       Icons.skip_previous,
-                      color: AppTheme.textPrimary,
+                      color: AppTheme.createProfileIconColor,
                       size: 20,
                     ),
                   ),
@@ -202,7 +213,7 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
                     padding: const EdgeInsets.all(6),
                     child: const Icon(
                       Icons.pause,
-                      color: AppTheme.textPrimary,
+                      color: AppTheme.createProfileIconColor,
                       size: 20,
                     ),
                   ),
@@ -210,7 +221,7 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
                     padding: const EdgeInsets.all(6),
                     child: const Icon(
                       Icons.skip_next,
-                      color: AppTheme.textPrimary,
+                      color: AppTheme.createProfileIconColor,
                       size: 20,
                     ),
                   ),
@@ -221,9 +232,10 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
           const SizedBox(height: 8),
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
-              activeTrackColor: AppTheme.primaryGray,
-              inactiveTrackColor: AppTheme.secondaryLightGray,
-              thumbColor: AppTheme.textWhite,
+              activeTrackColor: AppTheme.splashButtonBackgroundColor,
+              inactiveTrackColor:
+                  AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+              thumbColor: AppTheme.splashButtonBackgroundColor,
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4),
               trackHeight: 3,
             ),
@@ -239,66 +251,52 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
 
 
   Widget _buildSuccessPopup(BuildContext context, UserCreationSuccessViewModel viewModel) {
+    final screenHeight = MediaQuery.of(context).size.height;
+
     return Container(
       color: Colors.black.withOpacity(0.3), // Semi-transparent overlay
-      child: Center(
+      child: Align(
+        alignment: Alignment.bottomCenter,
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 40, vertical: 100),
+          height: screenHeight * 0.4,
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppTheme.backgroundGray,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.2),
-                blurRadius: 15,
-                offset: const Offset(0, 5),
-              ),
-            ],
+            color: AppTheme.backgroundWhite,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+            border: Border.all(
+              color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+              width: 1,
+            ),
           ),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              // Header
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                  children: [
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: const Icon(
-                        Icons.remove,
-                        color: AppTheme.textPrimary,
-                        size: 20,
-                      ),
-                    ),
-                    const Spacer(),
-                    const SizedBox(width: 20), // Balance the minimize button
-                  ],
-                ),
-              ),
-              
-              // Success Message
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20),
-                child: Text(
-                  'Success',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
+              Center(
+                child: Container(
+                  width: 48,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppTheme.createProfileHintColor.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  textAlign: TextAlign.center,
                 ),
               ),
-              
-              const SizedBox(height: 30),
-              
-              // Finish Button
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: GestureDetector(
-                  onTap: () {
-                    // Navigate to People screen with updated users
+              const SizedBox(height: 20),
+              const Text(
+                'Success',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.createProfileTitleColor,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const Spacer(),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    viewModel.hidePopup();
                     Navigator.pushAndRemoveUntil(
                       context,
                       MaterialPageRoute(
@@ -307,27 +305,25 @@ class _UserCreationSuccessScreenContent extends StatelessWidget {
                       (route) => false,
                     );
                   },
-                  child: Container(
-                    width: double.infinity,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.splashButtonBackgroundColor,
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    decoration: BoxDecoration(
-                      color: AppTheme.backgroundWhite,
+                    shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Text(
-                      'Finish',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                        color: AppTheme.textPrimary,
-                      ),
+                    elevation: 0,
+                  ),
+                  child: const Text(
+                    'Finish',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textWhite,
                     ),
                   ),
                 ),
               ),
-              
-              const SizedBox(height: 20),
             ],
           ),
         ),

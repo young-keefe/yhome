@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../utils/responsive_utils.dart';
 
 class ConfirmationDialog extends StatelessWidget {
   final String title;
@@ -23,98 +24,98 @@ class ConfirmationDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = AppTheme.isDarkMode;
-    final screenWidth = MediaQuery.of(context).size.width;
-    
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
-      child: Container(
-        width: screenWidth * 0.9,
-        decoration: BoxDecoration(
-          color: AppTheme.popupBackground,
-          borderRadius: BorderRadius.circular(20),
+    final destructiveColor = const Color(0xFFFF393C);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
         ),
-        child: Padding(
-          padding: EdgeInsets.all(screenWidth * 0.06),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Title
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: screenWidth * 0.05,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.popupTitleColor,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              
-              SizedBox(height: screenWidth * 0.04),
-              
-              // Message
-              Text(
-                message,
-                style: TextStyle(
-                  fontSize: screenWidth * 0.04,
-                  color: AppTheme.popupTextColor,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              
-              SizedBox(height: screenWidth * 0.06),
-              
-              // Action Buttons
-              Row(
-                children: [
-                  // Secondary Button (Cancel)
-                  Expanded(
-                    child: TextButton(
-                      onPressed: onSecondaryAction,
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        backgroundColor: Colors.transparent,
-                      ),
-                      child: Text(
-                        secondaryButtonText,
-                        style: TextStyle(
-                          fontSize: screenWidth * 0.04,
-                          fontWeight: FontWeight.w500,
-                          color: AppTheme.popupButtonTextColor,
-                        ),
-                      ),
-                    ),
-                  ),
-                  
-                  SizedBox(width: screenWidth * 0.04),
-                  
-                  // Primary Button (Delete/Edit)
-                  Expanded(
-                    child: TextButton(
-                      onPressed: onPrimaryAction,
-                      style: TextButton.styleFrom(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        backgroundColor: Colors.transparent,
-                      ),
-                      child: Text(
-                        primaryButtonText,
-                        style: TextStyle(
-                          fontSize: screenWidth * 0.04,
-                          fontWeight: FontWeight.w500,
-                          color: isDestructive 
-                              ? AppTheme.popupDeleteButtonTextColor 
-                              : AppTheme.popupButtonTextColor,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+        SizedBox(
+          height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Text(
+              message,
+              style: AppTextStyles.body(color: AppTheme.createProfileHintColor),
+            ),
           ),
         ),
-      ),
+        SizedBox(
+          height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: onSecondaryAction,
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(
+                    color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+                    width: 1,
+                  ),
+                  padding: EdgeInsets.symmetric(
+                    vertical: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s12,
+                    ),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s12,
+                      ),
+                    ),
+                  ),
+                ),
+                child: Text(
+                  secondaryButtonText,
+                  style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
+                      .copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+            SizedBox(
+              width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+            ),
+            Expanded(
+              child: ElevatedButton(
+                onPressed: onPrimaryAction,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isDestructive
+                      ? destructiveColor.withValues(alpha: 0.12)
+                      : AppTheme.splashButtonBackgroundColor,
+                  padding: EdgeInsets.symmetric(
+                    vertical: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s12,
+                    ),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s12,
+                      ),
+                    ),
+                  ),
+                  elevation: 0,
+                ),
+                child: Text(
+                  primaryButtonText,
+                  style: AppTextStyles.body(
+                    color: isDestructive ? destructiveColor : AppTheme.textWhite,
+                  ).copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -135,68 +136,57 @@ class SuccessDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = AppTheme.isDarkMode;
-    final screenWidth = MediaQuery.of(context).size.width;
-    
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
-      child: Container(
-        width: screenWidth * 0.9,
-        decoration: BoxDecoration(
-          color: AppTheme.popupBackground,
-          borderRadius: BorderRadius.circular(20),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
         ),
-        child: Padding(
-          padding: EdgeInsets.all(screenWidth * 0.06),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Title
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: screenWidth * 0.05,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.popupTitleColor,
+        SizedBox(
+          height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Text(
+              message,
+              style: AppTextStyles.body(color: AppTheme.createProfileHintColor),
+            ),
+          ),
+        ),
+        SizedBox(
+          height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+        ),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: onButtonPressed,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.splashButtonBackgroundColor,
+              padding: EdgeInsets.symmetric(
+                vertical: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s12,
                 ),
-                textAlign: TextAlign.center,
               ),
-              
-              SizedBox(height: screenWidth * 0.04),
-              
-              // Message
-              Text(
-                message,
-                style: TextStyle(
-                  fontSize: screenWidth * 0.04,
-                  color: AppTheme.popupTextColor,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              
-              SizedBox(height: screenWidth * 0.06),
-              
-              // Action Button
-              TextButton(
-                onPressed: onButtonPressed,
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  backgroundColor: Colors.transparent,
-                ),
-                child: Text(
-                  buttonText,
-                  style: TextStyle(
-                    fontSize: screenWidth * 0.04,
-                    fontWeight: FontWeight.w500,
-                    color: AppTheme.popupButtonTextColor,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(
+                  ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s12,
                   ),
                 ),
               ),
-            ],
+              elevation: 0,
+            ),
+            child: Text(
+              buttonText,
+              style: AppTextStyles.body(color: AppTheme.textWhite)
+                  .copyWith(fontWeight: FontWeight.bold),
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

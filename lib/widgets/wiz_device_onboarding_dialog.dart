@@ -10,15 +10,18 @@ import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
 import '../viewmodels/wiz_devices_viewmodel.dart';
 import 'add_device_details_input_dialog.dart';
+import 'app_bottom_sheet.dart';
 
 class WizDeviceOnboardingDialog extends StatefulWidget {
   final WizDevice device;
   final String accessToken;
+  final bool asBottomSheet;
 
   const WizDeviceOnboardingDialog({
     super.key,
     required this.device,
     required this.accessToken,
+    this.asBottomSheet = false,
   });
 
   @override
@@ -301,14 +304,16 @@ class _WizDeviceOnboardingDialogState
       Navigator.of(context).pop();
       
       // Show add device details dialog
-      final addResult = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (BuildContext context) {
+      final addResult = await showAppBottomSheet<bool>(
+        context,
+        isDismissible: false,
+        enableDrag: false,
+        builder: (sheetContext) {
           return AddDeviceDetailsInputDialog(
             deviceId: deviceId,
             flowId: widget.device.flowId,
             stepId: 'update_entry',
+            asBottomSheet: true,
           );
         },
       );
@@ -388,6 +393,9 @@ class _WizDeviceOnboardingDialogState
 
   @override
   Widget build(BuildContext context) {
+    final content = _buildContent(context);
+    if (widget.asBottomSheet) return content;
+
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.symmetric(
@@ -401,97 +409,96 @@ class _WizDeviceOnboardingDialogState
         width: ResponsiveUtils.isMobile(context)
             ? MediaQuery.of(context).size.width * 0.9
             : MediaQuery.of(context).size.width * 0.5,
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.7,
-        ),
         padding: EdgeInsets.all(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
         ),
         decoration: BoxDecoration(
-          color: AppTheme.discoveryPopupBackground,
+          color: AppTheme.backgroundWhite,
           borderRadius: BorderRadius.circular(
             ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
           ),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Title
-              Text(
-                'WiZ Device Setup',
-                style: AppTextStyles.h2(color: AppTheme.textColor),
-                textAlign: TextAlign.center,
-              ),
-
-              SizedBox(
-                height: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s24,
-                ),
-              ),
-
-              if (_isLoading)
-                Padding(
-                  padding: EdgeInsets.all(
-                    ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
-                  ),
-                  child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      AppTheme.popupButtonColor,
-                    ),
-                  ),
-                )
-              else if (_error != null)
-                Padding(
-                  padding: EdgeInsets.all(
-                    ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
-                  ),
-                  child: Text(
-                    _error!,
-                    style: AppTextStyles.body(color: Colors.red),
-                    textAlign: TextAlign.center,
-                  ),
-                )
-              else if (_currentStepId == 'user')
-                _buildUserStep()
-              else if (_currentStepId == 'pick_device')
-                _buildPickDeviceStep()
-              else
-                _buildDefaultView(),
-
-              SizedBox(
-                height: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s16,
-                ),
-              ),
-
-              // Close button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isLoading
-                      ? null
-                      : () => Navigator.of(context).pop(false),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.popupButtonColor,
-                    padding: EdgeInsets.symmetric(
-                      vertical: ResponsiveUtils.getResponsiveSpacing(
-                        context,
-                        AppSpacing.s16,
-                      ),
-                    ),
-                  ),
-                  child: Text(
-                    'Close',
-                    style: AppTextStyles.button(color: Colors.white),
-                  ),
-                ),
-              ),
-            ],
+          border: Border.all(
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+            width: 1,
           ),
         ),
+        child: content,
+      ),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'WiZ Device Setup',
+            style: AppTextStyles.h2(color: AppTheme.createProfileTitleColor),
+            textAlign: TextAlign.center,
+          ),
+          SizedBox(
+            height: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s24,
+            ),
+          ),
+          if (_isLoading)
+            Padding(
+              padding: EdgeInsets.all(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+              ),
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  AppTheme.splashButtonBackgroundColor,
+                ),
+              ),
+            )
+          else if (_error != null)
+            Padding(
+              padding: EdgeInsets.all(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+              ),
+              child: Text(
+                _error!,
+                style: AppTextStyles.body(
+                  color: AppTheme.createProfileErrorTextColor,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            )
+          else if (_currentStepId == 'user')
+            _buildUserStep()
+          else if (_currentStepId == 'pick_device')
+            _buildPickDeviceStep()
+          else
+            _buildDefaultView(),
+          SizedBox(
+            height: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
+            ),
+          ),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _isLoading ? null : () => Navigator.of(context).pop(false),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.splashButtonBackgroundColor,
+                padding: EdgeInsets.symmetric(
+                  vertical: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
+                ),
+              ),
+              child: Text(
+                'Close',
+                style: AppTextStyles.button(color: AppTheme.textWhite),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -502,7 +509,7 @@ class _WizDeviceOnboardingDialogState
       children: [
         Text(
           'Enter IP Address',
-          style: AppTextStyles.body(color: AppTheme.textColor),
+          style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
         ),
         SizedBox(
           height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
@@ -510,7 +517,7 @@ class _WizDeviceOnboardingDialogState
         Text(
           'If you leave the IP Address empty, discovery will be used to find devices.',
           style: AppTextStyles.bodySmall(
-            color: AppTheme.textColor.withOpacity(0.7),
+            color: AppTheme.createProfileHintColor,
           ),
         ),
         SizedBox(
@@ -521,10 +528,25 @@ class _WizDeviceOnboardingDialogState
           decoration: InputDecoration(
             labelText: 'IP Address',
             hintText: '192.168.1.100',
+            filled: true,
+            fillColor: AppTheme.createProfileInputBgColor,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(
                 ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
               ),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+              ),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+              ),
+              borderSide: BorderSide.none,
             ),
           ),
           keyboardType: TextInputType.number,
@@ -537,7 +559,7 @@ class _WizDeviceOnboardingDialogState
           child: ElevatedButton(
             onPressed: () => _handleSubmitUserStep(_ipController?.text),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.popupButtonColor,
+              backgroundColor: AppTheme.splashButtonBackgroundColor,
               padding: EdgeInsets.symmetric(
                 vertical: ResponsiveUtils.getResponsiveSpacing(
                   context,
@@ -547,7 +569,7 @@ class _WizDeviceOnboardingDialogState
             ),
             child: Text(
               'Continue',
-              style: AppTextStyles.button(color: Colors.white),
+              style: AppTextStyles.button(color: AppTheme.textWhite),
             ),
           ),
         ),
@@ -578,7 +600,7 @@ class _WizDeviceOnboardingDialogState
     if (options.isEmpty) {
       return Text(
         'No devices found',
-        style: AppTextStyles.body(color: AppTheme.textColor),
+        style: AppTextStyles.body(color: AppTheme.createProfileHintColor),
       );
     }
 
@@ -587,7 +609,7 @@ class _WizDeviceOnboardingDialogState
       children: [
         Text(
           'Select Device',
-          style: AppTextStyles.body(color: AppTheme.textColor),
+          style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
         ),
         SizedBox(
           height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
@@ -600,7 +622,7 @@ class _WizDeviceOnboardingDialogState
             child: ElevatedButton(
               onPressed: () => _handlePickDevice(entry.key),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.popupButtonColor,
+                backgroundColor: AppTheme.splashButtonBackgroundColor,
                 padding: EdgeInsets.symmetric(
                   vertical: ResponsiveUtils.getResponsiveSpacing(
                     context,
@@ -610,7 +632,7 @@ class _WizDeviceOnboardingDialogState
               ),
               child: Text(
                 entry.value,
-                style: AppTextStyles.button(color: Colors.white),
+                style: AppTextStyles.button(color: AppTheme.textWhite),
               ),
             ),
           );
@@ -627,7 +649,7 @@ class _WizDeviceOnboardingDialogState
       children: [
         Text(
           deviceName,
-          style: AppTextStyles.body(color: AppTheme.textColor)
+          style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
               .copyWith(fontWeight: FontWeight.bold),
         ),
         SizedBox(
@@ -636,7 +658,7 @@ class _WizDeviceOnboardingDialogState
         Text(
           deviceHost,
           style: AppTextStyles.bodySmall(
-            color: AppTheme.textColor.withOpacity(0.7),
+            color: AppTheme.createProfileHintColor,
           ),
         ),
       ],

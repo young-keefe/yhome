@@ -10,15 +10,18 @@ import '../services/server_manager.dart';
 import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
 import 'add_device_details_input_dialog.dart';
+import 'app_bottom_sheet.dart';
 
 class HomeKitDeviceOnboardingDialog extends StatefulWidget {
   final HomeKitDevice device;
   final String accessToken;
+  final bool asBottomSheet;
 
   const HomeKitDeviceOnboardingDialog({
     super.key,
     required this.device,
     required this.accessToken,
+    this.asBottomSheet = false,
   });
 
   @override
@@ -382,15 +385,17 @@ class _HomeKitDeviceOnboardingDialogState
       Navigator.of(context).pop(false);
 
       // Show add device details dialog to set name and area (same as Zigbee)
-      final addResult = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (BuildContext context) {
+      final addResult = await showAppBottomSheet<bool>(
+        context,
+        isDismissible: false,
+        enableDrag: false,
+        builder: (sheetContext) {
           return AddDeviceDetailsInputDialog(
             deviceName: deviceName,
             deviceId: deviceId,
             flowId: widget.device.flowId,
             stepId: deviceId != null ? 'update_entry' : 'create_entry',
+            asBottomSheet: true,
           );
         },
       );
@@ -438,138 +443,123 @@ class _HomeKitDeviceOnboardingDialogState
 
   @override
   Widget build(BuildContext context) {
+    final scrollChild = SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  _currentStepId == 'pair'
+                      ? 'Pair With Homekit Device'
+                      : 'HomeKit Device Setup',
+                  style: AppTextStyles.h2(
+                    color: AppTheme.createProfileTitleColor,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              IconButton(
+                icon: Icon(
+                  Icons.close,
+                  color: AppTheme.createProfileIconColor,
+                  size: ResponsiveUtils.getResponsiveIconSize(context, 24),
+                ),
+                onPressed: _isLoading ? null : () => Navigator.of(context).pop(false),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+              ),
+            ],
+          ),
+          SizedBox(
+            height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+          ),
+          if (_isLoading)
+            Padding(
+              padding: EdgeInsets.all(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+              ),
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  AppTheme.splashButtonBackgroundColor,
+                ),
+              ),
+            )
+          else if (_error != null)
+            Padding(
+              padding: EdgeInsets.all(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+              ),
+              child: Text(
+                _error!,
+                style: AppTextStyles.body(
+                  color: AppTheme.createProfileErrorTextColor,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            )
+          else if (_currentStepId == 'pair')
+            _buildPairingStep()
+          else if (_currentStepId == 'user')
+            _buildUserStep()
+          else
+            _buildDefaultView(),
+          SizedBox(
+            height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+          ),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _isLoading ? null : () => Navigator.of(context).pop(false),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.splashButtonBackgroundColor,
+                padding: EdgeInsets.symmetric(
+                  vertical: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
+                ),
+                elevation: 0,
+              ),
+              child: Text(
+                'Close',
+                style: AppTextStyles.button(color: AppTheme.textWhite),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (widget.asBottomSheet) return scrollChild;
+
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.symmetric(
-        horizontal: ResponsiveUtils.getResponsiveSpacing(
-          context,
-          AppSpacing.s16,
-        ),
+        horizontal: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
         vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
       ),
       child: Container(
         width: ResponsiveUtils.isMobile(context)
             ? MediaQuery.of(context).size.width * 0.9
             : MediaQuery.of(context).size.width * 0.5,
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.7,
-        ),
         padding: EdgeInsets.all(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
         ),
         decoration: BoxDecoration(
-          color: AppTheme.discoveryPopupBackground,
+          color: AppTheme.backgroundWhite,
           borderRadius: BorderRadius.circular(
             ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
           ),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Header with title and close button
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      _currentStepId == 'pair'
-                          ? 'Pair With Homekit Device'
-                          : 'HomeKit Device Setup',
-                style: AppTextStyles.h2(color: AppTheme.textColor),
-                textAlign: TextAlign.center,
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.close,
-                      color: AppTheme.textColor,
-                      size: ResponsiveUtils.getResponsiveIconSize(context, 24),
-                    ),
-                    onPressed: _isLoading
-                        ? null
-                        : () => Navigator.of(context).pop(false),
-                    padding: EdgeInsets.zero,
-                    constraints: BoxConstraints(),
-                  ),
-                ],
-              ),
-
-              SizedBox(
-                height: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s24,
-                ),
-              ),
-
-              if (_isLoading)
-                Padding(
-                  padding: EdgeInsets.all(
-                    ResponsiveUtils.getResponsiveSpacing(
-                      context,
-                      AppSpacing.s24,
-                    ),
-                  ),
-                  child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      AppTheme.popupButtonColor,
-                    ),
-                  ),
-                )
-              else if (_error != null)
-                Padding(
-                  padding: EdgeInsets.all(
-                    ResponsiveUtils.getResponsiveSpacing(
-                      context,
-                      AppSpacing.s16,
-                    ),
-                  ),
-                  child: Text(
-                    _error!,
-                    style: AppTextStyles.body(color: Colors.red),
-                    textAlign: TextAlign.center,
-                  ),
-                )
-              else if (_currentStepId == 'pair')
-                _buildPairingStep()
-              else if (_currentStepId == 'user')
-                _buildUserStep()
-              else
-                _buildDefaultView(),
-
-              SizedBox(
-                height: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s16,
-                ),
-              ),
-
-              // Close button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isLoading
-                      ? null
-                      : () => Navigator.of(context).pop(false),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.popupButtonColor,
-                    padding: EdgeInsets.symmetric(
-                      vertical: ResponsiveUtils.getResponsiveSpacing(
-                        context,
-                        AppSpacing.s16,
-                      ),
-                    ),
-                  ),
-                  child: Text(
-                    'Close',
-                    style: AppTextStyles.button(color: Colors.white),
-                  ),
-                ),
-              ),
-            ],
+          border: Border.all(
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+            width: 1,
           ),
         ),
+        child: scrollChild,
       ),
     );
   }
@@ -596,7 +586,7 @@ class _HomeKitDeviceOnboardingDialogState
       children: [
         Text(
           descriptionText,
-          style: AppTextStyles.body(color: AppTheme.textColor),
+          style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
           textAlign: TextAlign.left,
         ),
         SizedBox(
@@ -607,10 +597,25 @@ class _HomeKitDeviceOnboardingDialogState
           decoration: InputDecoration(
             labelText: 'Pairing code*',
             hintText: '8 alphanumeric characters',
+            filled: true,
+            fillColor: AppTheme.createProfileInputBgColor,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(
                 ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
               ),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+              ),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+              ),
+              borderSide: BorderSide.none,
             ),
             helperText: 'Enter your eight-character HomeKit pairing code',
           ),
@@ -633,17 +638,18 @@ class _HomeKitDeviceOnboardingDialogState
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.popupButtonColor,
+              backgroundColor: AppTheme.splashButtonBackgroundColor,
               padding: EdgeInsets.symmetric(
                 vertical: ResponsiveUtils.getResponsiveSpacing(
                   context,
                   AppSpacing.s16,
                 ),
               ),
+              elevation: 0,
             ),
             child: Text(
               'Submit',
-              style: AppTextStyles.button(color: Colors.white),
+              style: AppTextStyles.button(color: AppTheme.textWhite),
             ),
           ),
         ),
@@ -688,7 +694,7 @@ class _HomeKitDeviceOnboardingDialogState
     if (options.isEmpty) {
       return Text(
         'No devices found',
-        style: AppTextStyles.body(color: AppTheme.textColor),
+        style: AppTextStyles.body(color: AppTheme.createProfileHintColor),
       );
     }
 
@@ -697,7 +703,7 @@ class _HomeKitDeviceOnboardingDialogState
       children: [
         Text(
           'Select Device',
-          style: AppTextStyles.body(color: AppTheme.textColor),
+          style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
         ),
         SizedBox(
           height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
@@ -713,17 +719,18 @@ class _HomeKitDeviceOnboardingDialogState
             child: ElevatedButton(
               onPressed: () => _handleSelectDevice(entry.key),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.popupButtonColor,
+                backgroundColor: AppTheme.splashButtonBackgroundColor,
                 padding: EdgeInsets.symmetric(
                   vertical: ResponsiveUtils.getResponsiveSpacing(
                     context,
                     AppSpacing.s12,
                   ),
                 ),
+                elevation: 0,
               ),
               child: Text(
                 entry.value,
-                style: AppTextStyles.button(color: Colors.white),
+                style: AppTextStyles.button(color: AppTheme.textWhite),
               ),
             ),
           );
@@ -738,7 +745,7 @@ class _HomeKitDeviceOnboardingDialogState
         Text(
           widget.device.name,
           style: AppTextStyles.body(
-            color: AppTheme.textColor,
+            color: AppTheme.createProfileTitleColor,
           ).copyWith(fontWeight: FontWeight.bold),
         ),
         if (widget.device.category != null) ...[
@@ -751,7 +758,7 @@ class _HomeKitDeviceOnboardingDialogState
           Text(
             widget.device.category!,
             style: AppTextStyles.bodySmall(
-              color: AppTheme.textColor.withValues(alpha: 0.7),
+              color: AppTheme.createProfileHintColor,
             ),
           ),
         ],

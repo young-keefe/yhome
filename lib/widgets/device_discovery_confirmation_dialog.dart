@@ -18,6 +18,7 @@ class DeviceDiscoveryConfirmationDialog extends StatefulWidget {
   final String flowId;
   final String handler;
   final String? accessToken;
+  final bool asBottomSheet;
 
   const DeviceDiscoveryConfirmationDialog({
     super.key,
@@ -26,6 +27,7 @@ class DeviceDiscoveryConfirmationDialog extends StatefulWidget {
     required this.flowId,
     required this.handler,
     this.accessToken,
+    this.asBottomSheet = false,
   });
 
   @override
@@ -60,43 +62,41 @@ class _DeviceDiscoveryConfirmationDialogState
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
-      child: Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: EdgeInsets.symmetric(
-          horizontal: ResponsiveUtils.getResponsiveSpacing(
-            context,
-            AppSpacing.s16,
-          ),
-          vertical: ResponsiveUtils.getResponsiveSpacing(
-            context,
-            AppSpacing.s24,
-          ),
-        ),
-        child: Container(
-          width: ResponsiveUtils.isMobile(context)
-              ? MediaQuery.of(context).size.width * 0.9
-              : MediaQuery.of(context).size.width * 0.5,
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.7,
-          ),
+      child: Builder(
+        builder: (innerContext) {
+          final inner = Container(
+          width: widget.asBottomSheet
+              ? double.infinity
+              : (ResponsiveUtils.isMobile(innerContext)
+                  ? MediaQuery.of(innerContext).size.width * 0.9
+                  : MediaQuery.of(innerContext).size.width * 0.5),
+          constraints: widget.asBottomSheet
+              ? null
+              : BoxConstraints(
+                  maxHeight: MediaQuery.of(innerContext).size.height * 0.7,
+                ),
           padding: EdgeInsets.all(
-            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+            ResponsiveUtils.getResponsiveSpacing(innerContext, AppSpacing.s16),
           ),
           decoration: BoxDecoration(
-            color: AppTheme.discoveryPopupBackground,
+            color: AppTheme.backgroundWhite,
             borderRadius: BorderRadius.circular(
-              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+              ResponsiveUtils.getResponsiveSpacing(innerContext, AppSpacing.s16),
+            ),
+            border: Border.all(
+              color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+              width: 1,
             ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.1),
                 blurRadius: ResponsiveUtils.getResponsiveSpacing(
-                  context,
+                  innerContext,
                   AppSpacing.s8,
                 ),
                 offset: Offset(
                   0,
-                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4),
+                  ResponsiveUtils.getResponsiveSpacing(innerContext, AppSpacing.s4),
                 ),
               ),
             ],
@@ -515,8 +515,27 @@ class _DeviceDiscoveryConfirmationDialogState
                 ),
               ],
             ),
-          ),
-        ),
+          ));
+
+          if (widget.asBottomSheet) {
+            return inner;
+          }
+
+          return Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: EdgeInsets.symmetric(
+              horizontal: ResponsiveUtils.getResponsiveSpacing(
+                innerContext,
+                AppSpacing.s16,
+              ),
+              vertical: ResponsiveUtils.getResponsiveSpacing(
+                innerContext,
+                AppSpacing.s24,
+              ),
+            ),
+            child: inner,
+          );
+        },
       ),
     );
   }

@@ -6,15 +6,19 @@ import '../theme/app_theme.dart';
 import '../viewmodels/devices_viewmodel.dart';
 import '../services/areas_service.dart';
 import 'confirmation_dialog.dart';
+import 'app_bottom_sheet.dart';
+import '../utils/responsive_utils.dart';
 
 class DeviceEditDialog extends StatefulWidget {
   final Device device;
   final DevicesViewModel? viewModel;
+  final bool asBottomSheet;
 
   const DeviceEditDialog({
     super.key,
     required this.device,
     this.viewModel,
+    this.asBottomSheet = false,
   });
 
   @override
@@ -66,7 +70,7 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
-    final isDarkMode = AppTheme.isDarkMode;
+    const isDarkMode = false;
 
     return PopScope(
       canPop: !_isEditMode,
@@ -78,7 +82,9 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
           });
         }
       },
-      child: Dialog(
+      child: widget.asBottomSheet
+          ? _buildSheetContent(context, screenWidth, screenHeight, isDarkMode)
+          : Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.symmetric(
         horizontal: screenWidth * 0.05,
@@ -98,60 +104,63 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
                 maxHeight: screenHeight * 0.8 - MediaQuery.of(context).viewInsets.bottom,
         ),
         decoration: BoxDecoration(
-          color: isDarkMode
-              ? AppTheme.formCardBackground
-              : AppTheme.backgroundWhite,
+          color: AppTheme.backgroundWhite,
           borderRadius: BorderRadius.circular(
             screenWidth * 0.06,
           ),
+          border: Border.all(
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+            width: 1,
+          ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Header with title and menu
-            _buildHeader(context, screenWidth, screenHeight, isDarkMode),
-
-            // Content with input fields
-            Flexible(
-              child: SingleChildScrollView(
-                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.06),
-                  child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Name Field
-                      _buildInputField(
-                        context: context,
-                        label: 'Name',
-                        controller: _nameController,
-                        screenWidth: screenWidth,
-                        isDarkMode: isDarkMode,
-                      ),
-                      SizedBox(height: screenHeight * 0.02),
-
-                            // Area Dropdown
-                            _buildAreaDropdown(
-                        context: context,
-                        screenWidth: screenWidth,
-                        isDarkMode: isDarkMode,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-                  // Exit/Save Button
-                  _isEditMode
-                      ? _buildSaveButton(context, screenWidth, screenHeight, isDarkMode)
-                      : _buildExitButton(context, screenWidth, screenHeight, isDarkMode),
-          ],
-              ),
+        child: _buildSheetContent(context, screenWidth, screenHeight, isDarkMode),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildSheetContent(
+    BuildContext context,
+    double screenWidth,
+    double screenHeight,
+    bool isDarkMode,
+  ) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildHeader(context, screenWidth, screenHeight, isDarkMode),
+        Flexible(
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.06),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildInputField(
+                    context: context,
+                    label: 'Name',
+                    controller: _nameController,
+                    screenWidth: screenWidth,
+                    isDarkMode: isDarkMode,
+                  ),
+                  SizedBox(height: screenHeight * 0.02),
+                  _buildAreaDropdown(
+                    context: context,
+                    screenWidth: screenWidth,
+                    isDarkMode: isDarkMode,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        _isEditMode
+            ? _buildSaveButton(context, screenWidth, screenHeight, isDarkMode)
+            : _buildExitButton(context, screenWidth, screenHeight, isDarkMode),
+      ],
     );
   }
 
@@ -176,7 +185,7 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
                 style: TextStyle(
                   fontSize: screenWidth * 0.05,
                   fontWeight: FontWeight.bold,
-                  color: isDarkMode ? AppTheme.textColor : AppTheme.textColor,
+                  color: AppTheme.createProfileTitleColor,
                 ),
               ),
             ),
@@ -186,12 +195,10 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
           PopupMenuButton<String>(
             icon: Icon(
               Icons.more_vert,
-              color: isDarkMode ? AppTheme.textColor : AppTheme.textColor,
+              color: AppTheme.createProfileIconColor,
               size: screenWidth * 0.06,
             ),
-            color: isDarkMode
-                ? AppTheme.darkFormCardBackground
-                : AppTheme.lightFormCardBackground,
+            color: AppTheme.backgroundWhite,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -218,7 +225,7 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
                     style: TextStyle(
                       fontSize: screenWidth * 0.04,
                       fontWeight: FontWeight.w500,
-                      color: AppTheme.popupTitleColor,
+                      color: AppTheme.createProfileTitleColor,
                     ),
                   ),
                 ),
@@ -234,7 +241,7 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
                       style: TextStyle(
                         fontSize: screenWidth * 0.04,
                         fontWeight: FontWeight.w500,
-                        color: AppTheme.popupDeleteButtonTextColor,
+                        color: const Color(0xFFFF393C),
                       ),
                     ),
                   ),
@@ -250,7 +257,7 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
                         style: TextStyle(
                           fontSize: screenWidth * 0.04,
                           fontWeight: FontWeight.w500,
-                          color: AppTheme.popupTitleColor,
+                          color: AppTheme.createProfileTitleColor,
                         ),
                       ),
                     ),
@@ -264,7 +271,7 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
                         style: TextStyle(
                           fontSize: screenWidth * 0.04,
                           fontWeight: FontWeight.w500,
-                          color: AppTheme.popupDeleteButtonTextColor,
+                          color: const Color(0xFFFF393C),
                         ),
                       ),
                     ),
@@ -295,32 +302,16 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
           style: TextStyle(
             fontSize: screenWidth * 0.035,
             fontWeight: FontWeight.w500,
-            color: isDarkMode
-                ? AppTheme.textFieldHeaderColor
-                : AppTheme.textFieldHeaderColor,
+            color: AppTheme.createProfileTitleColor,
           ),
         ),
         SizedBox(height: screenWidth * 0.02),
         Container(
           decoration: BoxDecoration(
             color: _isEditMode
-                ? (isDarkMode
-                ? AppTheme.discoveryPopupBackground
-                    : AppTheme.devicesGridBgColor)
-                : (isDarkMode
-                    ? AppTheme.discoveryPopupBackground.withOpacity(0.5)
-                    : AppTheme.devicesGridBgColor.withOpacity(0.5)),
+                ? AppTheme.createProfileInputBgColor
+                : AppTheme.createProfileInputBgColor.withValues(alpha: 0.6),
             borderRadius: BorderRadius.circular(screenWidth * 0.02),
-            border: Border.all(
-              color: _isEditMode
-                  ? (isDarkMode
-                  ? AppTheme.textFieldBorderColor
-                      : AppTheme.secondaryLightGray)
-                  : (isDarkMode
-                      ? AppTheme.textFieldBorderColor.withOpacity(0.5)
-                      : AppTheme.secondaryLightGray.withOpacity(0.5)),
-              width: 1,
-            ),
           ),
           child: TextField(
             controller: controller,
@@ -332,10 +323,8 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
             enableInteractiveSelection: _isEditMode,
             style: TextStyle(
               color: _isEditMode
-                  ? (isDarkMode ? AppTheme.textColor : AppTheme.textColor)
-                  : (isDarkMode
-                      ? AppTheme.textColor.withOpacity(0.5)
-                      : AppTheme.textColor.withOpacity(0.5)),
+                  ? AppTheme.createProfileTitleColor
+                  : AppTheme.createProfileTitleColor.withValues(alpha: 0.6),
               fontSize: screenWidth * 0.04,
             ),
             decoration: InputDecoration(
@@ -345,9 +334,7 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
                 vertical: screenWidth * 0.03,
               ),
               hintStyle: TextStyle(
-                color: isDarkMode
-                    ? AppTheme.textFieldBorderColor
-                    : AppTheme.textFieldHeaderColor,
+                color: AppTheme.createProfileHintColor,
                 fontSize: screenWidth * 0.04,
               ),
             ),
@@ -376,9 +363,7 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
               style: TextStyle(
                 fontSize: screenWidth * 0.035,
                 fontWeight: FontWeight.w500,
-                color: isDarkMode
-                    ? AppTheme.textFieldHeaderColor
-                    : AppTheme.textFieldHeaderColor,
+                color: AppTheme.createProfileTitleColor,
               ),
             ),
             SizedBox(height: screenWidth * 0.02),
@@ -405,23 +390,11 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
                   ),
                   decoration: BoxDecoration(
                     color: _isEditMode
-                        ? (isDarkMode
-                        ? AppTheme.discoveryPopupBackground
-                            : AppTheme.devicesGridBgColor)
-                        : (isDarkMode
-                            ? AppTheme.discoveryPopupBackground.withOpacity(0.5)
-                            : AppTheme.devicesGridBgColor.withOpacity(0.5)),
+                        ? AppTheme.createProfileInputBgColor
+                        : AppTheme.createProfileInputBgColor.withValues(
+                            alpha: 0.6,
+                          ),
                     borderRadius: BorderRadius.circular(screenWidth * 0.02),
-                    border: Border.all(
-                      color: _isEditMode
-                          ? (isDarkMode
-                          ? AppTheme.textFieldBorderColor
-                              : AppTheme.secondaryLightGray)
-                          : (isDarkMode
-                              ? AppTheme.textFieldBorderColor.withOpacity(0.5)
-                              : AppTheme.secondaryLightGray.withOpacity(0.5)),
-                      width: 1,
-                    ),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -429,33 +402,27 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
                       Text(
                         _selectedArea ?? 'Select Area',
                         style: TextStyle(
-                          color: _isEditMode
-                              ? (isDarkMode
-                              ? (_selectedArea != null
-                                  ? AppTheme.textColor
-                                  : AppTheme.textFieldBorderColor)
-                              : (_selectedArea != null
-                                  ? AppTheme.textColor
-                                      : AppTheme.textFieldHeaderColor))
-                              : (isDarkMode
-                                  ? (_selectedArea != null
-                                      ? AppTheme.textColor.withOpacity(0.5)
-                                      : AppTheme.textFieldBorderColor.withOpacity(0.5))
-                                  : (_selectedArea != null
-                                      ? AppTheme.textColor.withOpacity(0.5)
-                                      : AppTheme.textFieldHeaderColor.withOpacity(0.5))),
+                          color: _selectedArea != null
+                              ? (_isEditMode
+                                  ? AppTheme.createProfileTitleColor
+                                  : AppTheme.createProfileTitleColor.withValues(
+                                      alpha: 0.6,
+                                    ))
+                              : (_isEditMode
+                                  ? AppTheme.createProfileHintColor
+                                  : AppTheme.createProfileHintColor.withValues(
+                                      alpha: 0.6,
+                                    )),
                           fontSize: screenWidth * 0.04,
                         ),
                       ),
                       Icon(
                         Icons.arrow_drop_down,
                         color: _isEditMode
-                            ? (isDarkMode
-                            ? AppTheme.textFieldBorderColor
-                                : AppTheme.textFieldHeaderColor)
-                            : (isDarkMode
-                                ? AppTheme.textFieldBorderColor.withOpacity(0.5)
-                                : AppTheme.textFieldHeaderColor.withOpacity(0.5)),
+                            ? AppTheme.createProfileIconColor
+                            : AppTheme.createProfileIconColor.withValues(
+                                alpha: 0.6,
+                              ),
                       ),
                     ],
                   ),
@@ -474,79 +441,58 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
     double screenWidth,
     bool isDarkMode,
   ) {
-    // Use rootNavigator to ensure dialog appears above the Device Details dialog
-    showDialog(
-      context: context,
-      barrierDismissible: true,
-      useRootNavigator: true,
-      builder: (BuildContext dialogContext) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          child: Container(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(dialogContext).size.height * 0.5,
+    showAppBottomSheet<void>(
+      context,
+      builder: (sheetContext) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Select Area',
+              style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
             ),
-            decoration: BoxDecoration(
-              color: isDarkMode
-                  ? AppTheme.discoveryPopupBackground
-                  : AppTheme.devicesGridBgColor,
-              borderRadius: BorderRadius.circular(screenWidth * 0.03),
+            SizedBox(
+              height: ResponsiveUtils.getResponsiveSpacing(
+                sheetContext,
+                AppSpacing.s12,
+              ),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(screenWidth * 0.04),
-                  child: Text(
-                    'Select Area',
-                    style: TextStyle(
-                      fontSize: screenWidth * 0.05,
-                      fontWeight: FontWeight.bold,
-                      color: isDarkMode
-                          ? AppTheme.textColor
-                          : AppTheme.textColor,
+            Expanded(
+              child: ListView.builder(
+                itemCount: areaNames.length,
+                itemBuilder: (context, index) {
+                  final areaName = areaNames[index];
+                  final isSelected = _selectedArea == areaName;
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      areaName,
+                      style: AppTextStyles.body(
+                        color: isSelected
+                            ? AppTheme.splashButtonBackgroundColor
+                            : AppTheme.createProfileTitleColor,
+                      ).copyWith(
+                        fontWeight:
+                            isSelected ? FontWeight.bold : FontWeight.normal,
+                      ),
                     ),
-                  ),
-                ),
-                Flexible(
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: areaNames.length,
-                    itemBuilder: (context, index) {
-                      final areaName = areaNames[index];
-                      final isSelected = _selectedArea == areaName;
-                      return ListTile(
-                        title: Text(
-                          areaName,
-                          style: TextStyle(
-                            color: isSelected
-                                ? AppTheme.popupButtonColor
-                                : (isDarkMode
-                                    ? AppTheme.textColor
-                                    : AppTheme.textColor),
-                            fontWeight:
-                                isSelected ? FontWeight.bold : FontWeight.normal,
-                          ),
-                        ),
-                        trailing: isSelected
-                            ? Icon(
-                                Icons.check,
-                                color: AppTheme.popupButtonColor,
-                              )
-                            : null,
-                        onTap: () {
-                          setState(() {
-                            _selectedArea = areaName;
-                          });
-                          Navigator.of(dialogContext).pop();
-                        },
-                      );
+                    trailing: isSelected
+                        ? Icon(
+                            Icons.check,
+                            color: AppTheme.splashButtonBackgroundColor,
+                          )
+                        : null,
+                    onTap: () {
+                      setState(() {
+                        _selectedArea = areaName;
+                      });
+                      Navigator.of(sheetContext).pop();
                     },
-                  ),
-                ),
-              ],
+                  );
+                },
+              ),
             ),
-          ),
+          ],
         );
       },
     );
@@ -573,7 +519,7 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
           style: TextStyle(
             fontSize: screenWidth * 0.04,
             fontWeight: FontWeight.w500,
-            color: AppTheme.popupButtonColor,
+            color: AppTheme.createProfileIconColor,
           ),
         ),
       ),
@@ -614,7 +560,7 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
                           style: TextStyle(
                 fontSize: screenWidth * 0.04,
                             fontWeight: FontWeight.w500,
-                color: AppTheme.textColor.withOpacity(0.7),
+                color: AppTheme.createProfileHintColor,
                         ),
                       ),
                     ),
@@ -631,7 +577,7 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        AppTheme.popupButtonColor,
+                        AppTheme.splashButtonBackgroundColor,
                       ),
                     ),
                   )
@@ -640,7 +586,7 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
                           style: TextStyle(
                       fontSize: screenWidth * 0.04,
                             fontWeight: FontWeight.w500,
-                      color: AppTheme.popupButtonColor,
+                      color: AppTheme.splashButtonBackgroundColor,
                         ),
                       ),
                     ),
@@ -710,10 +656,9 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
   }
 
   void _showDeleteConfirmation(BuildContext context) {
-    showDialog(
-      context: context,
-      barrierDismissible: true,
-      builder: (BuildContext context) {
+    showAppBottomSheet<void>(
+      context,
+      builder: (sheetContext) {
         return ConfirmationDialog(
           title: 'Are you sure?',
           message:
@@ -722,12 +667,10 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
           secondaryButtonText: 'Cancel',
           isDestructive: true,
           onPrimaryAction: () {
-            Navigator.of(context).pop();
+            Navigator.of(sheetContext).pop();
             _deleteDevice(context);
           },
-          onSecondaryAction: () {
-            Navigator.of(context).pop();
-          },
+          onSecondaryAction: () => Navigator.of(sheetContext).pop(),
         );
       },
     );
@@ -741,68 +684,61 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
 
     // Show loading indicator
     if (!mounted) return;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext dialogContext) {
-        return const Center(
-          child: CircularProgressIndicator(),
-    );
-      },
+    showAppBottomSheet<void>(
+      context,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (sheetContext) => Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(
+            AppTheme.splashButtonBackgroundColor,
+          ),
+        ),
+      ),
     );
 
     final success = await viewModel.deleteDevice(widget.device.id);
     
     if (!mounted) return;
-    Navigator.of(context).pop(); // Close loading dialog
+    Navigator.of(context).pop(); // Close loading sheet
 
     if (success) {
       if (!mounted) return;
-      Navigator.of(context).pop(); // Close edit dialog
-
-    // Show success dialog
-      if (mounted) {
-        showDialog(
-          context: context,
-          barrierDismissible: true,
-          builder: (BuildContext dialogContext) {
-            return SuccessDialog(
-              title: 'Device has been deleted',
-              message: 'The device has been successfully removed from your list.',
-              buttonText: 'Okay',
-              onButtonPressed: () {
-                Navigator.of(dialogContext).pop();
-              },
-            );
-          },
-        );
-      }
+      showAppBottomSheet<void>(
+        context,
+        builder: (sheetContext) {
+          return SuccessDialog(
+            title: 'Device has been deleted',
+            message: 'The device has been successfully removed from your list.',
+            buttonText: 'Okay',
+            onButtonPressed: () {
+              Navigator.of(sheetContext).pop(); // close success sheet
+              Navigator.of(context).pop(); // close edit sheet
+            },
+          );
+        },
+      );
     } else {
-      // Show error dialog
-      if (mounted) {
-        showDialog(
-          context: context,
-          barrierDismissible: true,
-          builder: (BuildContext dialogContext) {
-            return SuccessDialog(
-              title: 'Delete failed',
-              message: 'Failed to delete device. Some devices cannot be removed from Home Assistant.',
-              buttonText: 'Okay',
-              onButtonPressed: () {
-                Navigator.of(dialogContext).pop();
-              },
-            );
-          },
-        );
-      }
+      if (!mounted) return;
+      showAppBottomSheet<void>(
+        context,
+        builder: (sheetContext) {
+          return SuccessDialog(
+            title: 'Delete failed',
+            message:
+                'Failed to delete device. Some devices cannot be removed from Home Assistant.',
+            buttonText: 'Okay',
+            onButtonPressed: () => Navigator.of(sheetContext).pop(),
+          );
+        },
+      );
     }
   }
 
   void _showDisableConfirmation(BuildContext context) {
-    showDialog(
-      context: context,
-      barrierDismissible: true,
-      builder: (BuildContext context) {
+    showAppBottomSheet<void>(
+      context,
+      builder: (sheetContext) {
         return ConfirmationDialog(
           title: 'Are you sure?',
           message:
@@ -811,12 +747,10 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
           secondaryButtonText: 'Cancel',
           isDestructive: true,
           onPrimaryAction: () {
-            Navigator.of(context).pop();
+            Navigator.of(sheetContext).pop();
             _disableDevice(context);
           },
-          onSecondaryAction: () {
-            Navigator.of(context).pop();
-          },
+          onSecondaryAction: () => Navigator.of(sheetContext).pop(),
         );
       },
     );
@@ -830,20 +764,23 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
 
     // Show loading indicator
     if (!mounted) return;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext dialogContext) {
-        return const Center(
-          child: CircularProgressIndicator(),
-        );
-      },
+    showAppBottomSheet<void>(
+      context,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (sheetContext) => Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(
+            AppTheme.splashButtonBackgroundColor,
+          ),
+        ),
+      ),
     );
 
     final success = await viewModel.disableDevice(widget.device.id);
     
     if (!mounted) return;
-    Navigator.of(context).pop(); // Close loading dialog
+    Navigator.of(context).pop(); // Close loading sheet
 
     if (success) {
       if (!mounted) return;
@@ -852,41 +789,31 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
         _isDisabled = true;
       });
 
-    // Show success dialog
-      if (mounted) {
-        showDialog(
-          context: context,
-          barrierDismissible: true,
-          builder: (BuildContext dialogContext) {
-            return SuccessDialog(
-              title: 'Device has been disabled',
-              message: 'The device has been successfully disabled.',
-              buttonText: 'Okay',
-              onButtonPressed: () {
-                Navigator.of(dialogContext).pop();
-              },
-            );
-          },
-        );
-      }
+      if (!mounted) return;
+      showAppBottomSheet<void>(
+        context,
+        builder: (sheetContext) {
+          return SuccessDialog(
+            title: 'Device has been disabled',
+            message: 'The device has been successfully disabled.',
+            buttonText: 'Okay',
+            onButtonPressed: () => Navigator.of(sheetContext).pop(),
+          );
+        },
+      );
     } else {
-      // Show error dialog
-      if (mounted) {
-    showDialog(
-      context: context,
-      barrierDismissible: true,
-          builder: (BuildContext dialogContext) {
-        return SuccessDialog(
-              title: 'Disable failed',
-              message: 'Failed to disable device. Please try again.',
-          buttonText: 'Okay',
-          onButtonPressed: () {
-                Navigator.of(dialogContext).pop();
-              },
-            );
-          },
-        );
-      }
+      if (!mounted) return;
+      showAppBottomSheet<void>(
+        context,
+        builder: (sheetContext) {
+          return SuccessDialog(
+            title: 'Disable failed',
+            message: 'Failed to disable device. Please try again.',
+            buttonText: 'Okay',
+            onButtonPressed: () => Navigator.of(sheetContext).pop(),
+          );
+        },
+      );
     }
   }
 
@@ -898,20 +825,23 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
 
     // Show loading indicator
     if (!mounted) return;
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext dialogContext) {
-        return const Center(
-          child: CircularProgressIndicator(),
-        );
-      },
+    showAppBottomSheet<void>(
+      context,
+      isDismissible: false,
+      enableDrag: false,
+      builder: (sheetContext) => Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(
+            AppTheme.splashButtonBackgroundColor,
+          ),
+        ),
+      ),
     );
 
     final success = await viewModel.enableDevice(widget.device.id);
     
     if (!mounted) return;
-    Navigator.of(context).pop(); // Close loading dialog
+    Navigator.of(context).pop(); // Close loading sheet
 
     if (success) {
       if (!mounted) return;
@@ -920,117 +850,32 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
         _isDisabled = false;
       });
 
-      // Show success dialog
-      if (mounted) {
-        showDialog(
-          context: context,
-          barrierDismissible: true,
-          builder: (BuildContext dialogContext) {
-            return SuccessDialog(
-              title: 'Device has been enabled',
-              message: 'The device has been successfully enabled.',
-              buttonText: 'Okay',
-              onButtonPressed: () {
-                Navigator.of(dialogContext).pop();
-      },
-    );
-          },
-        );
-      }
+      if (!mounted) return;
+      showAppBottomSheet<void>(
+        context,
+        builder: (sheetContext) {
+          return SuccessDialog(
+            title: 'Device has been enabled',
+            message: 'The device has been successfully enabled.',
+            buttonText: 'Okay',
+            onButtonPressed: () => Navigator.of(sheetContext).pop(),
+          );
+        },
+      );
     } else {
       // Show error dialog
-      if (mounted) {
-        showDialog(
-          context: context,
-          barrierDismissible: true,
-          builder: (BuildContext dialogContext) {
-            return SuccessDialog(
-              title: 'Enable failed',
-              message: 'Failed to enable device. Please try again.',
-              buttonText: 'Okay',
-              onButtonPressed: () {
-                Navigator.of(dialogContext).pop();
-              },
-            );
-          },
-        );
-      }
+      if (!mounted) return;
+      showAppBottomSheet<void>(
+        context,
+        builder: (sheetContext) {
+          return SuccessDialog(
+            title: 'Enable failed',
+            message: 'Failed to enable device. Please try again.',
+            buttonText: 'Okay',
+            onButtonPressed: () => Navigator.of(sheetContext).pop(),
+          );
+        },
+      );
     }
-  }
-}
-
-// Helper class for success dialogs
-class SuccessDialog extends StatelessWidget {
-  final String title;
-  final String message;
-  final String buttonText;
-  final VoidCallback onButtonPressed;
-
-  const SuccessDialog({
-    super.key,
-    required this.title,
-    required this.message,
-    required this.buttonText,
-    required this.onButtonPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isDarkMode = AppTheme.isDarkMode;
-
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: EdgeInsets.symmetric(
-        horizontal: screenWidth * 0.05,
-      ),
-      child: Container(
-        width: screenWidth * 0.9,
-        padding: EdgeInsets.all(screenWidth * 0.06),
-        decoration: BoxDecoration(
-          color: AppTheme.popupBackground,
-          borderRadius: BorderRadius.circular(screenWidth * 0.06),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: screenWidth * 0.05,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.popupTitleColor,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: screenWidth * 0.04),
-            Text(
-              message,
-              style: TextStyle(
-                fontSize: screenWidth * 0.04,
-                color: AppTheme.popupTextColor,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: screenWidth * 0.06),
-            TextButton(
-              onPressed: onButtonPressed,
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                backgroundColor: Colors.transparent,
-              ),
-              child: Text(
-                buttonText,
-                style: TextStyle(
-                  fontSize: screenWidth * 0.04,
-                  fontWeight: FontWeight.w500,
-                  color: AppTheme.popupButtonTextColor,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

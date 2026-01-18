@@ -6,6 +6,7 @@ import '../utils/responsive_utils.dart';
 import '../viewmodels/login_viewmodel.dart';
 import '../viewmodels/wiz_devices_viewmodel.dart';
 import '../widgets/wiz_device_onboarding_dialog.dart';
+import '../widgets/app_bottom_sheet.dart';
 
 class AvailableWizDevicesScreen extends StatelessWidget {
   const AvailableWizDevicesScreen({super.key});
@@ -387,9 +388,9 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
 
     if (tokenData == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No authentication token available'),
-          backgroundColor: Colors.red,
+        SnackBar(
+          content: const Text('No authentication token available'),
+          backgroundColor: AppTheme.createProfileErrorTextColor,
         ),
       );
       return;
@@ -397,13 +398,13 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
 
     final accessToken = tokenData['access_token'] as String;
 
-    final result = await showDialog<dynamic>(
-      context: context,
-      barrierDismissible: true,
-      builder: (BuildContext context) {
+    final result = await showAppBottomSheet<dynamic>(
+      context,
+      builder: (sheetContext) {
         return WizDeviceOnboardingDialog(
           device: device,
           accessToken: accessToken,
+          asBottomSheet: true,
         );
       },
     );
