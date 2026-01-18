@@ -105,7 +105,6 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      AppTheme.initializeTheme(context);
       AppTheme.updateStatusBarStyle();
       
       // Fetch devices when screen loads
@@ -451,10 +450,10 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
-    final isDarkMode = AppTheme.isDarkMode;
+    const isDarkMode = false;
 
     return Scaffold(
-      backgroundColor: AppTheme.selectScreenBackground,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Column(
           children: [
@@ -505,7 +504,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
             onTap: () => Navigator.pop(context),
             child: Icon(
               Icons.close,
-              color: AppTheme.selectScreenTextColor,
+              color: AppTheme.createProfileTitleColor,
               size: screenWidth * 0.06,
             ),
           ),
@@ -513,7 +512,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
             child: Text(
               'Action(s)',
               textAlign: TextAlign.center,
-              style: AppTextStyles.h4(color: AppTheme.selectScreenTextColor),
+              style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
             ),
           ),
           SizedBox(width: screenWidth * 0.06),
@@ -535,20 +534,18 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
       child: Container(
         height: screenWidth * 0.12,
         decoration: BoxDecoration(
-          color: AppTheme.automateSearchBarBg,
+          color: AppTheme.createProfileInputBgColor,
           borderRadius: BorderRadius.circular(screenWidth * 0.03),
         ),
         child: Row(
           children: [
             SizedBox(width: screenWidth * 0.04),
             SvgPicture.asset(
-              isDarkMode
-                  ? 'assets/images/search_dark.svg'
-                  : 'assets/images/search_light.svg',
+              'assets/images/search_light.svg',
               width: screenWidth * 0.05,
               height: screenWidth * 0.05,
               colorFilter: ColorFilter.mode(
-                AppTheme.automateTextColor,
+                AppTheme.createProfileIconColor,
                 BlendMode.srcIn,
               ),
             ),
@@ -556,25 +553,16 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
             Expanded(
               child: Text(
                 AppConstants.searchPlaceholder,
-                style: AppTextStyles.body(color: AppTheme.automateTextColor),
+                style: AppTextStyles.body(color: AppTheme.createProfileHintColor),
               ),
             ),
-            GestureDetector(
-              onDoubleTap: () {
-                AppTheme.toggleDarkMode();
-                AppTheme.updateStatusBarStyle();
-                setState(() {});
-              },
-              child: SvgPicture.asset(
-                isDarkMode
-                    ? 'assets/images/search_trail_dark.svg'
-                    : 'assets/images/search_trail_light.svg',
-                width: screenWidth * 0.05,
-                height: screenWidth * 0.05,
-                colorFilter: ColorFilter.mode(
-                  AppTheme.automateTextColor,
-                  BlendMode.srcIn,
-                ),
+            SvgPicture.asset(
+              'assets/images/search_trail_light.svg',
+              width: screenWidth * 0.05,
+              height: screenWidth * 0.05,
+              colorFilter: ColorFilter.mode(
+                AppTheme.createProfileIconColor,
+                BlendMode.srcIn,
               ),
             ),
             SizedBox(width: screenWidth * 0.04),
@@ -595,7 +583,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
         if (viewModel.isLoading) {
           return Center(
             child: CircularProgressIndicator(
-              color: AppTheme.selectScreenCheckboxSelected,
+              color: AppTheme.splashButtonBackgroundColor,
             ),
           );
         }
@@ -604,7 +592,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           return Center(
             child: Text(
               viewModel.error!,
-              style: AppTextStyles.body(color: AppTheme.selectScreenTextColor),
+              style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
             ),
           );
         }
@@ -619,7 +607,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           return Center(
             child: Text(
               'No devices available',
-              style: AppTextStyles.body(color: AppTheme.selectScreenTextColor),
+              style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
             ),
           );
         }
@@ -627,9 +615,9 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
         return Container(
           margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
           decoration: BoxDecoration(
-            color: AppTheme.selectScreenBackground,
+            color: AppTheme.backgroundWhite,
             border: Border.all(
-              color: AppTheme.selectScreenTableBorder,
+              color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
               width: 1,
             ),
             borderRadius: BorderRadius.circular(screenWidth * 0.03),
@@ -846,7 +834,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   // Person/Device Icon
                   Icon(
                     Icons.person_outline,
-                    color: AppTheme.selectScreenTextColor,
+                    color: AppTheme.createProfileIconColor,
                     size: screenWidth * 0.06,
                   ),
                   SizedBox(width: screenWidth * 0.04),
@@ -858,14 +846,14 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                         Text(
                           device.name,
                           style: AppTextStyles.body(
-                            color: AppTheme.selectScreenTextColor,
+                            color: AppTheme.createProfileTitleColor,
                           ).copyWith(fontWeight: FontWeight.w500),
                         ),
                         SizedBox(height: screenHeight * 0.005),
                         Text(
                           device.location,
                           style: AppTextStyles.bodySmall(
-                            color: AppTheme.selectScreenTextColor.withOpacity(0.7),
+                            color: AppTheme.createProfileHintColor,
                           ),
                         ),
                       ],
@@ -897,7 +885,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                           vertical: screenHeight * 0.01,
                         ),
                         decoration: BoxDecoration(
-                          color: AppTheme.selectScreenDeviceOffBg,
+                          color: AppTheme.createProfileInputBgColor,
                           borderRadius: BorderRadius.circular(screenWidth * 0.02),
                         ),
                         child: Row(
@@ -914,7 +902,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                                 return Text(
                                   _getCurrentActionLabel(deviceState, latestActions, domain),
                                   style: AppTextStyles.bodySmall(
-                                    color: AppTheme.selectScreenTextColor,
+                                    color: AppTheme.createProfileTitleColor,
                                   ).copyWith(fontWeight: FontWeight.w500),
                                 );
                               },
@@ -922,7 +910,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                             SizedBox(width: screenWidth * 0.02),
                             Icon(
                               Icons.arrow_drop_down,
-                              color: AppTheme.selectScreenTextColor,
+                              color: AppTheme.createProfileIconColor,
                               size: screenWidth * 0.05,
                             ),
                           ],
@@ -955,7 +943,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                           vertical: screenHeight * 0.01,
                         ),
                         decoration: BoxDecoration(
-                          color: AppTheme.selectScreenDeviceOffBg,
+                          color: AppTheme.createProfileInputBgColor,
                           borderRadius: BorderRadius.circular(screenWidth * 0.02),
                         ),
                         child: Row(
@@ -972,7 +960,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                                 return Text(
                                   _getCurrentActionLabel(deviceState, latestActions, domain),
                                   style: AppTextStyles.bodySmall(
-                                    color: AppTheme.selectScreenTextColor,
+                                    color: AppTheme.createProfileTitleColor,
                                   ).copyWith(fontWeight: FontWeight.w500),
                                 );
                               },
@@ -980,7 +968,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                             SizedBox(width: screenWidth * 0.02),
                             Icon(
                               Icons.arrow_drop_down,
-                              color: AppTheme.selectScreenTextColor,
+                              color: AppTheme.createProfileIconColor,
                               size: screenWidth * 0.05,
                             ),
                           ],
@@ -1010,9 +998,11 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                     Expanded(
                       child: SliderTheme(
                         data: SliderTheme.of(context).copyWith(
-                          activeTrackColor: AppTheme.selectScreenSliderActive,
-                          inactiveTrackColor: AppTheme.selectScreenSliderInactive,
-                          thumbColor: AppTheme.selectScreenSliderThumb,
+                          activeTrackColor: AppTheme.splashButtonBackgroundColor,
+                          inactiveTrackColor: AppTheme.createProfileHintColor.withValues(
+                            alpha: 0.3,
+                          ),
+                          thumbColor: AppTheme.splashButtonBackgroundColor,
                           thumbShape: RoundSliderThumbShape(
                             enabledThumbRadius: screenWidth * 0.03,
                           ),
@@ -1042,14 +1032,14 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                         vertical: screenHeight * 0.008,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.selectScreenDeviceOffBg,
+                        color: AppTheme.createProfileInputBgColor,
                         borderRadius: BorderRadius.circular(screenWidth * 0.02),
                       ),
                       child: Text(
                         '${deviceState.sliderValue.toInt()}%',
                         textAlign: TextAlign.center,
                         style: AppTextStyles.bodySmall(
-                          color: isDarkMode ? Colors.white : Colors.black,
+                          color: AppTheme.createProfileTitleColor,
                         ).copyWith(fontWeight: FontWeight.w500),
                       ),
                     ),
@@ -1063,7 +1053,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           Container(
             height: 1,
             margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.04),
-            color: AppTheme.selectScreenTableDivider,
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
           ),
       ],
     );
@@ -1101,12 +1091,12 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
             ),
             decoration: BoxDecoration(
               color: isSelected
-                  ? AppTheme.selectScreenCheckboxSelected
-                  : AppTheme.selectScreenDeviceOffBg,
+                  ? AppTheme.splashButtonBackgroundColor
+                  : AppTheme.createProfileInputBgColor,
               borderRadius: BorderRadius.circular(screenWidth * 0.02),
               border: isSelected
                   ? Border.all(
-                      color: AppTheme.selectScreenCheckboxSelected,
+                      color: AppTheme.splashButtonBackgroundColor,
                       width: 2,
                     )
                   : null,
@@ -1117,10 +1107,8 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                 Icon(
                   _getMediaActionIcon(action),
                   color: isSelected
-                      ? (isDarkMode
-                          ? AppTheme.darkSelectScreenNextButtonText
-                          : AppTheme.lightSelectScreenNextButtonText)
-                      : AppTheme.selectScreenTextColor,
+                      ? AppTheme.textWhite
+                      : AppTheme.createProfileTitleColor,
                   size: screenWidth * 0.05,
                 ),
                 SizedBox(width: screenWidth * 0.02),
@@ -1128,10 +1116,8 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   action.replaceAll('_', ' ').toUpperCase(),
                   style: AppTextStyles.bodySmall(
                     color: isSelected
-                        ? (isDarkMode
-                            ? AppTheme.darkSelectScreenNextButtonText
-                            : AppTheme.lightSelectScreenNextButtonText)
-                        : AppTheme.selectScreenTextColor,
+                        ? AppTheme.textWhite
+                        : AppTheme.createProfileTitleColor,
                   ).copyWith(fontWeight: isSelected ? FontWeight.bold : FontWeight.normal),
                 ),
               ],
@@ -1302,7 +1288,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
         decoration: BoxDecoration(
-          color: AppTheme.selectScreenBackground,
+          color: AppTheme.backgroundWhite,
           borderRadius: BorderRadius.only(
             topLeft: Radius.circular(screenWidth * 0.05),
             topRight: Radius.circular(screenWidth * 0.05),
@@ -1316,12 +1302,12 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
               child: Text(
                 'Select Action',
                 style: AppTextStyles.h4(
-                  color: AppTheme.selectScreenTextColor,
+                  color: AppTheme.createProfileTitleColor,
                 ),
               ),
             ),
             Divider(
-              color: AppTheme.selectScreenTableBorder,
+              color: AppTheme.createProfileHintColor,
               height: 1,
             ),
             ...supportedActions.map((action) {
@@ -1364,7 +1350,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   ),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? AppTheme.selectScreenCheckboxSelected.withOpacity(0.2)
+                        ? AppTheme.createProfileInputBgColor
                         : Colors.transparent,
                   ),
                   child: Row(
@@ -1373,14 +1359,14 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                         child: Text(
                           action.replaceAll('_', ' ').toUpperCase(),
                           style: AppTextStyles.body(
-                            color: AppTheme.selectScreenTextColor,
+                            color: AppTheme.createProfileTitleColor,
                           ),
                         ),
                       ),
                       if (isSelected)
                         Icon(
                           Icons.check,
-                          color: AppTheme.selectScreenCheckboxSelected,
+                          color: AppTheme.createProfileIconColor,
                           size: screenWidth * 0.06,
                         ),
                     ],
@@ -1427,7 +1413,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   // Person/Device Icon
                   Icon(
                     Icons.person_outline,
-                    color: AppTheme.selectScreenTextColor,
+                    color: AppTheme.createProfileIconColor,
                     size: screenWidth * 0.06,
                   ),
                   SizedBox(width: screenWidth * 0.04),
@@ -1439,16 +1425,14 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                         Text(
                           'Action ${deviceState.name}',
                           style: AppTextStyles.body(
-                            color: AppTheme.selectScreenTextColor,
+                            color: AppTheme.createProfileTitleColor,
                           ).copyWith(fontWeight: FontWeight.w500),
                         ),
                         SizedBox(height: screenHeight * 0.005),
                         Text(
                           deviceState.location,
                           style: AppTextStyles.bodySmall(
-                            color: AppTheme.selectScreenTextColor.withOpacity(
-                              0.7,
-                            ),
+                            color: AppTheme.createProfileHintColor,
                           ),
                         ),
                       ],
@@ -1465,7 +1449,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                             vertical: screenHeight * 0.01,
                           ),
                           decoration: BoxDecoration(
-                            color: AppTheme.selectScreenDeviceOffBg,
+                            color: AppTheme.createProfileInputBgColor,
                             borderRadius: BorderRadius.circular(
                               screenWidth * 0.02,
                             ),
@@ -1473,14 +1457,14 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                           child: Text(
                             deviceState.state.toUpperCase(),
                             style: AppTextStyles.bodySmall(
-                              color: AppTheme.selectScreenTextColor,
+                              color: AppTheme.createProfileTitleColor,
                             ).copyWith(fontWeight: FontWeight.w500),
                           ),
                         ),
                         SizedBox(width: screenWidth * 0.02),
                         Icon(
                           Icons.arrow_right,
-                          color: AppTheme.selectScreenTextColor,
+                          color: AppTheme.createProfileIconColor,
                           size: screenWidth * 0.05,
                         ),
                       ],
@@ -1495,10 +1479,12 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                     Expanded(
                       child: SliderTheme(
                         data: SliderTheme.of(context).copyWith(
-                          activeTrackColor: AppTheme.selectScreenSliderActive,
+                          activeTrackColor: AppTheme.splashButtonBackgroundColor,
                           inactiveTrackColor:
-                              AppTheme.selectScreenSliderInactive,
-                          thumbColor: AppTheme.selectScreenSliderThumb,
+                              AppTheme.createProfileHintColor.withValues(
+                                alpha: 0.3,
+                              ),
+                          thumbColor: AppTheme.splashButtonBackgroundColor,
                           thumbShape: RoundSliderThumbShape(
                             enabledThumbRadius: screenWidth * 0.03,
                           ),
@@ -1521,13 +1507,13 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                         vertical: screenHeight * 0.008,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.selectScreenDeviceOffBg,
+                        color: AppTheme.createProfileInputBgColor,
                         borderRadius: BorderRadius.circular(screenWidth * 0.02),
                       ),
                       child: Text(
                         '${deviceState.sliderValue.toInt()}%',
                         style: AppTextStyles.bodySmall(
-                          color: AppTheme.selectScreenDevicePercentageText,
+                          color: AppTheme.createProfileTitleColor,
                         ).copyWith(fontWeight: FontWeight.w500),
                       ),
                     ),
@@ -1541,7 +1527,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           Container(
             height: 1,
             margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.04),
-            color: AppTheme.selectScreenTableDivider,
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
           ),
       ],
     );
@@ -1557,9 +1543,12 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     return Container(
       padding: EdgeInsets.all(screenWidth * 0.05),
       decoration: BoxDecoration(
-        color: AppTheme.selectScreenBackground,
+        color: AppTheme.backgroundWhite,
         border: Border(
-          top: BorderSide(color: AppTheme.selectScreenTableBorder, width: 1),
+          top: BorderSide(
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+            width: 1,
+          ),
         ),
       ),
       child: Row(
@@ -1571,22 +1560,29 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
               child: Container(
                 height: buttonHeight,
                 decoration: BoxDecoration(
-                  color: AppTheme.selectScreenNextButtonBg,
+                  color: AppTheme.splashButtonBackgroundColor,
                   borderRadius: BorderRadius.circular(screenWidth * 0.03),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppTheme.shadowColor,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
                       Icons.arrow_back,
-                      color: AppTheme.selectScreenNextButtonText,
+                      color: AppTheme.textWhite,
                       size: screenWidth * 0.05,
                     ),
                     SizedBox(width: screenWidth * 0.02),
                     Text(
                       'Back',
                       style: AppTextStyles.body(
-                        color: AppTheme.selectScreenNextButtonText,
+                        color: AppTheme.textWhite,
                       ).copyWith(fontWeight: FontWeight.bold),
                     ),
                   ],
@@ -1628,8 +1624,15 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
               child: Container(
                 height: buttonHeight,
                 decoration: BoxDecoration(
-                  color: AppTheme.selectScreenNextButtonBg,
+                  color: AppTheme.splashButtonBackgroundColor,
                   borderRadius: BorderRadius.circular(screenWidth * 0.03),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppTheme.shadowColor,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1637,13 +1640,13 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                     Text(
                       'Next',
                       style: AppTextStyles.body(
-                        color: AppTheme.selectScreenNextButtonText,
+                        color: AppTheme.textWhite,
                       ).copyWith(fontWeight: FontWeight.bold),
                     ),
                     SizedBox(width: screenWidth * 0.02),
                     Icon(
                       Icons.arrow_forward_rounded,
-                      color: AppTheme.selectScreenNextButtonText,
+                      color: AppTheme.textWhite,
                       size: screenWidth * 0.05,
                     ),
                   ],

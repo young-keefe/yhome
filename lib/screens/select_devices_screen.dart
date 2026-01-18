@@ -91,7 +91,6 @@ class _SelectDevicesScreenContentState
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      AppTheme.initializeTheme(context);
       AppTheme.updateStatusBarStyle();
       // Always fetch devices when screen loads to ensure fresh data
       final viewModel = Provider.of<SelectDevicesViewModel>(
@@ -108,10 +107,10 @@ class _SelectDevicesScreenContentState
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
-    final isDarkMode = AppTheme.isDarkMode;
+    const isDarkMode = false;
 
     return Scaffold(
-      backgroundColor: AppTheme.selectScreenBackground,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Column(
           children: [
@@ -130,7 +129,7 @@ class _SelectDevicesScreenContentState
                 child: Text(
                   widget.subtitleOverride!,
                   style: AppTextStyles.bodySmall(
-                    color: AppTheme.selectScreenTextColor.withOpacity(0.7),
+                    color: AppTheme.createProfileHintColor,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -177,7 +176,7 @@ class _SelectDevicesScreenContentState
             onTap: () => Navigator.pop(context),
             child: Icon(
               Icons.close,
-              color: AppTheme.selectScreenTextColor,
+              color: AppTheme.createProfileTitleColor,
               size: screenWidth * 0.06,
             ),
           ),
@@ -188,7 +187,7 @@ class _SelectDevicesScreenContentState
                       ? 'Device Trigger(s)'
                       : 'Select Device(s)'),
               textAlign: TextAlign.center,
-              style: AppTextStyles.h4(color: AppTheme.selectScreenTextColor),
+              style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
             ),
           ),
           SizedBox(width: screenWidth * 0.06), // Balance the close button
@@ -210,20 +209,18 @@ class _SelectDevicesScreenContentState
       child: Container(
         height: screenWidth * 0.12,
         decoration: BoxDecoration(
-          color: AppTheme.automateSearchBarBg,
+          color: AppTheme.createProfileInputBgColor,
           borderRadius: BorderRadius.circular(screenWidth * 0.03),
         ),
         child: Row(
           children: [
             SizedBox(width: screenWidth * 0.04),
             SvgPicture.asset(
-              isDarkMode
-                  ? 'assets/images/search_dark.svg'
-                  : 'assets/images/search_light.svg',
+              'assets/images/search_light.svg',
               width: screenWidth * 0.05,
               height: screenWidth * 0.05,
               colorFilter: ColorFilter.mode(
-                AppTheme.automateTextColor,
+                AppTheme.createProfileIconColor,
                 BlendMode.srcIn,
               ),
             ),
@@ -231,25 +228,16 @@ class _SelectDevicesScreenContentState
             Expanded(
               child: Text(
                 AppConstants.searchPlaceholder,
-                style: AppTextStyles.body(color: AppTheme.automateTextColor),
+                style: AppTextStyles.body(color: AppTheme.createProfileHintColor),
               ),
             ),
-            GestureDetector(
-              onDoubleTap: () {
-                AppTheme.toggleDarkMode();
-                AppTheme.updateStatusBarStyle();
-                setState(() {});
-              },
-              child: SvgPicture.asset(
-                isDarkMode
-                    ? 'assets/images/search_trail_dark.svg'
-                    : 'assets/images/search_trail_light.svg',
-                width: screenWidth * 0.05,
-                height: screenWidth * 0.05,
-                colorFilter: ColorFilter.mode(
-                  AppTheme.automateTextColor,
-                  BlendMode.srcIn,
-                ),
+            SvgPicture.asset(
+              'assets/images/search_trail_light.svg',
+              width: screenWidth * 0.05,
+              height: screenWidth * 0.05,
+              colorFilter: ColorFilter.mode(
+                AppTheme.createProfileIconColor,
+                BlendMode.srcIn,
               ),
             ),
             SizedBox(width: screenWidth * 0.04),
@@ -270,7 +258,7 @@ class _SelectDevicesScreenContentState
         if (viewModel.isLoading) {
           return Center(
             child: CircularProgressIndicator(
-              color: AppTheme.selectScreenTextColor,
+              color: AppTheme.splashButtonBackgroundColor,
             ),
           );
         }
@@ -282,14 +270,14 @@ class _SelectDevicesScreenContentState
               children: [
                 Icon(
                   Icons.error_outline,
-                  color: AppTheme.selectScreenTextColor,
+                  color: AppTheme.createProfileErrorTextColor,
                   size: screenWidth * 0.15,
                 ),
                 SizedBox(height: screenHeight * 0.02),
                 Text(
                   viewModel.error!,
                   style: AppTextStyles.body(
-                    color: AppTheme.selectScreenTextColor,
+                    color: AppTheme.createProfileTitleColor,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -307,7 +295,7 @@ class _SelectDevicesScreenContentState
           return Center(
             child: Text(
               'No devices found',
-              style: AppTextStyles.body(color: AppTheme.selectScreenTextColor),
+              style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
             ),
           );
         }
@@ -315,9 +303,9 @@ class _SelectDevicesScreenContentState
         return Container(
           margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
           decoration: BoxDecoration(
-            color: AppTheme.selectScreenBackground,
+            color: AppTheme.backgroundWhite,
             border: Border.all(
-              color: AppTheme.selectScreenTableBorder,
+              color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
               width: 1,
             ),
             borderRadius: BorderRadius.circular(screenWidth * 0.03),
@@ -379,12 +367,12 @@ class _SelectDevicesScreenContentState
                   height: screenWidth * 0.06,
                   decoration: BoxDecoration(
                     color: device.isSelected
-                        ? AppTheme.selectScreenCheckboxSelected
+                        ? AppTheme.splashButtonBackgroundColor
                         : Colors.transparent,
                     border: Border.all(
                       color: device.isSelected
-                          ? AppTheme.selectScreenCheckboxSelected
-                          : AppTheme.selectScreenCheckboxUnselected,
+                          ? AppTheme.splashButtonBackgroundColor
+                          : AppTheme.createProfileHintColor,
                       width: 2,
                     ),
                     borderRadius: BorderRadius.circular(screenWidth * 0.01),
@@ -392,9 +380,7 @@ class _SelectDevicesScreenContentState
                   child: device.isSelected
                       ? Icon(
                           Icons.check,
-                          color: isDarkMode
-                              ? AppTheme.darkSelectScreenNextButtonText
-                              : AppTheme.lightSelectScreenNextButtonText,
+                          color: AppTheme.textWhite,
                           size: screenWidth * 0.04,
                         )
                       : null,
@@ -411,14 +397,14 @@ class _SelectDevicesScreenContentState
                             child: Text(
                               device.name,
                               style: AppTextStyles.body(
-                                color: AppTheme.selectScreenTextColor,
+                                color: AppTheme.createProfileTitleColor,
                               ).copyWith(fontWeight: FontWeight.w500),
                             ),
                           ),
                           if (hasMediaPlayer)
                             Icon(
                               Icons.tv,
-                              color: AppTheme.selectScreenTextColor,
+                              color: AppTheme.createProfileIconColor,
                               size: screenWidth * 0.05,
                             ),
                         ],
@@ -427,9 +413,7 @@ class _SelectDevicesScreenContentState
                       Text(
                         device.location,
                         style: AppTextStyles.bodySmall(
-                          color: AppTheme.selectScreenTextColor.withOpacity(
-                            0.7,
-                          ),
+                          color: AppTheme.createProfileHintColor,
                         ),
                       ),
                     ],
@@ -449,7 +433,7 @@ class _SelectDevicesScreenContentState
           Container(
             height: 1,
             margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.04),
-            color: AppTheme.selectScreenTableDivider,
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
           ),
       ],
     );
@@ -467,10 +451,10 @@ class _SelectDevicesScreenContentState
         return Container(
           padding: EdgeInsets.all(screenWidth * 0.05),
           decoration: BoxDecoration(
-            color: AppTheme.selectScreenBackground,
+            color: AppTheme.backgroundWhite,
             border: Border(
               top: BorderSide(
-                color: AppTheme.selectScreenTableBorder,
+                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                 width: 1,
               ),
             ),
@@ -485,22 +469,29 @@ class _SelectDevicesScreenContentState
                         child: Container(
                           height: buttonHeight,
                           decoration: BoxDecoration(
-                            color: AppTheme.selectScreenNextButtonBg,
+                            color: AppTheme.splashButtonBackgroundColor,
                             borderRadius: BorderRadius.circular(screenWidth * 0.03),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: AppTheme.shadowColor,
+                                blurRadius: 8,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(
                                 Icons.arrow_back,
-                                color: AppTheme.selectScreenNextButtonText,
+                                color: AppTheme.textWhite,
                                 size: screenWidth * 0.05,
                               ),
                               SizedBox(width: screenWidth * 0.02),
                               Text(
                                 'Back',
                                 style: AppTextStyles.body(
-                                  color: AppTheme.selectScreenNextButtonText,
+                                  color: AppTheme.textWhite,
                                 ).copyWith(fontWeight: FontWeight.bold),
                               ),
                             ],
@@ -546,8 +537,15 @@ class _SelectDevicesScreenContentState
                         child: Container(
                           height: buttonHeight,
                           decoration: BoxDecoration(
-                            color: AppTheme.selectScreenNextButtonBg,
+                            color: AppTheme.splashButtonBackgroundColor,
                             borderRadius: BorderRadius.circular(screenWidth * 0.03),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: AppTheme.shadowColor,
+                                blurRadius: 8,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -555,13 +553,13 @@ class _SelectDevicesScreenContentState
                               Text(
                                 'Next',
                                 style: AppTextStyles.body(
-                                  color: AppTheme.selectScreenNextButtonText,
+                                  color: AppTheme.textWhite,
                                 ).copyWith(fontWeight: FontWeight.bold),
                               ),
                               SizedBox(width: screenWidth * 0.02),
                               Icon(
                                 Icons.arrow_forward_rounded,
-                                color: AppTheme.selectScreenNextButtonText,
+                                color: AppTheme.textWhite,
                                 size: screenWidth * 0.05,
                               ),
                             ],
@@ -607,8 +605,15 @@ class _SelectDevicesScreenContentState
               width: double.infinity,
                     height: buttonHeight,
               decoration: BoxDecoration(
-                color: AppTheme.selectScreenNextButtonBg,
+                color: AppTheme.splashButtonBackgroundColor,
                 borderRadius: BorderRadius.circular(screenWidth * 0.03),
+                boxShadow: const [
+                  BoxShadow(
+                    color: AppTheme.shadowColor,
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ],
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -616,13 +621,13 @@ class _SelectDevicesScreenContentState
                   Text(
                     'Next',
                     style: AppTextStyles.body(
-                      color: AppTheme.selectScreenNextButtonText,
+                      color: AppTheme.textWhite,
                     ).copyWith(fontWeight: FontWeight.bold),
                   ),
                   SizedBox(width: screenWidth * 0.02),
                   Icon(
                     Icons.arrow_forward_rounded,
-                    color: AppTheme.selectScreenNextButtonText,
+                    color: AppTheme.textWhite,
                     size: screenWidth * 0.05,
                   ),
                 ],

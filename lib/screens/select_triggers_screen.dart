@@ -107,7 +107,6 @@ class _SelectTriggersScreenContentState
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      AppTheme.initializeTheme(context);
       AppTheme.updateStatusBarStyle();
     });
   }
@@ -116,10 +115,10 @@ class _SelectTriggersScreenContentState
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
-    final isDarkMode = AppTheme.isDarkMode;
+    const isDarkMode = false;
 
     return Scaffold(
-      backgroundColor: AppTheme.selectScreenBackground,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Column(
           children: [
@@ -134,7 +133,7 @@ class _SelectTriggersScreenContentState
               child: Text(
                 'Selecting more than 1 trigger means ALL selected conditions must be true.',
                 style: AppTextStyles.bodySmall(
-                  color: AppTheme.selectScreenTextColor.withOpacity(0.7),
+                  color: AppTheme.createProfileHintColor,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -177,7 +176,7 @@ class _SelectTriggersScreenContentState
             onTap: () => Navigator.pop(context),
             child: Icon(
               Icons.close,
-              color: AppTheme.selectScreenTextColor,
+              color: AppTheme.createProfileTitleColor,
               size: screenWidth * 0.06,
             ),
           ),
@@ -186,7 +185,7 @@ class _SelectTriggersScreenContentState
               'Select Trigger(s)',
               textAlign: TextAlign.center,
               style: AppTextStyles.h4(
-                color: AppTheme.selectScreenTextColor,
+                color: AppTheme.createProfileTitleColor,
               ),
             ),
           ),
@@ -207,9 +206,9 @@ class _SelectTriggersScreenContentState
         return Container(
           margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
           decoration: BoxDecoration(
-            color: AppTheme.selectScreenBackground,
+            color: AppTheme.backgroundWhite,
             border: Border.all(
-              color: AppTheme.selectScreenTableBorder,
+              color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
               width: 1,
             ),
             borderRadius: BorderRadius.circular(screenWidth * 0.03),
@@ -264,12 +263,12 @@ class _SelectTriggersScreenContentState
                   height: screenWidth * 0.06,
                   decoration: BoxDecoration(
                     color: trigger.isSelected
-                        ? AppTheme.selectScreenCheckboxSelected
+                        ? AppTheme.splashButtonBackgroundColor
                         : Colors.transparent,
                     border: Border.all(
                       color: trigger.isSelected
-                          ? AppTheme.selectScreenCheckboxSelected
-                          : AppTheme.selectScreenCheckboxUnselected,
+                          ? AppTheme.splashButtonBackgroundColor
+                          : AppTheme.createProfileHintColor,
                       width: 2,
                     ),
                     borderRadius: BorderRadius.circular(screenWidth * 0.01),
@@ -277,9 +276,7 @@ class _SelectTriggersScreenContentState
                   child: trigger.isSelected
                       ? Icon(
                           Icons.check,
-                          color: isDarkMode
-                              ? AppTheme.darkSelectScreenNextButtonText
-                              : AppTheme.lightSelectScreenNextButtonText,
+                          color: AppTheme.textWhite,
                           size: screenWidth * 0.04,
                         )
                       : null,
@@ -293,14 +290,14 @@ class _SelectTriggersScreenContentState
                       Text(
                         trigger.name,
                         style: AppTextStyles.body(
-                          color: AppTheme.selectScreenTextColor,
+                          color: AppTheme.createProfileTitleColor,
                         ).copyWith(fontWeight: FontWeight.w500),
                       ),
                       SizedBox(height: screenHeight * 0.005),
                       Text(
                         trigger.description,
                         style: AppTextStyles.bodySmall(
-                          color: AppTheme.selectScreenTextColor.withOpacity(0.7),
+                          color: AppTheme.createProfileHintColor,
                         ),
                       ),
                     ],
@@ -314,7 +311,7 @@ class _SelectTriggersScreenContentState
           Container(
             height: 1,
             margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.04),
-            color: AppTheme.selectScreenTableDivider,
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
           ),
       ],
     );
@@ -332,10 +329,10 @@ class _SelectTriggersScreenContentState
         return Container(
           padding: EdgeInsets.all(screenWidth * 0.05),
           decoration: BoxDecoration(
-            color: AppTheme.selectScreenBackground,
+            color: AppTheme.backgroundWhite,
             border: Border(
               top: BorderSide(
-                color: AppTheme.selectScreenTableBorder,
+                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                 width: 1,
               ),
             ),
@@ -350,22 +347,29 @@ class _SelectTriggersScreenContentState
                         child: Container(
                           height: buttonHeight,
                           decoration: BoxDecoration(
-                            color: AppTheme.selectScreenNextButtonBg,
+                            color: AppTheme.splashButtonBackgroundColor,
                             borderRadius: BorderRadius.circular(screenWidth * 0.03),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: AppTheme.shadowColor,
+                                blurRadius: 8,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(
                                 Icons.arrow_back,
-                                color: AppTheme.selectScreenNextButtonText,
+                                color: AppTheme.textWhite,
                                 size: screenWidth * 0.05,
                               ),
                               SizedBox(width: screenWidth * 0.02),
                               Text(
                                 'Back',
                                 style: AppTextStyles.body(
-                                  color: AppTheme.selectScreenNextButtonText,
+                                  color: AppTheme.textWhite,
                                 ).copyWith(fontWeight: FontWeight.bold),
                               ),
                             ],
@@ -422,8 +426,15 @@ class _SelectTriggersScreenContentState
                         child: Container(
                           height: buttonHeight,
                           decoration: BoxDecoration(
-                            color: AppTheme.selectScreenNextButtonBg,
+                            color: AppTheme.splashButtonBackgroundColor,
                             borderRadius: BorderRadius.circular(screenWidth * 0.03),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: AppTheme.shadowColor,
+                                blurRadius: 8,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -431,13 +442,13 @@ class _SelectTriggersScreenContentState
                               Text(
                                 'Next',
                                 style: AppTextStyles.body(
-                                  color: AppTheme.selectScreenNextButtonText,
+                                  color: AppTheme.textWhite,
                                 ).copyWith(fontWeight: FontWeight.bold),
                               ),
                               SizedBox(width: screenWidth * 0.02),
                               Icon(
                                 Icons.arrow_forward_rounded,
-                                color: AppTheme.selectScreenNextButtonText,
+                                color: AppTheme.textWhite,
                                 size: screenWidth * 0.05,
                               ),
                             ],
@@ -494,8 +505,15 @@ class _SelectTriggersScreenContentState
               width: double.infinity,
                     height: buttonHeight,
               decoration: BoxDecoration(
-                color: AppTheme.selectScreenNextButtonBg,
+                color: AppTheme.splashButtonBackgroundColor,
                 borderRadius: BorderRadius.circular(screenWidth * 0.03),
+                boxShadow: const [
+                  BoxShadow(
+                    color: AppTheme.shadowColor,
+                    blurRadius: 8,
+                    offset: Offset(0, 2),
+                  ),
+                ],
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -503,13 +521,13 @@ class _SelectTriggersScreenContentState
                   Text(
                     'Next',
                     style: AppTextStyles.body(
-                      color: AppTheme.selectScreenNextButtonText,
+                      color: AppTheme.textWhite,
                     ).copyWith(fontWeight: FontWeight.bold),
                   ),
                   SizedBox(width: screenWidth * 0.02),
                   Icon(
                     Icons.arrow_forward_rounded,
-                    color: AppTheme.selectScreenNextButtonText,
+                    color: AppTheme.textWhite,
                     size: screenWidth * 0.05,
                   ),
                 ],

@@ -102,7 +102,6 @@ class _ScheduleTriggerScreenContentState
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      AppTheme.initializeTheme(context);
       AppTheme.updateStatusBarStyle();
 
       // Load pre-filled data from automation if in edit mode
@@ -203,10 +202,10 @@ class _ScheduleTriggerScreenContentState
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
-    final isDarkMode = AppTheme.isDarkMode;
+    const isDarkMode = false;
 
     return Scaffold(
-      backgroundColor: AppTheme.selectScreenBackground,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Column(
           children: [
@@ -224,12 +223,12 @@ class _ScheduleTriggerScreenContentState
                     return Container(
                       padding: EdgeInsets.all(screenWidth * 0.05),
                       decoration: BoxDecoration(
-                        color: isDarkMode
-                            ? const Color(0xFF171D19) // Dark grey card
-                            : const Color(0xFFEAEFE9), // Light grey card
+                        color: AppTheme.createProfileInputBgColor,
                         borderRadius: BorderRadius.circular(screenWidth * 0.04),
                         border: Border.all(
-                          color: AppTheme.selectScreenTableBorder,
+                          color: AppTheme.createProfileHintColor.withValues(
+                            alpha: 0.3,
+                          ),
                           width: 1,
                         ),
                       ),
@@ -307,7 +306,7 @@ class _ScheduleTriggerScreenContentState
             onTap: () => Navigator.pop(context),
             child: Icon(
               Icons.close,
-              color: AppTheme.selectScreenTextColor,
+              color: AppTheme.createProfileTitleColor,
               size: screenWidth * 0.06,
             ),
           ),
@@ -315,7 +314,7 @@ class _ScheduleTriggerScreenContentState
             child: Text(
               'Schedule Trigger',
               textAlign: TextAlign.center,
-              style: AppTextStyles.h4(color: AppTheme.selectScreenTextColor),
+              style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
             ),
           ),
           SizedBox(width: screenWidth * 0.06),
@@ -339,7 +338,7 @@ class _ScheduleTriggerScreenContentState
         Text(
           'Repeat every',
           style: AppTextStyles.body(
-            color: AppTheme.selectScreenTextColor,
+            color: AppTheme.createProfileTitleColor,
           ).copyWith(fontWeight: FontWeight.w500),
         ),
             SizedBox(width: screenWidth * 0.02),
@@ -350,9 +349,9 @@ class _ScheduleTriggerScreenContentState
                 vertical: screenHeight * 0.01,
               ),
               decoration: BoxDecoration(
-                color: AppTheme.selectScreenFieldBg,
+                color: AppTheme.createProfileInputBgColor,
                 border: Border.all(
-                  color: AppTheme.selectScreenTableBorder,
+                  color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                   width: 1,
                 ),
                 borderRadius: BorderRadius.circular(screenWidth * 0.02),
@@ -363,7 +362,7 @@ class _ScheduleTriggerScreenContentState
                   Text(
                     '$_repeatEveryValue',
                     style: AppTextStyles.body(
-                      color: AppTheme.selectScreenTextColor,
+                      color: AppTheme.createProfileTitleColor,
                     ),
                   ),
                   Column(
@@ -380,7 +379,7 @@ class _ScheduleTriggerScreenContentState
                         child: Icon(
                           Icons.keyboard_arrow_up,
                           size: screenWidth * 0.04,
-                          color: AppTheme.selectScreenCheckboxSelected,
+                          color: AppTheme.createProfileIconColor,
                         ),
                       ),
                       GestureDetector(
@@ -392,7 +391,7 @@ class _ScheduleTriggerScreenContentState
                         child: Icon(
                           Icons.keyboard_arrow_down,
                           size: screenWidth * 0.04,
-                          color: AppTheme.selectScreenCheckboxSelected,
+                          color: AppTheme.createProfileIconColor,
                         ),
                       ),
                     ],
@@ -409,9 +408,9 @@ class _ScheduleTriggerScreenContentState
                   vertical: screenHeight * 0.015,
                 ),
                 decoration: BoxDecoration(
-                  color: AppTheme.selectScreenFieldBg,
+                  color: AppTheme.createProfileInputBgColor,
                   border: Border.all(
-                    color: AppTheme.selectScreenTableBorder,
+                    color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                     width: 1,
                   ),
                   borderRadius: BorderRadius.circular(screenWidth * 0.02),
@@ -419,7 +418,7 @@ class _ScheduleTriggerScreenContentState
                 child: Text(
                   'Week${_repeatEveryValue > 1 ? 's' : ''}',
                       style: AppTextStyles.body(
-                        color: AppTheme.selectScreenTextColor,
+                        color: AppTheme.createProfileTitleColor,
                       ),
                     ),
               ),
@@ -454,7 +453,7 @@ class _ScheduleTriggerScreenContentState
         Text(
           'Repeat on',
           style: AppTextStyles.body(
-            color: AppTheme.selectScreenTextColor,
+            color: AppTheme.createProfileTitleColor,
           ).copyWith(fontWeight: FontWeight.w500),
         ),
         SizedBox(height: screenHeight * 0.01),
@@ -471,8 +470,8 @@ class _ScheduleTriggerScreenContentState
                 height: screenWidth * 0.1,
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? AppTheme.selectScreenCheckboxSelected
-                      : AppTheme.selectScreenFieldBg,
+                      ? AppTheme.splashButtonBackgroundColor
+                      : AppTheme.createProfileInputBgColor,
                   shape: BoxShape.circle,
                 ),
                 child: Center(
@@ -480,10 +479,8 @@ class _ScheduleTriggerScreenContentState
                     dayDisplay,
                     style: AppTextStyles.body(
                       color: isSelected
-                          ? (isDarkMode
-                              ? AppTheme.darkSelectScreenNextButtonText
-                              : AppTheme.lightSelectScreenNextButtonText)
-                          : AppTheme.selectScreenTextColor,
+                          ? AppTheme.textWhite
+                          : AppTheme.createProfileTitleColor,
                     ).copyWith(fontWeight: FontWeight.w500),
                   ),
                 ),
@@ -519,7 +516,7 @@ class _ScheduleTriggerScreenContentState
         Text(
           'At',
           style: AppTextStyles.body(
-            color: AppTheme.selectScreenTextColor,
+            color: AppTheme.createProfileTitleColor,
           ).copyWith(fontWeight: FontWeight.w500),
         ),
         SizedBox(height: screenHeight * 0.01),
@@ -555,14 +552,14 @@ class _ScheduleTriggerScreenContentState
                   vertical: screenHeight * 0.02,
                 ),
                 decoration: BoxDecoration(
-                  color: AppTheme.selectScreenFieldBg,
+                  color: AppTheme.createProfileInputBgColor,
                   borderRadius: BorderRadius.circular(screenWidth * 0.02),
                 ),
                 child: Text(
                   hour.toString().padLeft(2, '0'),
                   style:
                       AppTextStyles.body(
-                        color: AppTheme.selectScreenTextColor,
+                        color: AppTheme.createProfileTitleColor,
                   ).copyWith(
                         fontSize: ResponsiveUtils.getResponsiveFontSize(
                           context,
@@ -577,7 +574,9 @@ class _ScheduleTriggerScreenContentState
               padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.015),
               child: Text(
                 ':',
-                style: AppTextStyles.body(color: AppTheme.selectScreenTextColor)
+                style: AppTextStyles.body(
+                  color: AppTheme.createProfileTitleColor,
+                )
                     .copyWith(
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,
@@ -615,14 +614,14 @@ class _ScheduleTriggerScreenContentState
                   vertical: screenHeight * 0.02,
                 ),
                 decoration: BoxDecoration(
-                  color: AppTheme.selectScreenFieldBg,
+                  color: AppTheme.createProfileInputBgColor,
                   borderRadius: BorderRadius.circular(screenWidth * 0.02),
                 ),
                 child: Text(
                   minute.toString().padLeft(2, '0'),
                   style:
                       AppTextStyles.body(
-                    color: AppTheme.selectScreenTextColor,
+                    color: AppTheme.createProfileTitleColor,
                   ).copyWith(
                         fontSize: ResponsiveUtils.getResponsiveFontSize(
                           context,
@@ -653,14 +652,16 @@ class _ScheduleTriggerScreenContentState
                     ),
                   decoration: BoxDecoration(
                     color: _isAm
-                          ? AppTheme.selectAMPMColor
-                          : AppTheme.selectAMPMUnselectedBg,
+                          ? AppTheme.splashButtonBackgroundColor
+                          : AppTheme.createProfileInputBgColor,
                       borderRadius: BorderRadius.only(
                         topLeft: Radius.circular(screenWidth * 0.02),
                         topRight: Radius.circular(screenWidth * 0.02),
                   ),
                       border: Border.all(
-                        color: const Color(0xFF707971),
+                        color: AppTheme.createProfileHintColor.withValues(
+                          alpha: 0.3,
+                        ),
                         width: 1,
                       ),
                     ),
@@ -669,8 +670,8 @@ class _ScheduleTriggerScreenContentState
                       style:
                           AppTextStyles.body(
                         color: _isAm
-                                ? AppTheme.selectAMPMSelectedTextColor
-                                : AppTheme.selectAMPMUnselectedTextColor,
+                                ? AppTheme.textWhite
+                                : AppTheme.createProfileTitleColor,
                           ).copyWith(
                             fontWeight: FontWeight.w500,
                             fontSize: ResponsiveUtils.getResponsiveFontSize(
@@ -695,14 +696,16 @@ class _ScheduleTriggerScreenContentState
                     ),
                   decoration: BoxDecoration(
                     color: !_isAm
-                          ? AppTheme.selectAMPMColor
-                          : AppTheme.selectAMPMUnselectedBg,
+                          ? AppTheme.splashButtonBackgroundColor
+                          : AppTheme.createProfileInputBgColor,
                       borderRadius: BorderRadius.only(
                         bottomLeft: Radius.circular(screenWidth * 0.02),
                         bottomRight: Radius.circular(screenWidth * 0.02),
                   ),
                       border: Border.all(
-                        color: const Color(0xFF707971),
+                        color: AppTheme.createProfileHintColor.withValues(
+                          alpha: 0.3,
+                        ),
                         width: 1,
                       ),
                     ),
@@ -711,8 +714,8 @@ class _ScheduleTriggerScreenContentState
                       style:
                           AppTextStyles.body(
                         color: !_isAm
-                                ? AppTheme.selectAMPMSelectedTextColor
-                                : AppTheme.selectAMPMUnselectedTextColor,
+                                ? AppTheme.textWhite
+                                : AppTheme.createProfileTitleColor,
                           ).copyWith(
                             fontWeight: FontWeight.w500,
                             fontSize: ResponsiveUtils.getResponsiveFontSize(
@@ -744,7 +747,7 @@ class _ScheduleTriggerScreenContentState
         Text(
           'Ends',
           style: AppTextStyles.body(
-            color: AppTheme.selectScreenTextColor,
+            color: AppTheme.createProfileTitleColor,
           ).copyWith(fontWeight: FontWeight.w500),
         ),
         SizedBox(height: screenHeight * 0.01),
@@ -765,8 +768,8 @@ class _ScheduleTriggerScreenContentState
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: _endsOption == 'Never'
-                        ? AppTheme.selectScreenCheckboxSelected
-                        : AppTheme.selectScreenCheckboxUnselected,
+                        ? AppTheme.splashButtonBackgroundColor
+                        : AppTheme.createProfileHintColor,
                     width: 2,
                   ),
                 ),
@@ -776,7 +779,7 @@ class _ScheduleTriggerScreenContentState
                           width: screenWidth * 0.025,
                           height: screenWidth * 0.025,
                           decoration: BoxDecoration(
-                            color: AppTheme.selectScreenCheckboxSelected,
+                            color: AppTheme.splashButtonBackgroundColor,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -787,7 +790,7 @@ class _ScheduleTriggerScreenContentState
             SizedBox(width: screenWidth * 0.03),
             Text(
               'Never',
-              style: AppTextStyles.body(color: AppTheme.selectScreenTextColor),
+              style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
             ),
           ],
         ),
@@ -809,8 +812,8 @@ class _ScheduleTriggerScreenContentState
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: _endsOption == 'On'
-                        ? AppTheme.selectScreenCheckboxSelected
-                        : AppTheme.selectScreenCheckboxUnselected,
+                        ? AppTheme.splashButtonBackgroundColor
+                        : AppTheme.createProfileHintColor,
                     width: 2,
                   ),
                 ),
@@ -820,7 +823,7 @@ class _ScheduleTriggerScreenContentState
                           width: screenWidth * 0.025,
                           height: screenWidth * 0.025,
                           decoration: BoxDecoration(
-                            color: AppTheme.selectScreenCheckboxSelected,
+                            color: AppTheme.splashButtonBackgroundColor,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -836,11 +839,9 @@ class _ScheduleTriggerScreenContentState
                   vertical: screenHeight * 0.015,
                 ),
                 decoration: BoxDecoration(
-                  color: _endsOption == 'On'
-                      ? (isDarkMode ? const Color(0xFF1A1A1A) : Colors.white)
-                      : AppTheme.selectScreenDeviceOffBg,
+                  color: AppTheme.createProfileInputBgColor,
                   border: Border.all(
-                    color: AppTheme.selectScreenTableBorder,
+                    color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                     width: 1,
                   ),
                   borderRadius: BorderRadius.circular(screenWidth * 0.02),
@@ -849,8 +850,8 @@ class _ScheduleTriggerScreenContentState
                   'Feb 10, 2026',
                   style: AppTextStyles.body(
                     color: _endsOption == 'On'
-                        ? AppTheme.selectScreenTextColor
-                        : AppTheme.selectScreenTextColor.withOpacity(0.5),
+                        ? AppTheme.createProfileTitleColor
+                        : AppTheme.createProfileHintColor,
                   ),
                 ),
               ),
@@ -875,8 +876,8 @@ class _ScheduleTriggerScreenContentState
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: _endsOption == 'After'
-                        ? AppTheme.selectScreenCheckboxSelected
-                        : AppTheme.selectScreenCheckboxUnselected,
+                        ? AppTheme.splashButtonBackgroundColor
+                        : AppTheme.createProfileHintColor,
                     width: 2,
                   ),
                 ),
@@ -886,7 +887,7 @@ class _ScheduleTriggerScreenContentState
                           width: screenWidth * 0.025,
                           height: screenWidth * 0.025,
                           decoration: BoxDecoration(
-                            color: AppTheme.selectScreenCheckboxSelected,
+                            color: AppTheme.splashButtonBackgroundColor,
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -902,11 +903,9 @@ class _ScheduleTriggerScreenContentState
                   vertical: screenHeight * 0.015,
                 ),
                 decoration: BoxDecoration(
-                  color: _endsOption == 'After'
-                      ? (isDarkMode ? const Color(0xFF1A1A1A) : Colors.white)
-                      : AppTheme.selectScreenDeviceOffBg,
+                  color: AppTheme.createProfileInputBgColor,
                   border: Border.all(
-                    color: AppTheme.selectScreenTableBorder,
+                    color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
                     width: 1,
                   ),
                   borderRadius: BorderRadius.circular(screenWidth * 0.02),
@@ -918,8 +917,8 @@ class _ScheduleTriggerScreenContentState
                       '$_endsAfterOccurrences occurrences',
                       style: AppTextStyles.body(
                         color: _endsOption == 'After'
-                            ? AppTheme.selectScreenTextColor
-                            : AppTheme.selectScreenTextColor.withOpacity(0.5),
+                            ? AppTheme.createProfileTitleColor
+                            : AppTheme.createProfileHintColor,
                       ),
                     ),
                     if (_endsOption == 'After')
@@ -937,7 +936,7 @@ class _ScheduleTriggerScreenContentState
                             child: Icon(
                               Icons.keyboard_arrow_up,
                               size: screenWidth * 0.04,
-                              color: AppTheme.selectScreenTextColor,
+                              color: AppTheme.createProfileIconColor,
                             ),
                           ),
                           GestureDetector(
@@ -949,7 +948,7 @@ class _ScheduleTriggerScreenContentState
                             child: Icon(
                               Icons.keyboard_arrow_down,
                               size: screenWidth * 0.04,
-                              color: AppTheme.selectScreenTextColor,
+                              color: AppTheme.createProfileIconColor,
                             ),
                           ),
                         ],
@@ -974,9 +973,12 @@ class _ScheduleTriggerScreenContentState
     return Container(
       padding: EdgeInsets.all(screenWidth * 0.05),
       decoration: BoxDecoration(
-        color: AppTheme.selectScreenBackground,
+        color: AppTheme.backgroundWhite,
         border: Border(
-          top: BorderSide(color: AppTheme.selectScreenTableBorder, width: 1),
+          top: BorderSide(
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+            width: 1,
+          ),
         ),
       ),
       child: Row(
@@ -988,22 +990,29 @@ class _ScheduleTriggerScreenContentState
               child: Container(
                 height: buttonHeight,
                 decoration: BoxDecoration(
-                  color: AppTheme.selectScreenNextButtonBg,
+                  color: AppTheme.splashButtonBackgroundColor,
                   borderRadius: BorderRadius.circular(screenWidth * 0.03),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppTheme.shadowColor,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
                       Icons.arrow_back,
-                      color: AppTheme.selectScreenNextButtonText,
+                      color: AppTheme.textWhite,
                       size: screenWidth * 0.05,
                     ),
                     SizedBox(width: screenWidth * 0.02),
                     Text(
                       'Back',
                       style: AppTextStyles.body(
-                        color: AppTheme.selectScreenNextButtonText,
+                        color: AppTheme.textWhite,
                       ).copyWith(fontWeight: FontWeight.bold),
                     ),
                   ],
@@ -1087,8 +1096,15 @@ class _ScheduleTriggerScreenContentState
               child: Container(
                 height: buttonHeight,
                 decoration: BoxDecoration(
-                  color: AppTheme.selectScreenNextButtonBg,
+                  color: AppTheme.splashButtonBackgroundColor,
                   borderRadius: BorderRadius.circular(screenWidth * 0.03),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppTheme.shadowColor,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1096,13 +1112,13 @@ class _ScheduleTriggerScreenContentState
                     Text(
                       'Next',
                       style: AppTextStyles.body(
-                        color: AppTheme.selectScreenNextButtonText,
+                        color: AppTheme.textWhite,
                       ).copyWith(fontWeight: FontWeight.bold),
                     ),
                     SizedBox(width: screenWidth * 0.02),
                     Icon(
                       Icons.arrow_forward_rounded,
-                      color: AppTheme.selectScreenNextButtonText,
+                      color: AppTheme.textWhite,
                       size: screenWidth * 0.05,
                     ),
                   ],

@@ -81,7 +81,6 @@ class _SceneDetailsScreenContentState
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      AppTheme.initializeTheme(context);
       AppTheme.updateStatusBarStyle();
 
       // Set initial name if provided
@@ -101,15 +100,14 @@ class _SceneDetailsScreenContentState
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
-    final isDarkMode = AppTheme.isDarkMode;
 
     return Scaffold(
-      backgroundColor: AppTheme.sceneDetailsBackground,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Column(
           children: [
             // Header
-            _buildHeader(context, screenWidth, isDarkMode),
+            _buildHeader(context, screenWidth, false),
 
             SizedBox(height: screenHeight * 0.03),
 
@@ -120,7 +118,7 @@ class _SceneDetailsScreenContentState
                 context,
                 screenHeight,
                 screenWidth,
-                isDarkMode,
+                false,
               ),
             ),
 
@@ -131,7 +129,7 @@ class _SceneDetailsScreenContentState
               context,
               screenWidth,
               screenHeight,
-              isDarkMode,
+              false,
             ),
           ],
         ),
@@ -155,7 +153,7 @@ class _SceneDetailsScreenContentState
             onTap: () => Navigator.pop(context),
             child: Icon(
               Icons.close,
-              color: AppTheme.sceneDetailsTextColor,
+              color: AppTheme.createProfileTitleColor,
               size: screenWidth * 0.06,
             ),
           ),
@@ -163,7 +161,7 @@ class _SceneDetailsScreenContentState
             child: Text(
               'Scene Details',
               textAlign: TextAlign.center,
-              style: AppTextStyles.h4(color: AppTheme.sceneDetailsTextColor),
+              style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
             ),
           ),
           SizedBox(width: screenWidth * 0.06), // Balance the close button
@@ -186,15 +184,16 @@ class _SceneDetailsScreenContentState
         children: [
           TextFormField(
             controller: _sceneNameController,
-            style: AppTextStyles.body(color: AppTheme.sceneDetailsTextColor)
+            style: AppTextStyles.body(color: AppTheme.createProfileTitleColor)
                 .copyWith(
                   fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+                  fontWeight: FontWeight.bold,
                 ),
             decoration: InputDecoration(
               hintText: AppConstants.namePlaceholder,
               hintStyle:
                   AppTextStyles.body(
-                    color: AppTheme.sceneDetailsTextColor.withOpacity(0.5),
+                    color: AppTheme.createProfileHintColor,
                   ).copyWith(
                     fontSize: ResponsiveUtils.getResponsiveFontSize(
                       context,
@@ -205,28 +204,19 @@ class _SceneDetailsScreenContentState
                 borderRadius: BorderRadius.circular(
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
                 ),
-                borderSide: BorderSide(
-                  color: AppTheme.sceneDetailsInputBorder,
-                  width: 1,
-                ),
+                borderSide: BorderSide.none,
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
                 ),
-                borderSide: BorderSide(
-                  color: AppTheme.sceneDetailsInputBorder,
-                  width: 1,
-                ),
+                borderSide: BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
                 ),
-                borderSide: BorderSide(
-                  color: AppTheme.sceneDetailsInputBorder,
-                  width: 2,
-                ),
+                borderSide: BorderSide.none,
               ),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: ResponsiveUtils.getResponsiveSpacing(
@@ -238,6 +228,8 @@ class _SceneDetailsScreenContentState
                   AppSpacing.s16,
                 ),
               ),
+              filled: true,
+              fillColor: AppTheme.createProfileInputBgColor,
             ),
           ),
           Positioned(
@@ -254,12 +246,12 @@ class _SceneDetailsScreenContentState
                   AppSpacing.s2,
                 ),
               ),
-              decoration: BoxDecoration(color: AppTheme.sceneDetailsBackground),
+              decoration: const BoxDecoration(color: AppTheme.backgroundWhite),
               child: Text(
                 'Scene Name',
                 style:
                     AppTextStyles.bodySmall(
-                      color: AppTheme.sceneDetailsTextColor,
+                      color: AppTheme.createProfileTitleColor,
                     ).copyWith(
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,
@@ -285,9 +277,12 @@ class _SceneDetailsScreenContentState
     return Container(
       padding: EdgeInsets.all(screenWidth * 0.05),
       decoration: BoxDecoration(
-        color: AppTheme.sceneDetailsBackground,
+        color: AppTheme.backgroundWhite,
         border: Border(
-          top: BorderSide(color: AppTheme.selectScreenTableBorder, width: 1),
+          top: BorderSide(
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+            width: 1,
+          ),
         ),
       ),
       child: Row(
@@ -299,22 +294,29 @@ class _SceneDetailsScreenContentState
               child: Container(
                 height: buttonHeight,
                 decoration: BoxDecoration(
-                  color: AppTheme.sceneDetailsButtonBg,
+                  color: AppTheme.splashButtonBackgroundColor,
                   borderRadius: BorderRadius.circular(screenWidth * 0.03),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppTheme.shadowColor,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
                       Icons.arrow_back,
-                      color: AppTheme.sceneDetailsButtonText,
+                      color: AppTheme.textWhite,
                       size: screenWidth * 0.05,
                     ),
                     SizedBox(width: screenWidth * 0.02),
                     Text(
                       'Back',
                       style: AppTextStyles.body(
-                        color: AppTheme.sceneDetailsButtonText,
+                        color: AppTheme.textWhite,
                       ).copyWith(fontWeight: FontWeight.bold),
                     ),
                   ],
@@ -474,8 +476,15 @@ class _SceneDetailsScreenContentState
               child: Container(
                 height: buttonHeight,
                 decoration: BoxDecoration(
-                  color: AppTheme.sceneDetailsButtonBg,
+                  color: AppTheme.splashButtonBackgroundColor,
                   borderRadius: BorderRadius.circular(screenWidth * 0.03),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppTheme.shadowColor,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -483,13 +492,13 @@ class _SceneDetailsScreenContentState
                     Text(
                       'Finish',
                       style: AppTextStyles.body(
-                        color: AppTheme.sceneDetailsButtonText,
+                        color: AppTheme.textWhite,
                       ).copyWith(fontWeight: FontWeight.bold),
                     ),
                     SizedBox(width: screenWidth * 0.02),
                     Icon(
                       Icons.arrow_forward_rounded,
-                      color: AppTheme.sceneDetailsButtonText,
+                      color: AppTheme.textWhite,
                       size: screenWidth * 0.05,
                     ),
                   ],

@@ -49,7 +49,6 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
     _searchController.addListener(_onSearchChanged);
     
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      AppTheme.initializeTheme(context);
       AppTheme.updateStatusBarStyle();
     });
   }
@@ -88,10 +87,10 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
-    final isDarkMode = AppTheme.isDarkMode;
+    const isDarkMode = false;
 
     return Scaffold(
-      backgroundColor: AppTheme.automateBackground,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Stack(
           children: [
@@ -214,20 +213,18 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
       child: Container(
         height: screenWidth * 0.12,
         decoration: BoxDecoration(
-          color: AppTheme.automateSearchBarBg,
+          color: AppTheme.createProfileInputBgColor,
           borderRadius: BorderRadius.circular(screenWidth * 0.03),
         ),
         child: Row(
           children: [
             SizedBox(width: screenWidth * 0.04),
             SvgPicture.asset(
-              isDarkMode
-                  ? 'assets/images/search_dark.svg'
-                  : 'assets/images/search_light.svg',
+              'assets/images/search_light.svg',
               width: screenWidth * 0.05,
               height: screenWidth * 0.05,
               colorFilter: ColorFilter.mode(
-                AppTheme.automateTextColor,
+                AppTheme.createProfileIconColor,
                 BlendMode.srcIn,
               ),
             ),
@@ -235,11 +232,15 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
             Expanded(
               child: TextField(
                 controller: _searchController,
-                style: AppTextStyles.body(color: AppTheme.automateTextColor),
+                style: AppTextStyles.body(
+                  color: AppTheme.createProfileTitleColor,
+                ).copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
                 decoration: InputDecoration(
                   hintText: AppConstants.searchPlaceholder,
                   hintStyle: AppTextStyles.body(
-                    color: AppTheme.automateTextColor.withOpacity(0.6),
+                    color: AppTheme.createProfileHintColor,
                   ),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.zero,
@@ -247,22 +248,13 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
                 ),
               ),
             ),
-            GestureDetector(
-              onDoubleTap: () {
-                AppTheme.toggleDarkMode();
-                AppTheme.updateStatusBarStyle();
-                setState(() {});
-              },
-              child: SvgPicture.asset(
-                isDarkMode
-                    ? 'assets/images/search_trail_dark.svg'
-                    : 'assets/images/search_trail_light.svg',
-                width: screenWidth * 0.05,
-                height: screenWidth * 0.05,
-                colorFilter: ColorFilter.mode(
-                  AppTheme.automateTextColor,
-                  BlendMode.srcIn,
-                ),
+            SvgPicture.asset(
+              'assets/images/search_trail_light.svg',
+              width: screenWidth * 0.05,
+              height: screenWidth * 0.05,
+              colorFilter: ColorFilter.mode(
+                AppTheme.createProfileIconColor,
+                BlendMode.srcIn,
               ),
             ),
             SizedBox(width: screenWidth * 0.04),
@@ -285,18 +277,9 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            GestureDetector(
-              onDoubleTap: () {
-                AppTheme.toggleDarkMode();
-                AppTheme.updateStatusBarStyle();
-                setState(() {
-                  // Trigger rebuild to reflect theme change
-                });
-              },
-              child: Text(
-                AppConstants.scenesSectionTitle,
-                style: AppTextStyles.h4(color: AppTheme.automateTextColor),
-              ),
+            Text(
+              AppConstants.scenesSectionTitle,
+              style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
             ),
             SizedBox(height: screenHeight * 0.015),
             if (viewModel.scenes.isEmpty)
@@ -342,7 +325,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
           children: [
             Text(
               AppConstants.automationsSectionTitle,
-              style: AppTextStyles.h4(color: AppTheme.automateTextColor),
+              style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
             ),
             SizedBox(height: screenHeight * 0.015),
             if (viewModel.isLoadingAutomations)
@@ -350,7 +333,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
                 child: Padding(
                   padding: EdgeInsets.all(screenHeight * 0.02),
                   child: CircularProgressIndicator(
-                    color: AppTheme.automateTextColor,
+                    color: AppTheme.splashButtonBackgroundColor,
                   ),
                 ),
               )
@@ -360,7 +343,9 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
                   padding: EdgeInsets.all(screenHeight * 0.02),
                   child: Text(
                     viewModel.automationsError!,
-                    style: AppTextStyles.body(color: Colors.red),
+                    style: AppTextStyles.body(
+                      color: AppTheme.createProfileErrorTextColor,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -486,7 +471,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
                 dialogContext = ctx;
                 return Center(
                   child: CircularProgressIndicator(
-                    color: AppTheme.automateTextColor,
+                    color: AppTheme.splashButtonBackgroundColor,
                   ),
                 );
               },
@@ -533,9 +518,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
           },
           child: Container(
             decoration: BoxDecoration(
-              color: isDarkMode
-                  ? AppTheme.darkServerCardBackground
-                  : AppTheme.lightListBackgroundColor,
+              color: AppTheme.serverCardBackgroundColor,
               borderRadius: BorderRadius.circular(screenWidth * 0.03),
               boxShadow: [
                 BoxShadow(
@@ -554,7 +537,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
                     width: screenWidth * 0.06,
                     height: screenWidth * 0.06,
                     colorFilter: ColorFilter.mode(
-                      AppTheme.automateTextColor,
+                      AppTheme.createProfileIconColor,
                       BlendMode.srcIn,
                     ),
                   ),
@@ -565,7 +548,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
                           ? scene.name
                           : AppConstants.namePlaceholder,
                       style: AppTextStyles.body(
-                        color: AppTheme.automateTextColor,
+                        color: AppTheme.createProfileTitleColor,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -599,9 +582,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
           },
           child: Container(
             decoration: BoxDecoration(
-              color: isDarkMode
-                  ? AppTheme.darkServerCardBackground
-                  : AppTheme.lightListBackgroundColor,
+              color: AppTheme.serverCardBackgroundColor,
               borderRadius: BorderRadius.circular(screenWidth * 0.03),
               boxShadow: [
                 BoxShadow(
@@ -620,7 +601,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
                     width: screenWidth * 0.06,
                     height: screenWidth * 0.06,
                     colorFilter: ColorFilter.mode(
-                      AppTheme.automateTextColor,
+                      AppTheme.createProfileIconColor,
                       BlendMode.srcIn,
                     ),
                   ),
@@ -631,7 +612,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
                           ? automation.name
                           : AppConstants.namePlaceholder,
                       style: AppTextStyles.body(
-                        color: AppTheme.automateTextColor,
+                        color: AppTheme.createProfileTitleColor,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -656,16 +637,14 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
       width: double.infinity,
       padding: EdgeInsets.all(screenHeight * 0.02),
       decoration: BoxDecoration(
-        color: isDarkMode
-            ? AppTheme.darkServerCardBackground
-            : AppTheme.lightListBackgroundColor,
+        color: AppTheme.serverCardBackgroundColor,
         borderRadius: BorderRadius.circular(screenWidth * 0.03),
       ),
       child: Center(
         child: Text(
           message,
           style: AppTextStyles.body(
-            color: AppTheme.automateTextColor.withOpacity(0.6),
+            color: AppTheme.createProfileHintColor,
           ),
         ),
       ),
@@ -693,7 +672,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
             width: buttonWidth,
             height: buttonHeight,
             decoration: BoxDecoration(
-              color: AppTheme.addDeviceBgColor,
+              color: AppTheme.splashButtonBackgroundColor,
               borderRadius: BorderRadius.circular(screenWidth * 0.03),
               boxShadow: [
                 BoxShadow(
@@ -708,14 +687,14 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
               children: [
                 Icon(
                   Icons.add,
-                  color: AppTheme.addDeviceTextColor,
+                  color: AppTheme.textWhite,
                   size: screenWidth * 0.05,
                 ),
                 SizedBox(width: screenWidth * 0.02),
                 Text(
                   AppConstants.add,
                   style: AppTextStyles.body(
-                    color: AppTheme.addDeviceTextColor,
+                    color: AppTheme.textWhite,
                   ).copyWith(fontWeight: FontWeight.bold),
                 ),
               ],
@@ -747,7 +726,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
               margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
               padding: EdgeInsets.all(screenWidth * 0.05),
               decoration: BoxDecoration(
-                color: AppTheme.createPopupBackground,
+                color: AppTheme.backgroundWhite,
                 borderRadius: BorderRadius.circular(screenWidth * 0.04),
               ),
               child: Column(
@@ -755,11 +734,13 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
                 children: [
                   // Title Icon
                   SvgPicture.asset(
-                    isDarkMode
-                        ? 'assets/images/scene_new_dark.svg'
-                        : 'assets/images/scene_new_light.svg',
+                    'assets/images/scene_new_light.svg',
                     width: screenWidth * 0.08,
                     height: screenWidth * 0.08,
+                    colorFilter: ColorFilter.mode(
+                      AppTheme.createProfileIconColor,
+                      BlendMode.srcIn,
+                    ),
                   ),
 
                   SizedBox(height: screenHeight * 0.02),
@@ -768,7 +749,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
                   Text(
                     AppConstants.createNewTitle,
                     style: AppTextStyles.h4(
-                      color: AppTheme.createPopupTextColor,
+                      color: AppTheme.createProfileTitleColor,
                     ),
                   ),
 
@@ -778,7 +759,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
                   Text(
                     AppConstants.chooseOnePrompt,
                     style: AppTextStyles.body(
-                      color: AppTheme.createPopupTextColor,
+                      color: AppTheme.createProfileHintColor,
                     ),
                   ),
 
@@ -823,7 +804,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
                     child: Text(
                       AppConstants.cancel,
                       style: AppTextStyles.body(
-                        color: AppTheme.createPopupCancelText,
+                        color: AppTheme.createProfileErrorTextColor,
                       ).copyWith(fontWeight: FontWeight.w500),
                     ),
                   ),
@@ -863,8 +844,15 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
           vertical: screenHeight * 0.02,
         ),
         decoration: BoxDecoration(
-          color: AppTheme.createPopupButtonBg,
+          color: AppTheme.splashButtonBackgroundColor,
           borderRadius: BorderRadius.circular(screenWidth * 0.03),
+          boxShadow: const [
+            BoxShadow(
+              color: AppTheme.shadowColor,
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -875,7 +863,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
               width: iconSize,
               height: iconSize,
               colorFilter: ColorFilter.mode(
-                AppTheme.createPopupButtonIcon,
+                AppTheme.textWhite,
                 BlendMode.srcIn,
               ),
             ),
@@ -885,7 +873,7 @@ class _AutomateScreenContentState extends State<_AutomateScreenContent> {
                 label,
                 style: AppTextStyles.bodyWithFontSize(
                   fontSize: isSmallScreen ? 14 : 18,
-                  color: AppTheme.createPopupButtonText,
+                  color: AppTheme.textWhite,
                 ).copyWith(fontWeight: FontWeight.w800),
                 overflow: TextOverflow.ellipsis,
                 maxLines: 1,
@@ -981,7 +969,7 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
               ),
               padding: EdgeInsets.all(widget.screenWidth * 0.05),
               decoration: BoxDecoration(
-                color: AppTheme.detailsPopupBackground,
+                color: AppTheme.backgroundWhite,
                 borderRadius: BorderRadius.circular(widget.screenWidth * 0.04),
               ),
               child: Column(
@@ -1000,7 +988,7 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
                                   : 'Automation Details',
                               textAlign: TextAlign.center,
                               style: AppTextStyles.h4(
-                                color: AppTheme.detailsPopupTextColor,
+                                color: AppTheme.createProfileTitleColor,
                               ),
                             ),
                           ),
@@ -1012,10 +1000,10 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
                         child: PopupMenuButton<String>(
                           icon: Icon(
                             Icons.more_vert,
-                            color: AppTheme.detailsPopupTextColor,
+                            color: AppTheme.createProfileIconColor,
                             size: widget.screenWidth * 0.06,
                           ),
-                          color: AppTheme.detailsPopupBackground,
+                          color: AppTheme.backgroundWhite,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(
                               widget.screenWidth * 0.03,
@@ -1140,7 +1128,7 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
                               child: Text(
                                 AppConstants.edit,
                                 style: AppTextStyles.body(
-                                  color: AppTheme.detailsPopupTextColor,
+                                  color: AppTheme.createProfileTitleColor,
                                 ),
                               ),
                             ),
@@ -1152,7 +1140,7 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
                               child: Text(
                                 AppConstants.delete,
                                 style: AppTextStyles.body(
-                                  color: AppTheme.detailsPopupDeleteText,
+                                  color: AppTheme.createProfileErrorTextColor,
                                 ),
                               ),
                             ),
@@ -1182,19 +1170,19 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
                           enabled: isEditing,
                           style:
                               AppTextStyles.body(
-                            color: AppTheme.detailsPopupTextColor,
+                            color: AppTheme.createProfileTitleColor,
                           ).copyWith(
                                 fontSize: ResponsiveUtils.getResponsiveFontSize(
                                   context,
                                   16,
                                 ),
+                                fontWeight: FontWeight.bold,
                           ),
                           decoration: InputDecoration(
                             hintText: AppConstants.namePlaceholder,
                             hintStyle:
                                 AppTextStyles.body(
-                                  color: AppTheme.detailsPopupTextColor
-                                      .withOpacity(0.5),
+                                  color: AppTheme.createProfileHintColor,
                             ).copyWith(
                                   fontSize:
                                       ResponsiveUtils.getResponsiveFontSize(
@@ -1209,10 +1197,7 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
                                   AppSpacing.s8,
                                 ),
                               ),
-                              borderSide: BorderSide(
-                                color: AppTheme.detailsPopupInputBorder,
-                                width: 1,
-                              ),
+                              borderSide: BorderSide.none,
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(
@@ -1221,10 +1206,7 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
                                   AppSpacing.s8,
                                 ),
                               ),
-                              borderSide: BorderSide(
-                                color: AppTheme.detailsPopupInputBorder,
-                                width: 1,
-                              ),
+                              borderSide: BorderSide.none,
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(
@@ -1233,10 +1215,7 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
                                   AppSpacing.s8,
                                 ),
                               ),
-                              borderSide: BorderSide(
-                                color: AppTheme.detailsPopupInputBorder,
-                                width: 2,
-                              ),
+                              borderSide: BorderSide.none,
                             ),
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: ResponsiveUtils.getResponsiveSpacing(
@@ -1248,6 +1227,8 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
                                 AppSpacing.s16,
                               ),
                             ),
+                            filled: true,
+                            fillColor: AppTheme.createProfileInputBgColor,
                           ),
                         ),
                         Positioned(
@@ -1271,13 +1252,13 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
                               ),
                             ),
                             decoration: BoxDecoration(
-                              color: AppTheme.detailsPopupBackground,
+                              color: AppTheme.backgroundWhite,
                             ),
                             child: Text(
                               'Name',
                               style:
                                   AppTextStyles.bodySmall(
-                                color: AppTheme.detailsPopupTextColor,
+                                color: AppTheme.createProfileTitleColor,
                               ).copyWith(
                                     fontSize:
                                         ResponsiveUtils.getResponsiveFontSize(
@@ -1306,7 +1287,7 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
                             barrierDismissible: false,
                             builder: (context) => Center(
                               child: CircularProgressIndicator(
-                                color: AppTheme.automateTextColor,
+                                color: AppTheme.splashButtonBackgroundColor,
                               ),
                             ),
                           );
@@ -1435,7 +1416,7 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
                     child: Text(
                       'Exit',
                       style: AppTextStyles.body(
-                        color: AppTheme.detailsPopupExitText,
+                      color: AppTheme.createProfileIconColor,
                       ).copyWith(fontWeight: FontWeight.w500),
                     ),
                   ),
@@ -1461,14 +1442,14 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          backgroundColor: AppTheme.detailsPopupBackground,
+          backgroundColor: AppTheme.backgroundWhite,
           title: Text(
             AppConstants.delete,
-            style: AppTextStyles.h4(color: AppTheme.detailsPopupTextColor),
+            style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
           ),
           content: Text(
             'Are you sure you want to delete "$itemName"?',
-            style: AppTextStyles.body(color: AppTheme.detailsPopupTextColor),
+            style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
           ),
           actions: [
             TextButton(
@@ -1476,7 +1457,7 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
               child: Text(
                 AppConstants.cancel,
                 style: AppTextStyles.body(
-                  color: AppTheme.detailsPopupTextColor,
+                  color: AppTheme.createProfileTitleColor,
                 ),
               ),
             ),
@@ -1499,7 +1480,7 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
                     loadingDialogContext = dialogContext;
                     return Center(
                       child: CircularProgressIndicator(
-                        color: AppTheme.automateTextColor,
+                        color: AppTheme.splashButtonBackgroundColor,
                     ),
                   );
                   },
@@ -1544,7 +1525,7 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
               child: Text(
                 AppConstants.delete,
                 style: AppTextStyles.body(
-                  color: AppTheme.detailsPopupDeleteText,
+                  color: AppTheme.createProfileErrorTextColor,
                 ),
               ),
             ),
