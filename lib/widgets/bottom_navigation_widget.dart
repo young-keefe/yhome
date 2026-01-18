@@ -18,41 +18,85 @@ class BottomNavigationWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: AppTheme.themeNotifier,
-      builder: (context, isDarkMode, child) {
-        return Container(
-          padding: EdgeInsets.symmetric(vertical: AppSpacing.s8),
-          decoration: BoxDecoration(
-            color: isDarkMode 
-                ? const Color(0xFF2C2C2C) 
-                : const Color(0xFFEAEFE9),
-            border: Border(
-              top: BorderSide(
-                color: isDarkMode 
-                    ? const Color(0xFF404040) 
-                    : const Color(0xFFE0E0E0), 
-                width: 1,
-              ),
+    final barRadius = BorderRadius.circular(AppSpacing.s32);
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        margin: EdgeInsets.fromLTRB(
+          AppSpacing.s20,
+          0,
+          AppSpacing.s20,
+          AppSpacing.s16,
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppSpacing.s16,
+          vertical: AppSpacing.s12,
+        ),
+        decoration: BoxDecoration(
+          color: AppTheme.backgroundWhite,
+          borderRadius: barRadius,
+          border: Border.all(
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.25),
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.12),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
             ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildBottomNavItem(context, 0, 'assets/images/home_dark.svg', 'assets/images/home_light.svg', 'Home', isDarkMode),
-              _buildBottomNavItem(context, 1, 'assets/images/devices_dark.svg', 'assets/images/devices_light.svg', 'Devices', isDarkMode),
-              _buildBottomNavItem(context, 2, 'assets/images/automate_dark.svg', 'assets/images/automate_light.svg', 'Automate', isDarkMode),
-              _buildBottomNavItem(context, 3, 'assets/images/profile_dark.svg', 'assets/images/profile_light.svg', 'Profile', isDarkMode),
-            ],
-          ),
-        );
-      },
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _buildBottomNavItem(
+              context,
+              0,
+              'assets/images/home_light.svg',
+              'Home',
+            ),
+            _buildBottomNavItem(
+              context,
+              1,
+              'assets/images/devices_light.svg',
+              'Devices',
+            ),
+            _buildBottomNavItem(
+              context,
+              2,
+              'assets/images/automate_light.svg',
+              'Automate',
+            ),
+            _buildBottomNavItem(
+              context,
+              3,
+              'assets/images/profile_light.svg',
+              'Profile',
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _buildBottomNavItem(BuildContext context, int index, String darkIconPath, String lightIconPath, String label, bool isDarkMode) {
+  Widget _buildBottomNavItem(
+    BuildContext context,
+    int index,
+    String iconPath,
+    String label,
+  ) {
     final isSelected = currentIndex == index;
-    
+
+    final itemRadius = BorderRadius.circular(AppSpacing.s12);
+    final iconColor = isSelected
+        ? AppTheme.splashButtonBackgroundColor
+        : AppTheme.createProfileHintColor;
+    final labelColor = isSelected
+        ? AppTheme.splashButtonBackgroundColor
+        : AppTheme.createProfileHintColor;
+
     return GestureDetector(
       onTap: () {
         // Don't navigate if the same tab is already selected
@@ -67,24 +111,23 @@ class BottomNavigationWidget extends StatelessWidget {
         }
       },
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppSpacing.s12,
+          vertical: AppSpacing.s8,
+        ),
         decoration: BoxDecoration(
-          color: isSelected 
-              ? (isDarkMode ? const Color(0xFF256A49) : const Color(0xFFACF2C8))
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppSpacing.s12),
+          color: isSelected ? AppTheme.createProfileInputBgColor : Colors.transparent,
+          borderRadius: itemRadius,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             SvgPicture.asset(
-              isDarkMode ? darkIconPath : lightIconPath,
+              iconPath,
               width: AppSpacing.s20,
               height: AppSpacing.s20,
               colorFilter: ColorFilter.mode(
-                isSelected 
-                    ? (isDarkMode ? const Color(0xFFACF2C8) : const Color(0xFF256A49))
-                    : (isDarkMode ? const Color(0xFF6F7971) : const Color(0xFF3F4943)),
+                iconColor,
                 BlendMode.srcIn,
               ),
             ),
@@ -92,9 +135,7 @@ class BottomNavigationWidget extends StatelessWidget {
             Text(
               label,
               style: AppTextStyles.bodySmall(
-                color: isSelected 
-                    ? (isDarkMode ? const Color(0xFFACF2C8) : const Color(0xFF256A49))
-                    : (isDarkMode ? const Color(0xFF6F7971) : const Color(0xFF3F4943)),
+                color: labelColor,
               ),
             ),
           ],

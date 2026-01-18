@@ -619,7 +619,7 @@ class _PersonDetailsBottomSheetState extends State<_PersonDetailsBottomSheet> {
               child: Container(
                 width: ResponsiveUtils.getResponsiveSpacing(
                   context,
-                  AppSpacing.s40,
+                  AppSpacing.s48,
                 ),
                 height: ResponsiveUtils.getResponsiveSpacing(
                   context,

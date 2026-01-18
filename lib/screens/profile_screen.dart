@@ -90,7 +90,7 @@ class _ProfileScreenContentState extends State<_ProfileScreenContent> {
                   child: Container(
                     width: ResponsiveUtils.getResponsiveSpacing(
                       sheetContext,
-                      AppSpacing.s40,
+                      AppSpacing.s48,
                     ),
                     height: ResponsiveUtils.getResponsiveSpacing(
                       sheetContext,
