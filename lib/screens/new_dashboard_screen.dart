@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
@@ -7,12 +9,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syncfusion_flutter_gauges/gauges.dart';
 
 import '../services/areas_service.dart';
+import '../services/home_assistant_websocket.dart';
 import '../services/server_manager.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_constants.dart';
 import '../utils/responsive_utils.dart';
 import '../viewmodels/dashboard_viewmodel.dart';
 import '../widgets/bottom_navigation_widget.dart';
+import '../widgets/app_bottom_sheet.dart';
 import '../widgets/device_capabilities_dialog.dart';
 import '../widgets/light_control_widget.dart';
 import '../widgets/slider_widgets.dart';
@@ -605,7 +609,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               ),
               GestureDetector(
                 onTap: () {
-                  // TODO: Add area functionality
+                  _showAddAreaBottomSheet(viewModel);
                 },
                 child: Container(
                   width: ResponsiveUtils.getResponsiveIconSize(context, 32),
@@ -668,7 +672,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 itemBuilder: (context, index) {
                   if (index == areaNames.length) {
                     // Add New Area Card
-                    return _buildAddAreaCard();
+                    return _buildAddAreaCard(viewModel);
                   }
 
                   final areaName = areaNames[index];
@@ -990,22 +994,22 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     );
   }
 
-  Widget _buildAddAreaCard() {
+  Widget _buildAddAreaCard(DashboardViewModel viewModel) {
     return Container(
-      width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s192),
+      width: MediaQuery.sizeOf(context).width * 0.35,
       margin: EdgeInsets.only(
-        right: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+        right: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
       ),
       decoration: BoxDecoration(
         color: AppTheme.backgroundWhite,
         borderRadius: BorderRadius.circular(
-          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48),
         ),
         border: Border.all(color: AppTheme.createProfileInputBgColor, width: 2),
       ),
       child: GestureDetector(
         onTap: () {
-          // TODO: Add area functionality
+          _showAddAreaBottomSheet(viewModel);
         },
         child: Center(
           child: Icon(
@@ -1015,6 +1019,283 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           ),
         ),
       ),
+    );
+  }
+
+  Future<void> _showAddAreaBottomSheet(DashboardViewModel viewModel) async {
+    final areasService = AreasService();
+    final controller = TextEditingController();
+
+    await showAppBottomSheet<void>(
+      context,
+      builder: (sheetContext) {
+        bool isSubmitting = false;
+        String? errorText;
+
+        return StatefulBuilder(
+          builder: (context, setState) {
+            Future<void> submit() async {
+              final raw = controller.text.trim();
+              if (raw.isEmpty) {
+                setState(() => errorText = 'Please enter an area name');
+                return;
+              }
+
+              final exists = areasService.areas.any(
+                (a) => a.name.trim().toLowerCase() == raw.toLowerCase(),
+              );
+              if (exists) {
+                setState(() => errorText = 'Area name already exists');
+                return;
+              }
+
+              setState(() {
+                isSubmitting = true;
+                errorText = null;
+              });
+
+              Map<String, dynamic>? resp = await viewModel.sendWebSocketCommand(
+                'config/area_registry/create',
+                {'name': raw},
+              );
+
+              if (!mounted) return;
+
+              // Fallback: if the viewModel WS call returns no response, try using
+              // the singleton websocket directly (it can reconnect using stored token).
+              if (resp == null) {
+                final ws = HomeAssistantWebSocket();
+                resp = await ws.sendCommand(
+                  'config/area_registry/create',
+                  {'name': raw},
+                );
+              }
+
+              if (!mounted) return;
+
+              if (resp == null || resp['success'] != true) {
+                final err = resp?['error'];
+                String msg;
+                if (err is Map) {
+                  msg = (err['message'] ?? err['code'] ?? 'Failed to create area')
+                      .toString();
+                } else if (err != null) {
+                  msg = err.toString();
+                } else {
+                  msg =
+                      'Failed to create area. Please check connection and admin permissions.';
+                }
+
+                setState(() {
+                  isSubmitting = false;
+                  errorText = msg;
+                });
+                return;
+              }
+
+              // Refresh areas list so UI updates immediately.
+              final listResp = await viewModel.sendWebSocketCommand(
+                'config/area_registry/list',
+                {'id': 2, 'type': 'config/area_registry/list'},
+              );
+
+              if (listResp != null && listResp['success'] == true) {
+                final areasList = listResp['result'] as List<dynamic>?;
+                if (areasList != null) {
+                  areasService.setAreasFromData(areasList);
+                  // Force a rebuild by notifying listeners
+                  areasService.notifyListeners();
+                }
+              }
+
+              // Refresh devices (safe even if new area has none)
+              await viewModel.fetchDevicesForAllAreas();
+
+              if (!mounted) return;
+              Navigator.of(sheetContext).pop();
+            }
+
+            final bottomInset = MediaQuery.viewInsetsOf(sheetContext).bottom;
+
+            return AnimatedPadding(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              padding: EdgeInsets.only(bottom: bottomInset),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Add Area',
+                            style: AppTextStyles.h3(
+                              color: AppTheme.createProfileTitleColor,
+                            ).copyWith(fontWeight: FontWeight.w700),
+                            textAlign: TextAlign.center,
+                          ),
+                          SizedBox(
+                            height: ResponsiveUtils.getResponsiveSpacing(
+                              sheetContext,
+                              AppSpacing.s16,
+                            ),
+                          ),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: AppTheme.createProfileInputBgColor,
+                              borderRadius: BorderRadius.circular(
+                                ResponsiveUtils.getResponsiveSpacing(
+                                  sheetContext,
+                                  AppSpacing.s12,
+                                ),
+                              ),
+                              border: Border.all(
+                                color: AppTheme.createProfileHintColor.withValues(
+                                  alpha: 0.3,
+                                ),
+                                width: 1,
+                              ),
+                            ),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: ResponsiveUtils.getResponsiveSpacing(
+                                sheetContext,
+                                AppSpacing.s12,
+                              ),
+                            ),
+                            child: TextField(
+                              controller: controller,
+                              enabled: !isSubmitting,
+                              decoration: InputDecoration(
+                                hintText: 'Area name',
+                                hintStyle: AppTextStyles.body(
+                                  color: AppTheme.createProfileHintColor,
+                                ),
+                                border: InputBorder.none,
+                              ),
+                              style: AppTextStyles.body(
+                                color: AppTheme.createProfileTitleColor,
+                              ),
+                              textInputAction: TextInputAction.done,
+                              onSubmitted: (_) => submit(),
+                            ),
+                          ),
+                          if (errorText != null) ...[
+                            SizedBox(
+                              height: ResponsiveUtils.getResponsiveSpacing(
+                                sheetContext,
+                                AppSpacing.s12,
+                              ),
+                            ),
+                            Text(
+                              errorText!,
+                              style: AppTextStyles.bodySmall(
+                                color: AppTheme.createProfileErrorTextColor,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    height: ResponsiveUtils.getResponsiveSpacing(
+                      sheetContext,
+                      AppSpacing.s12,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: isSubmitting
+                              ? null
+                              : () => Navigator.of(sheetContext).pop(),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(
+                              color: AppTheme.createProfileHintColor.withValues(
+                                alpha: 0.5,
+                              ),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                ResponsiveUtils.getResponsiveSpacing(
+                                  sheetContext,
+                                  AppSpacing.s12,
+                                ),
+                              ),
+                            ),
+                          ),
+                          child: Text(
+                            'Cancel',
+                            style: AppTextStyles.button(
+                              color: AppTheme.createProfileTitleColor,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: ResponsiveUtils.getResponsiveSpacing(
+                          sheetContext,
+                          AppSpacing.s12,
+                        ),
+                      ),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: isSubmitting ? null : submit,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.splashButtonBackgroundColor,
+                            disabledBackgroundColor:
+                                AppTheme.splashButtonBackgroundColor.withValues(
+                              alpha: 0.5,
+                            ),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                ResponsiveUtils.getResponsiveSpacing(
+                                  sheetContext,
+                                  AppSpacing.s12,
+                                ),
+                              ),
+                            ),
+                          ),
+                          child: isSubmitting
+                              ? SizedBox(
+                                  width: ResponsiveUtils.getResponsiveIconSize(
+                                    sheetContext,
+                                    AppSpacing.s20,
+                                  ),
+                                  height: ResponsiveUtils.getResponsiveIconSize(
+                                    sheetContext,
+                                    AppSpacing.s20,
+                                  ),
+                                  child: const CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                  ),
+                                )
+                              : Text(
+                                  'Create',
+                                  style: AppTextStyles.button(
+                                    color: AppTheme.textWhite,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -1099,6 +1380,17 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         colors: [const Color(0xFF9C27B0), const Color(0xFFBA68C8)],
       );
     }
+
+    // Random (but deterministic) gradient for custom/new areas.
+    final rand = Random(normalizedName.hashCode);
+    final hue = rand.nextDouble() * 360.0;
+    final base = HSLColor.fromAHSL(1.0, hue, 0.55, 0.55).toColor();
+    final light = HSLColor.fromAHSL(1.0, hue, 0.55, 0.72).toColor();
+    return LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [base, light],
+    );
 
     // Default gradients based on index
     final gradients = [

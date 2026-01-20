@@ -10,6 +10,7 @@ import '../services/server_manager.dart';
 import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
 import '../viewmodels/login_viewmodel.dart';
+import 'app_bottom_sheet.dart';
 
 class AddDeviceDetailsInputDialog extends StatefulWidget {
   final String? deviceName;
@@ -278,38 +279,51 @@ class _AddDeviceDetailsInputDialogState
                               ),
                             );
                           }),
-                          // GestureDetector(
-                          //   onTap: () {
-                          //     setState(() {
-                          //       _isAddingNewArea = true;
-                          //       _isDropdownOpen = false;
-                          //     });
-                          //     _hideDropdownOverlay();
-                          //   },
-                          //   child: Container(
-                          //     width: double.infinity,
-                          //     padding: EdgeInsets.symmetric(
-                          //       horizontal: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
-                          //       vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
-                          //     ),
-                          //     decoration: BoxDecoration(
-                          //       border: Border(
-                          //         top: BorderSide(
-                          //           color: AppTheme.addDeviceDialogInputBorder.withOpacity(0.3),
-                          //           width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s1),
-                          //         ),
-                          //       ),
-                          //     ),
-                          //     child: Text(
-                          //       'Add new Area',
-                          //       style: AppTextStyles.body(
-                          //         color: AppTheme.addDeviceDialogTextColor,
-                          //       ).copyWith(
-                          //         fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
-                          //       ),
-                          //     ),
-                          //   ),
-                          // ),
+                          GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _isDropdownOpen = false;
+                                _isAddingNewArea = false;
+                              });
+                              _hideDropdownOverlay();
+                              _showAddAreaBottomSheet();
+                            },
+                            child: Container(
+                              width: double.infinity,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: ResponsiveUtils.getResponsiveSpacing(
+                                  context,
+                                  AppSpacing.s16,
+                                ),
+                                vertical: ResponsiveUtils.getResponsiveSpacing(
+                                  context,
+                                  AppSpacing.s16,
+                                ),
+                              ),
+                              decoration: BoxDecoration(
+                                border: Border(
+                                  top: BorderSide(
+                                    color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+                                    width: ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s1,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              child: Text(
+                                'Add new Area',
+                                style: AppTextStyles.body(
+                                  color: AppTheme.splashButtonBackgroundColor,
+                                ).copyWith(
+                                  fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                    context,
+                                    16,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     );
@@ -328,6 +342,282 @@ class _AddDeviceDetailsInputDialogState
   void _hideDropdownOverlay() {
     _overlayEntry?.remove();
     _overlayEntry = null;
+  }
+
+  Future<void> _showAddAreaBottomSheet() async {
+    final controller = TextEditingController();
+
+    await showAppBottomSheet<void>(
+      context,
+      builder: (sheetContext) {
+        bool isSubmitting = false;
+        String? errorText;
+
+        return StatefulBuilder(
+          builder: (context, setState) {
+            Future<void> submit() async {
+              final raw = controller.text.trim();
+              if (raw.isEmpty) {
+                setState(() => errorText = 'Please enter an area name');
+                return;
+              }
+
+              final exists = _areasService.areas.any(
+                (a) => a.name.trim().toLowerCase() == raw.toLowerCase(),
+              );
+              if (exists) {
+                setState(() => errorText = 'Area name already exists');
+                return;
+              }
+
+              setState(() {
+                isSubmitting = true;
+                errorText = null;
+              });
+
+              try {
+                final loginViewModel = Provider.of<LoginViewModel>(
+                  sheetContext,
+                  listen: false,
+                );
+                final tokenData = await loginViewModel.getStoredTokenData();
+                if (tokenData == null) {
+                  throw Exception('No access token available');
+                }
+
+                final accessToken = tokenData['access_token'] as String;
+                final websocket = HomeAssistantWebSocket();
+                final connected = await websocket.connect(accessToken);
+                if (!connected) {
+                  throw Exception('Failed to connect to WebSocket');
+                }
+
+                final createResp = await websocket.sendCommand(
+                  'config/area_registry/create',
+                  {'id': 1, 'type': 'config/area_registry/create', 'name': raw},
+                );
+
+                if (createResp == null || createResp['success'] != true) {
+                  final msg = (createResp?['error']?['message'] ??
+                          'Failed to create area')
+                      .toString();
+                  throw Exception(msg);
+                }
+
+                // Refresh areas and auto-select the new one
+                final listResp = await websocket.sendCommand(
+                  'config/area_registry/list',
+                  {'id': 2, 'type': 'config/area_registry/list'},
+                );
+                if (listResp != null && listResp['success'] == true) {
+                  final areasList = listResp['result'] as List<dynamic>?;
+                  if (areasList != null) {
+                    _areasService.setAreasFromData(areasList);
+                    // Force a rebuild by notifying listeners
+                    _areasService.notifyListeners();
+                  }
+                }
+
+                if (!mounted) return;
+                setState(() => isSubmitting = false);
+                this.setState(() {
+                  _selectedArea = raw;
+                });
+
+                if (mounted) {
+                  Navigator.of(sheetContext).pop();
+                }
+              } catch (e) {
+                if (!mounted) return;
+                setState(() {
+                  isSubmitting = false;
+                  errorText = e.toString().replaceFirst('Exception: ', '');
+                });
+              }
+            }
+
+            final bottomInset = MediaQuery.viewInsetsOf(sheetContext).bottom;
+
+            return AnimatedPadding(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              padding: EdgeInsets.only(bottom: bottomInset),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Add Area',
+                            style: AppTextStyles.h3(
+                              color: AppTheme.createProfileTitleColor,
+                            ).copyWith(fontWeight: FontWeight.w700),
+                            textAlign: TextAlign.center,
+                          ),
+                          SizedBox(
+                            height: ResponsiveUtils.getResponsiveSpacing(
+                              sheetContext,
+                              AppSpacing.s16,
+                            ),
+                          ),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: AppTheme.createProfileInputBgColor,
+                              borderRadius: BorderRadius.circular(
+                                ResponsiveUtils.getResponsiveSpacing(
+                                  sheetContext,
+                                  AppSpacing.s12,
+                                ),
+                              ),
+                              border: Border.all(
+                                color: AppTheme.createProfileHintColor.withValues(
+                                  alpha: 0.3,
+                                ),
+                                width: 1,
+                              ),
+                            ),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: ResponsiveUtils.getResponsiveSpacing(
+                                sheetContext,
+                                AppSpacing.s12,
+                              ),
+                            ),
+                            child: TextField(
+                              controller: controller,
+                              enabled: !isSubmitting,
+                              decoration: InputDecoration(
+                                hintText: 'Area name',
+                                hintStyle: AppTextStyles.body(
+                                  color: AppTheme.createProfileHintColor,
+                                ),
+                                border: InputBorder.none,
+                              ),
+                              style: AppTextStyles.body(
+                                color: AppTheme.createProfileTitleColor,
+                              ),
+                              textInputAction: TextInputAction.done,
+                              onSubmitted: (_) => submit(),
+                            ),
+                          ),
+                          if (errorText != null) ...[
+                            SizedBox(
+                              height: ResponsiveUtils.getResponsiveSpacing(
+                                sheetContext,
+                                AppSpacing.s12,
+                              ),
+                            ),
+                            Text(
+                              errorText!,
+                              style: AppTextStyles.bodySmall(
+                                color: AppTheme.createProfileErrorTextColor,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    height: ResponsiveUtils.getResponsiveSpacing(
+                      sheetContext,
+                      AppSpacing.s12,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: isSubmitting
+                              ? null
+                              : () => Navigator.of(sheetContext).pop(),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(
+                              color: AppTheme.createProfileHintColor.withValues(
+                                alpha: 0.5,
+                              ),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                ResponsiveUtils.getResponsiveSpacing(
+                                  sheetContext,
+                                  AppSpacing.s12,
+                                ),
+                              ),
+                            ),
+                          ),
+                          child: Text(
+                            'Cancel',
+                            style: AppTextStyles.button(
+                              color: AppTheme.createProfileTitleColor,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: ResponsiveUtils.getResponsiveSpacing(
+                          sheetContext,
+                          AppSpacing.s12,
+                        ),
+                      ),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: isSubmitting ? null : submit,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.splashButtonBackgroundColor,
+                            disabledBackgroundColor:
+                                AppTheme.splashButtonBackgroundColor.withValues(
+                              alpha: 0.5,
+                            ),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                ResponsiveUtils.getResponsiveSpacing(
+                                  sheetContext,
+                                  AppSpacing.s12,
+                                ),
+                              ),
+                            ),
+                          ),
+                          child: isSubmitting
+                              ? SizedBox(
+                                  width: ResponsiveUtils.getResponsiveIconSize(
+                                    sheetContext,
+                                    AppSpacing.s20,
+                                  ),
+                                  height: ResponsiveUtils.getResponsiveIconSize(
+                                    sheetContext,
+                                    AppSpacing.s20,
+                                  ),
+                                  child: const CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                  ),
+                                )
+                              : Text(
+                                  'Create',
+                                  style: AppTextStyles.button(
+                                    color: AppTheme.textWhite,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -555,200 +845,8 @@ class _AddDeviceDetailsInputDialogState
           ),
 
           // New Area Input (shown when "Add new Area" is selected)
-          if (_isAddingNewArea)
-            Positioned(
-              top: ResponsiveUtils.getResponsiveSpacing(
-                context,
-                AppSpacing.s64,
-              ),
-              left: 0,
-              right: 0,
-              child: GestureDetector(
-                onTap: () {
-                  // Prevent closing when tapping inside new area input
-                },
-                child: Material(
-                  color: Colors.transparent,
-                  child: Container(
-                    padding: EdgeInsets.all(
-                      ResponsiveUtils.getResponsiveSpacing(
-                        context,
-                        AppSpacing.s16,
-                      ),
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.backgroundWhite,
-                      borderRadius: BorderRadius.circular(
-                        ResponsiveUtils.getResponsiveSpacing(
-                          context,
-                          AppSpacing.s8,
-                        ),
-                      ),
-                      border: Border.all(
-                        color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
-                        width: ResponsiveUtils.getResponsiveSpacing(
-                          context,
-                          AppSpacing.s1,
-                        ),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Enter new area name',
-                          style:
-                              AppTextStyles.body(
-                                color: AppTheme.createProfileTitleColor,
-                              ).copyWith(
-                                fontSize: ResponsiveUtils.getResponsiveFontSize(
-                                  context,
-                                  14,
-                                ),
-                              ),
-                        ),
-                        SizedBox(
-                          height: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s8,
-                          ),
-                        ),
-                        TextField(
-                          controller: _newAreaController,
-                          autofocus: true,
-                          style:
-                              AppTextStyles.body(
-                                color: AppTheme.createProfileTitleColor,
-                              ).copyWith(
-                                fontSize: ResponsiveUtils.getResponsiveFontSize(
-                                  context,
-                                  16,
-                                ),
-                              ),
-                          decoration: InputDecoration(
-                            hintText: 'Area name',
-                            hintStyle:
-                                AppTextStyles.body(
-                                  color: AppTheme.createProfileTitleColor
-                                      .withOpacity(0.5),
-                                ).copyWith(
-                                  fontSize:
-                                      ResponsiveUtils.getResponsiveFontSize(
-                                        context,
-                                        16,
-                                      ),
-                                ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(
-                                ResponsiveUtils.getResponsiveSpacing(
-                                  context,
-                                  AppSpacing.s8,
-                                ),
-                              ),
-                              borderSide: BorderSide(
-                                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
-                                width: ResponsiveUtils.getResponsiveSpacing(
-                                  context,
-                                  AppSpacing.s1,
-                                ),
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(
-                                ResponsiveUtils.getResponsiveSpacing(
-                                  context,
-                                  AppSpacing.s8,
-                                ),
-                              ),
-                              borderSide: BorderSide(
-                                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
-                                width: ResponsiveUtils.getResponsiveSpacing(
-                                  context,
-                                  AppSpacing.s1,
-                                ),
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(
-                                ResponsiveUtils.getResponsiveSpacing(
-                                  context,
-                                  AppSpacing.s8,
-                                ),
-                              ),
-                              borderSide: BorderSide(
-                                color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
-                                width: ResponsiveUtils.getResponsiveSpacing(
-                                  context,
-                                  AppSpacing.s2,
-                                ),
-                              ),
-                            ),
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: ResponsiveUtils.getResponsiveSpacing(
-                                context,
-                                AppSpacing.s16,
-                              ),
-                              vertical: ResponsiveUtils.getResponsiveSpacing(
-                                context,
-                                AppSpacing.s16,
-                              ),
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          height: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s16,
-                          ),
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            TextButton(
-                              onPressed: () {
-                                setState(() {
-                                  _isAddingNewArea = false;
-                                  _newAreaController.clear();
-                                });
-                              },
-                              child: Text(
-                                'Cancel',
-                                style: AppTextStyles.body(
-                                  color: AppTheme.createProfileTitleColor,
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              width: ResponsiveUtils.getResponsiveSpacing(
-                                context,
-                                AppSpacing.s16,
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () {
-                                if (_newAreaController.text.isNotEmpty) {
-                                  setState(() {
-                                    _selectedArea = _newAreaController.text;
-                                    _isAddingNewArea = false;
-                                    _newAreaController.clear();
-                                  });
-                                }
-                              },
-                              child: Text(
-                                'Add',
-                                style: AppTextStyles.body(
-                                  color: AppTheme.splashButtonBackgroundColor,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          // (Removed) Inline "new area" popup UI.
+          // Use the bottom sheet flow via the dropdown item "Add new Area".
         ],
       ),
     );
