@@ -320,7 +320,10 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
       future: _getUserName(),
       builder: (context, snapshot) {
         final userName = snapshot.data ?? 'User';
-        final viewModel = Provider.of<DashboardViewModel>(context, listen: false);
+        final viewModel = Provider.of<DashboardViewModel>(
+          context,
+          listen: false,
+        );
 
         String? headerWeatherCondition;
         for (final device in viewModel.devices) {
@@ -430,7 +433,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 ),
               ),
               // Cloud Icon
-              if(headerWeatherCondition != null)...[
+              if (headerWeatherCondition != null) ...[
                 Icon(
                   _getWeatherConditionIcon(headerWeatherCondition),
                   size: ResponsiveUtils.getResponsiveIconSize(context, 24),
@@ -712,6 +715,10 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     final gradient = _getAreaGradient(areaName, index);
     final bgImagePath = _getAreaBackgroundImagePath(areaName);
     final newAreaIconAssetPath = _getNewAreaIconAssetPath(areaName);
+    final cardWidth = MediaQuery.sizeOf(context).width * 0.35;
+    final gradientStartColor = gradient.colors.isNotEmpty
+        ? gradient.colors.first
+        : AppTheme.splashButtonBackgroundColor;
     final isOn = _getAreaToggleState(viewModel, areaId);
     IconData? iconData;
     String? iconPath;
@@ -737,13 +744,13 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     }
 
     return Container(
-      width: MediaQuery.sizeOf(context).width * 0.35,
+      width: cardWidth,
       margin: EdgeInsets.only(
         right: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
       ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(
-          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48),
         ),
         gradient: bgImagePath == null ? gradient : null,
       ),
@@ -754,12 +761,9 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
             Positioned.fill(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(
-                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48),
                 ),
-                child: Image.asset(
-                  bgImagePath,
-                  fit: BoxFit.cover,
-                ),
+                child: Image.asset(bgImagePath, fit: BoxFit.cover),
               ),
             ),
 
@@ -767,7 +771,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           Positioned.fill(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(
-                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48),
               ),
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -795,55 +799,57 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
             ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Icon
-                newAreaIconAssetPath != null
-                    ? Image.asset(
-                        newAreaIconAssetPath,
-                        width: ResponsiveUtils.getResponsiveIconSize(
-                          context,
-                          48,
-                        ),
-                        height: ResponsiveUtils.getResponsiveIconSize(
-                          context,
-                          48,
-                        ),
-                        fit: BoxFit.contain,
-                      )
-                    : iconData != null
-                    ? Icon(
-                        iconData,
-                        size: ResponsiveUtils.getResponsiveIconSize(
-                          context,
-                          48,
-                        ),
-                        color: AppTheme.textWhite,
-                      )
-                    : iconPath != null
-                    ? SvgPicture.asset(
-                        iconPath,
-                        width: ResponsiveUtils.getResponsiveIconSize(
-                          context,
-                          48,
-                        ),
-                        height: ResponsiveUtils.getResponsiveIconSize(
-                          context,
-                          48,
-                        ),
-                        colorFilter: ColorFilter.mode(
-                          AppTheme.textWhite,
-                          BlendMode.srcIn,
-                        ),
-                      )
-                    : Icon(
-                        Icons.home,
-                        size: ResponsiveUtils.getResponsiveIconSize(
-                          context,
-                          48,
-                        ),
-                        color: AppTheme.textWhite,
-                      ),
+                Center(
+                  child: newAreaIconAssetPath != null
+                      ? Image.asset(
+                          newAreaIconAssetPath,
+                          width: ResponsiveUtils.getResponsiveIconSize(
+                            context,
+                            72,
+                          ),
+                          height: ResponsiveUtils.getResponsiveIconSize(
+                            context,
+                            72,
+                          ),
+                          fit: BoxFit.contain,
+                        )
+                      : iconData != null
+                          ? Icon(
+                              iconData,
+                              size: ResponsiveUtils.getResponsiveIconSize(
+                                context,
+                                72,
+                              ),
+                              color: AppTheme.textWhite,
+                            )
+                          : iconPath != null
+                              ? SvgPicture.asset(
+                                  iconPath,
+                                  width: ResponsiveUtils.getResponsiveIconSize(
+                                    context,
+                                    72,
+                                  ),
+                                  height: ResponsiveUtils.getResponsiveIconSize(
+                                    context,
+                                    72,
+                                  ),
+                                  colorFilter: ColorFilter.mode(
+                                    AppTheme.textWhite,
+                                    BlendMode.srcIn,
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.home,
+                                  size: ResponsiveUtils.getResponsiveIconSize(
+                                    context,
+                                    72,
+                                  ),
+                                  color: AppTheme.textWhite,
+                                ),
+                ),
                 SizedBox(
                   height: ResponsiveUtils.getResponsiveSpacing(
                     context,
@@ -853,6 +859,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 // Area Name
                 Text(
                   areaName,
+                  textAlign: TextAlign.center,
                   style: AppTextStyles.body(color: AppTheme.textWhite).copyWith(
                     fontWeight: FontWeight.bold,
                     fontSize: ResponsiveUtils.getResponsiveFontSize(
@@ -870,6 +877,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 // Device Count
                 Text(
                   '$deviceCount Devices',
+                  textAlign: TextAlign.center,
                   style:
                       AppTextStyles.bodySmall(
                         color: AppTheme.textWhite.withOpacity(0.9),
@@ -887,69 +895,83 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                   onTap: () {
                     _toggleAreaDevices(viewModel, areaId, !isOn);
                   },
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Container(
-                        width: ResponsiveUtils.getResponsiveSpacing(
-                          context,
-                          AppSpacing.s48,
-                        ),
-                        height: ResponsiveUtils.getResponsiveSpacing(
-                          context,
-                          AppSpacing.s32,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isOn
-                              ? Colors.yellow
-                              : AppTheme.textWhite.withOpacity(0.3),
-                          borderRadius: BorderRadius.circular(
-                            ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s16,
-                            ),
-                          ),
-                        ),
-                        child: Stack(
-                          children: [
-                            AnimatedPositioned(
-                              duration: const Duration(milliseconds: 200),
-                              curve: Curves.easeInOut,
-                              left: isOn
-                                  ? ResponsiveUtils.getResponsiveSpacing(
-                                      context,
-                                      AppSpacing.s24,
-                                    )
-                                  : ResponsiveUtils.getResponsiveSpacing(
-                                      context,
-                                      AppSpacing.s2,
-                                    ),
-                              top: ResponsiveUtils.getResponsiveSpacing(
-                                context,
-                                AppSpacing.s2,
-                              ),
-                              child: Container(
-                                width: ResponsiveUtils.getResponsiveSpacing(
-                                  context,
-                                  AppSpacing.s24,
-                                ),
-                                height: ResponsiveUtils.getResponsiveSpacing(
-                                  context,
-                                  AppSpacing.s24,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.textWhite,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                  child: Center(
+                    child: SizedBox(
+                      width: cardWidth * 0.5,
+                      child: _buildAreaTogglePill(
+                        isOn: isOn,
+                        accentColor: gradientStartColor,
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAreaTogglePill({
+    required bool isOn,
+    required Color accentColor,
+  }) {
+    final height = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s32);
+    final knobSize = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24);
+    final padding = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4);
+    final radius = height / 2;
+
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: AppTheme.backgroundWhite.withValues(alpha: 0.75),
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: Stack(
+        children: [
+          // Labels
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s12,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Off',
+                  style: AppTextStyles.bodySmall(
+                    color: accentColor.withValues(alpha: isOn ? 0.5 : 1.0),
+                  ),
+                ),
+                Text(
+                  'On',
+                  style: AppTextStyles.bodySmall(
+                    color: accentColor.withValues(alpha: isOn ? 1.0 : 0.5),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Knob
+          AnimatedAlign(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeInOut,
+            alignment: isOn ? Alignment.centerRight : Alignment.centerLeft,
+            child: Padding(
+              padding: EdgeInsets.all(padding),
+              child: Container(
+                width: knobSize,
+                height: knobSize,
+                decoration: BoxDecoration(
+                  color: accentColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
             ),
           ),
         ],
@@ -989,13 +1011,15 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     final normalizedName = areaName.toLowerCase();
 
     // These are the bg assets currently present in assets/images/
-    if (normalizedName.contains('living') || normalizedName.contains('lounge')) {
+    if (normalizedName.contains('living') ||
+        normalizedName.contains('lounge')) {
       return 'assets/images/livingroom_bg.png';
     }
     if (normalizedName.contains('kitchen')) {
       return 'assets/images/kitchen_bg.png';
     }
-    if (normalizedName.contains('bedroom') || normalizedName.contains('bed room')) {
+    if (normalizedName.contains('bedroom') ||
+        normalizedName.contains('bed room')) {
       return 'assets/images/bedroom_bg.png';
     }
     if (normalizedName.contains('garage')) {
@@ -1009,13 +1033,15 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     final normalizedName = areaName.toLowerCase();
 
     // Prefer new_{area}.png icons when available.
-    if (normalizedName.contains('living') || normalizedName.contains('lounge')) {
+    if (normalizedName.contains('living') ||
+        normalizedName.contains('lounge')) {
       return 'assets/images/new_livingroom.png';
     }
     if (normalizedName.contains('kitchen')) {
       return 'assets/images/new_kitchen.png';
     }
-    if (normalizedName.contains('bedroom') || normalizedName.contains('bed room')) {
+    if (normalizedName.contains('bedroom') ||
+        normalizedName.contains('bed room')) {
       return 'assets/images/new_bedroom.png';
     }
     if (normalizedName.contains('garage')) {
@@ -1034,26 +1060,26 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
       return LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [const Color(0xFF4A90E2), const Color(0xFF5BA3F5)],
+        colors: [const Color(0xFF2E8BC5), const Color(0xFF5BA3F5)],
       );
     } else if (normalizedName.contains('kitchen')) {
       return LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [const Color(0xFFFFA726), const Color(0xFFFFB74D)],
+        colors: [const Color(0xFFC59C2E), const Color(0xFFFFB74D)],
       );
     } else if (normalizedName.contains('bedroom') ||
         normalizedName.contains('bed room')) {
       return LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [const Color(0xFF66BB6A), const Color(0xFF81C784)],
+        colors: [const Color(0xFF79C52E), const Color(0xFF81C784)],
       );
     } else if (normalizedName.contains('garage')) {
       return LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [const Color(0xFFEC407A), const Color(0xFFF48FB1)],
+        colors: [const Color(0xFFC52E6A), const Color(0xFFF48FB1)],
       );
     } else if (normalizedName.contains('office')) {
       return LinearGradient(
