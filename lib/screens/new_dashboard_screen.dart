@@ -73,6 +73,10 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
   final ValueNotifier<bool> _mdiIconsLoadedNotifier = ValueNotifier<bool>(
     false,
   ); // Notifier for MDI icon loading
+
+  // Temporary UI-only toggle state for testing area On/Off.
+  // Key: areaId, Value: isOn
+  final Map<String, bool> _areaToggleOverrides = {};
   @override
   void initState() {
     super.initState();
@@ -719,7 +723,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     final gradientStartColor = gradient.colors.isNotEmpty
         ? gradient.colors.first
         : AppTheme.splashButtonBackgroundColor;
-    final isOn = _getAreaToggleState(viewModel, areaId);
+    final isOn = _areaToggleOverrides[areaId] ?? _getAreaToggleState(viewModel, areaId);
     IconData? iconData;
     String? iconPath;
 
@@ -893,7 +897,10 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () {
-                    _toggleAreaDevices(viewModel, areaId, !isOn);
+                    // UI-only toggle for testing
+                    setState(() {
+                      _areaToggleOverrides[areaId] = !isOn;
+                    });
                   },
                   child: Center(
                     child: SizedBox(
@@ -934,7 +941,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         children: [
           // Label (only show current state)
           AnimatedAlign(
-            duration: const Duration(milliseconds: 200),
+            duration: const Duration(milliseconds: 300),
             curve: Curves.easeInOut,
             // Keep label away from the thumb: opposite side of knob.
             alignment: isOn ? Alignment.centerLeft : Alignment.centerRight,
