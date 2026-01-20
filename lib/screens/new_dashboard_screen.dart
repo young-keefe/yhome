@@ -711,6 +711,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
   }) {
     final gradient = _getAreaGradient(areaName, index);
     final bgImagePath = _getAreaBackgroundImagePath(areaName);
+    final newAreaIconAssetPath = _getNewAreaIconAssetPath(areaName);
     final isOn = _getAreaToggleState(viewModel, areaId);
     IconData? iconData;
     String? iconPath;
@@ -736,7 +737,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     }
 
     return Container(
-      width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s192),
+      width: MediaQuery.sizeOf(context).width * 0.35,
       margin: EdgeInsets.only(
         right: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
       ),
@@ -797,12 +798,25 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Icon
-                iconData != null
+                newAreaIconAssetPath != null
+                    ? Image.asset(
+                        newAreaIconAssetPath,
+                        width: ResponsiveUtils.getResponsiveIconSize(
+                          context,
+                          48,
+                        ),
+                        height: ResponsiveUtils.getResponsiveIconSize(
+                          context,
+                          48,
+                        ),
+                        fit: BoxFit.contain,
+                      )
+                    : iconData != null
                     ? Icon(
                         iconData,
                         size: ResponsiveUtils.getResponsiveIconSize(
                           context,
-                          32,
+                          48,
                         ),
                         color: AppTheme.textWhite,
                       )
@@ -811,11 +825,11 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                         iconPath,
                         width: ResponsiveUtils.getResponsiveIconSize(
                           context,
-                          32,
+                          48,
                         ),
                         height: ResponsiveUtils.getResponsiveIconSize(
                           context,
-                          32,
+                          48,
                         ),
                         colorFilter: ColorFilter.mode(
                           AppTheme.textWhite,
@@ -826,7 +840,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                         Icons.home,
                         size: ResponsiveUtils.getResponsiveIconSize(
                           context,
-                          32,
+                          48,
                         ),
                         color: AppTheme.textWhite,
                       ),
@@ -986,6 +1000,26 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     }
     if (normalizedName.contains('garage')) {
       return 'assets/images/garage_bg.png';
+    }
+
+    return null;
+  }
+
+  String? _getNewAreaIconAssetPath(String areaName) {
+    final normalizedName = areaName.toLowerCase();
+
+    // Prefer new_{area}.png icons when available.
+    if (normalizedName.contains('living') || normalizedName.contains('lounge')) {
+      return 'assets/images/new_livingroom.png';
+    }
+    if (normalizedName.contains('kitchen')) {
+      return 'assets/images/new_kitchen.png';
+    }
+    if (normalizedName.contains('bedroom') || normalizedName.contains('bed room')) {
+      return 'assets/images/new_bedroom.png';
+    }
+    if (normalizedName.contains('garage')) {
+      return 'assets/images/new_garage.png';
     }
 
     return null;
