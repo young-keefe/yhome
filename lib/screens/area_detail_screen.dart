@@ -6,7 +6,7 @@ import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
 import '../viewmodels/dashboard_viewmodel.dart';
 import '../widgets/bottom_navigation_widget.dart';
-import 'devices_screen.dart';
+import 'select_device_type_screen.dart';
 
 class AreaDetailScreen extends StatelessWidget {
   final String areaId;
@@ -100,9 +100,7 @@ class AreaDetailScreen extends StatelessWidget {
                               onAdd: () {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
-                                    builder: (_) => DevicesScreen(
-                                      initialAreaName: areaName,
-                                    ),
+                                    builder: (_) => const SelectDeviceTypeScreen(),
                                   ),
                                 );
                               },
@@ -118,9 +116,7 @@ class AreaDetailScreen extends StatelessWidget {
                               onAdd: () {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
-                                    builder: (_) => DevicesScreen(
-                                      initialAreaName: areaName,
-                                    ),
+                                    builder: (_) => const SelectDeviceTypeScreen(),
                                   ),
                                 );
                               },

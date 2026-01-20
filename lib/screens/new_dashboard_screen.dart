@@ -16,8 +16,8 @@ import '../utils/app_constants.dart';
 import '../utils/responsive_utils.dart';
 import '../viewmodels/dashboard_viewmodel.dart';
 import '../viewmodels/login_viewmodel.dart';
-import '../widgets/bottom_navigation_widget.dart';
 import '../widgets/app_bottom_sheet.dart';
+import '../widgets/bottom_navigation_widget.dart';
 import '../widgets/device_capabilities_dialog.dart';
 import '../widgets/light_control_widget.dart';
 import '../widgets/slider_widgets.dart';
@@ -207,7 +207,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                                     height:
                                         ResponsiveUtils.getResponsiveSpacing(
                                           context,
-                                          AppSpacing.s20,
+                                          AppSpacing.s12,
                                         ),
                                   ),
 
@@ -505,11 +505,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     }
 
     return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: ResponsiveUtils.getResponsiveSpacing(
-          context,
-          AppSpacing.s20,
-        ),
+      padding: EdgeInsets.only(
+        left: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
       ),
       child: Container(
         width: double.infinity,
@@ -521,12 +518,17 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              AppTheme.splashButtonBackgroundColor,
-              AppTheme.splashButtonBackgroundColor.withOpacity(0.8),
+              AppTheme.weatherCardBgColor,
+              AppTheme.weatherCardBgColor.withOpacity(0.7),
             ],
           ),
-          borderRadius: BorderRadius.circular(
-            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, 40),
+            ),
+            bottomLeft: Radius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, 40),
+            ),
           ),
         ),
         child: Row(
@@ -639,8 +641,10 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           builder: (context, child) {
             final areas = areasService.areas;
             final areaNames = areasService.getAreaNames();
-            
-            print('🔄 [Dashboard] ListenableBuilder rebuild - Areas count: ${areas.length}, Names: $areaNames');
+
+            print(
+              '🔄 [Dashboard] ListenableBuilder rebuild - Areas count: ${areas.length}, Names: $areaNames',
+            );
 
             if (areas.isEmpty) {
               return SizedBox(
@@ -731,7 +735,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     final gradientStartColor = gradient.colors.isNotEmpty
         ? gradient.colors.first
         : AppTheme.splashButtonBackgroundColor;
-    final isOn = _areaToggleOverrides[areaId] ?? _getAreaToggleState(viewModel, areaId);
+    final isOn =
+        _areaToggleOverrides[areaId] ?? _getAreaToggleState(viewModel, areaId);
     IconData? iconData;
     String? iconPath;
 
@@ -758,27 +763,21 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     return GestureDetector(
       onTap: () {
         if (areaId.isEmpty) return;
-        final existingViewModel =
-            Provider.of<DashboardViewModel>(context, listen: false);
+        final existingViewModel = Provider.of<DashboardViewModel>(
+          context,
+          listen: false,
+        );
         Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => ChangeNotifierProvider.value(
               value: existingViewModel,
-              child: AreaDetailScreen(
-                areaId: areaId,
-                areaName: areaName,
-              ),
+              child: AreaDetailScreen(areaId: areaId, areaName: areaName),
             ),
           ),
         );
       },
       onLongPress: () {
-        _showAreaOptionsBottomSheet(
-          viewModel,
-          areaName,
-          areaId,
-          deviceCount,
-        );
+        _showAreaOptionsBottomSheet(viewModel, areaName, areaId, deviceCount);
       },
       child: Container(
         width: cardWidth,
@@ -792,173 +791,177 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           gradient: bgImagePath == null ? gradient : null,
         ),
         child: Stack(
-        children: [
-          // Background image: assets/images/{area}_bg.png (when available)
-          if (bgImagePath != null)
+          children: [
+            // Background image: assets/images/{area}_bg.png (when available)
+            if (bgImagePath != null)
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(
+                    ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s48,
+                    ),
+                  ),
+                  child: Image.asset(bgImagePath, fit: BoxFit.cover),
+                ),
+              ),
+
+            // Overlay gradient (top 100% -> bottom transparent)
             Positioned.fill(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48),
                 ),
-                child: Image.asset(bgImagePath, fit: BoxFit.cover),
-              ),
-            ),
-
-          // Overlay gradient (top 100% -> bottom transparent)
-          Positioned.fill(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(
-                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48),
-              ),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      gradient.colors.isNotEmpty
-                          ? gradient.colors.first
-                          : AppTheme.splashButtonBackgroundColor,
-                      (gradient.colors.isNotEmpty
-                              ? gradient.colors.first
-                              : AppTheme.splashButtonBackgroundColor)
-                          .withOpacity(0.0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // Content
-          Padding(
-            padding: EdgeInsets.all(
-              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Icon
-                Center(
-                  child: newAreaIconAssetPath != null
-                      ? Image.asset(
-                          newAreaIconAssetPath,
-                          width: ResponsiveUtils.getResponsiveIconSize(
-                            context,
-                            72,
-                          ),
-                          height: ResponsiveUtils.getResponsiveIconSize(
-                            context,
-                            72,
-                          ),
-                          fit: BoxFit.contain,
-                        )
-                      : iconData != null
-                          ? Icon(
-                              iconData,
-                              size: ResponsiveUtils.getResponsiveIconSize(
-                                context,
-                                72,
-                              ),
-                              color: AppTheme.textWhite,
-                            )
-                          : iconPath != null
-                              ? SvgPicture.asset(
-                                  iconPath,
-                                  width: ResponsiveUtils.getResponsiveIconSize(
-                                    context,
-                                    72,
-                                  ),
-                                  height: ResponsiveUtils.getResponsiveIconSize(
-                                    context,
-                                    72,
-                                  ),
-                                  colorFilter: ColorFilter.mode(
-                                    AppTheme.textWhite,
-                                    BlendMode.srcIn,
-                                  ),
-                                )
-                              : Icon(
-                                  Icons.home,
-                                  size: ResponsiveUtils.getResponsiveIconSize(
-                                    context,
-                                    72,
-                                  ),
-                                  color: AppTheme.textWhite,
-                                ),
-                ),
-                SizedBox(
-                  height: ResponsiveUtils.getResponsiveSpacing(
-                    context,
-                    AppSpacing.s8,
-                  ),
-                ),
-                // Area Name
-                Text(
-                  areaName,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.body(color: AppTheme.textWhite).copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: ResponsiveUtils.getResponsiveFontSize(
-                      context,
-                      16,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        gradient.colors.isNotEmpty
+                            ? gradient.colors.first
+                            : AppTheme.splashButtonBackgroundColor,
+                        (gradient.colors.isNotEmpty
+                                ? gradient.colors.first
+                                : AppTheme.splashButtonBackgroundColor)
+                            .withOpacity(0.0),
+                      ],
                     ),
                   ),
                 ),
-                SizedBox(
-                  height: ResponsiveUtils.getResponsiveSpacing(
-                    context,
-                    AppSpacing.s4,
+              ),
+            ),
+
+            // Content
+            Padding(
+              padding: EdgeInsets.all(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Icon
+                  Center(
+                    child: newAreaIconAssetPath != null
+                        ? Image.asset(
+                            newAreaIconAssetPath,
+                            width: ResponsiveUtils.getResponsiveIconSize(
+                              context,
+                              72,
+                            ),
+                            height: ResponsiveUtils.getResponsiveIconSize(
+                              context,
+                              72,
+                            ),
+                            fit: BoxFit.contain,
+                          )
+                        : iconData != null
+                        ? Icon(
+                            iconData,
+                            size: ResponsiveUtils.getResponsiveIconSize(
+                              context,
+                              72,
+                            ),
+                            color: AppTheme.textWhite,
+                          )
+                        : iconPath != null
+                        ? SvgPicture.asset(
+                            iconPath,
+                            width: ResponsiveUtils.getResponsiveIconSize(
+                              context,
+                              72,
+                            ),
+                            height: ResponsiveUtils.getResponsiveIconSize(
+                              context,
+                              72,
+                            ),
+                            colorFilter: ColorFilter.mode(
+                              AppTheme.textWhite,
+                              BlendMode.srcIn,
+                            ),
+                          )
+                        : Icon(
+                            Icons.home,
+                            size: ResponsiveUtils.getResponsiveIconSize(
+                              context,
+                              72,
+                            ),
+                            color: AppTheme.textWhite,
+                          ),
                   ),
-                ),
-                // Device Count
-                Text(
-                  '$deviceCount Devices',
-                  textAlign: TextAlign.center,
-                  style:
-                      AppTextStyles.bodySmall(
-                        color: AppTheme.textWhite.withOpacity(0.9),
-                      ).copyWith(
-                        fontSize: ResponsiveUtils.getResponsiveFontSize(
-                          context,
-                          12,
+                  SizedBox(
+                    height: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s8,
+                    ),
+                  ),
+                  // Area Name
+                  Text(
+                    areaName,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.body(color: AppTheme.textWhite)
+                        .copyWith(
+                          fontWeight: FontWeight.bold,
+                          fontSize: ResponsiveUtils.getResponsiveFontSize(
+                            context,
+                            16,
+                          ),
+                        ),
+                  ),
+                  SizedBox(
+                    height: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s4,
+                    ),
+                  ),
+                  // Device Count
+                  Text(
+                    '$deviceCount Devices',
+                    textAlign: TextAlign.center,
+                    style:
+                        AppTextStyles.bodySmall(
+                          color: AppTheme.textWhite.withOpacity(0.9),
+                        ).copyWith(
+                          fontSize: ResponsiveUtils.getResponsiveFontSize(
+                            context,
+                            12,
+                          ),
+                        ),
+                  ),
+                  const Spacer(),
+                  // Toggle Switch
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () async {
+                      // For testing: call backend toggle and only flip UI if all calls succeed.
+                      final nextState = !isOn;
+                      final ok = await _toggleAreaDevices(
+                        viewModel,
+                        areaId,
+                        nextState,
+                      );
+
+                      if (!ok || !mounted) return;
+
+                      setState(() {
+                        _areaToggleOverrides[areaId] = nextState;
+                      });
+                    },
+                    child: Center(
+                      child: SizedBox(
+                        width: cardWidth * 0.5,
+                        child: _buildAreaTogglePill(
+                          isOn: isOn,
+                          accentColor: gradientStartColor,
                         ),
                       ),
-                ),
-                const Spacer(),
-                // Toggle Switch
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () async {
-                    // For testing: call backend toggle and only flip UI if all calls succeed.
-                    final nextState = !isOn;
-                    final ok = await _toggleAreaDevices(
-                      viewModel,
-                      areaId,
-                      nextState,
-                    );
-
-                    if (!ok || !mounted) return;
-
-                    setState(() {
-                      _areaToggleOverrides[areaId] = nextState;
-                    });
-                  },
-                  child: Center(
-                    child: SizedBox(
-                      width: cardWidth * 0.5,
-                      child: _buildAreaTogglePill(
-                        isOn: isOn,
-                        accentColor: gradientStartColor,
-                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
@@ -967,11 +970,23 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     required bool isOn,
     required Color accentColor,
   }) {
-    final height = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s32);
-    final knobSize = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24);
-    final padding = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s6);
+    final height = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s32,
+    );
+    final knobSize = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s24,
+    );
+    final padding = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s6,
+    );
     final radius = height / 2;
-    final safeEdge = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12);
+    final safeEdge = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s12,
+    );
     final labelClearance = knobSize + (padding * 2);
 
     return Container(
@@ -1095,10 +1110,9 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               // the singleton websocket directly (it can reconnect using stored token).
               if (resp == null) {
                 final ws = HomeAssistantWebSocket();
-                resp = await ws.sendCommand(
-                  'config/area_registry/create',
-                  {'name': raw},
-                );
+                resp = await ws.sendCommand('config/area_registry/create', {
+                  'name': raw,
+                });
               }
 
               if (!mounted) return;
@@ -1107,8 +1121,9 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 final err = resp?['error'];
                 String msg;
                 if (err is Map) {
-                  msg = (err['message'] ?? err['code'] ?? 'Failed to create area')
-                      .toString();
+                  msg =
+                      (err['message'] ?? err['code'] ?? 'Failed to create area')
+                          .toString();
                 } else if (err != null) {
                   msg = err.toString();
                 } else {
@@ -1127,19 +1142,26 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               await Future.delayed(const Duration(milliseconds: 400));
 
               // Refresh areas list so UI updates immediately.
-              print('➕ [Add Area] Before refresh - Current areas count: ${areasService.areas.length}');
-              
-              // Try viewModel WebSocket first
-              Map<String, dynamic>? listResp = await viewModel.sendWebSocketCommand(
-                'config/area_registry/list',
-                {'id': 2, 'type': 'config/area_registry/list'},
+              print(
+                '➕ [Add Area] Before refresh - Current areas count: ${areasService.areas.length}',
               );
 
-              print('➕ [Add Area] ViewModel WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}');
-              
+              // Try viewModel WebSocket first
+              Map<String, dynamic>? listResp = await viewModel
+                  .sendWebSocketCommand('config/area_registry/list', {
+                    'id': 2,
+                    'type': 'config/area_registry/list',
+                  });
+
+              print(
+                '➕ [Add Area] ViewModel WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}',
+              );
+
               // Fallback: if viewModel WebSocket fails, use singleton directly
               if (listResp == null || listResp['success'] != true) {
-                print('➕ [Add Area] ViewModel WebSocket failed, trying singleton WebSocket');
+                print(
+                  '➕ [Add Area] ViewModel WebSocket failed, trying singleton WebSocket',
+                );
                 try {
                   final loginViewModel = Provider.of<LoginViewModel>(
                     sheetContext,
@@ -1155,44 +1177,60 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                         'config/area_registry/list',
                         {'id': 2, 'type': 'config/area_registry/list'},
                       );
-                      print('➕ [Add Area] Singleton WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}');
+                      print(
+                        '➕ [Add Area] Singleton WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}',
+                      );
                     } else {
-                      print('➕ [Add Area] ERROR: Failed to connect singleton WebSocket');
+                      print(
+                        '➕ [Add Area] ERROR: Failed to connect singleton WebSocket',
+                      );
                     }
                   } else {
                     print('➕ [Add Area] ERROR: No access token available');
                   }
                 } catch (e) {
-                  print('➕ [Add Area] ERROR: Exception in singleton WebSocket fallback: $e');
+                  print(
+                    '➕ [Add Area] ERROR: Exception in singleton WebSocket fallback: $e',
+                  );
                 }
               }
 
               if (listResp != null && listResp['success'] == true) {
                 final areasList = listResp['result'] as List<dynamic>?;
-                print('➕ [Add Area] Areas list from response: ${areasList?.length ?? 0} areas');
+                print(
+                  '➕ [Add Area] Areas list from response: ${areasList?.length ?? 0} areas',
+                );
                 if (areasList != null) {
-                  print('➕ [Add Area] Calling setAreasFromData with ${areasList.length} areas');
+                  print(
+                    '➕ [Add Area] Calling setAreasFromData with ${areasList.length} areas',
+                  );
                   areasService.setAreasFromData(areasList);
-                  print('➕ [Add Area] After setAreasFromData - Areas count: ${areasService.areas.length}');
+                  print(
+                    '➕ [Add Area] After setAreasFromData - Areas count: ${areasService.areas.length}',
+                  );
                   // Force a rebuild by notifying listeners
                   print('➕ [Add Area] Calling notifyListeners()');
                   areasService.notifyListeners();
-                  print('➕ [Add Area] After notifyListeners() - Areas count: ${areasService.areas.length}');
+                  print(
+                    '➕ [Add Area] After notifyListeners() - Areas count: ${areasService.areas.length}',
+                  );
                 } else {
                   print('➕ [Add Area] ERROR: areasList is null');
                 }
               } else {
-                print('➕ [Add Area] ERROR: Response is null or not successful after all attempts');
+                print(
+                  '➕ [Add Area] ERROR: Response is null or not successful after all attempts',
+                );
               }
 
               // Refresh devices (safe even if new area has none)
               await viewModel.fetchDevicesForAllAreas();
 
               if (!mounted) return;
-              
+
               // Close bottom sheet first
               Navigator.of(sheetContext).pop();
-              
+
               // Trigger a rebuild of the dashboard screen using post-frame callback
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted) {
@@ -1242,9 +1280,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                                 ),
                               ),
                               border: Border.all(
-                                color: AppTheme.createProfileHintColor.withValues(
-                                  alpha: 0.3,
-                                ),
+                                color: AppTheme.createProfileHintColor
+                                    .withValues(alpha: 0.3),
                                 width: 1,
                               ),
                             ),
@@ -1336,11 +1373,11 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                         child: ElevatedButton(
                           onPressed: isSubmitting ? null : submit,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.splashButtonBackgroundColor,
-                            disabledBackgroundColor:
-                                AppTheme.splashButtonBackgroundColor.withValues(
-                              alpha: 0.5,
-                            ),
+                            backgroundColor:
+                                AppTheme.splashButtonBackgroundColor,
+                            disabledBackgroundColor: AppTheme
+                                .splashButtonBackgroundColor
+                                .withValues(alpha: 0.5),
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(
@@ -1402,8 +1439,9 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           children: [
             Text(
               areaName,
-              style: AppTextStyles.h3(color: AppTheme.createProfileTitleColor)
-                  .copyWith(fontWeight: FontWeight.w700),
+              style: AppTextStyles.h3(
+                color: AppTheme.createProfileTitleColor,
+              ).copyWith(fontWeight: FontWeight.w700),
               textAlign: TextAlign.center,
             ),
             SizedBox(
@@ -1532,25 +1570,19 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
 
               Map<String, dynamic>? resp = await viewModel.sendWebSocketCommand(
                 'config/area_registry/update',
-                {
-                  'area_id': areaId,
-                  'name': raw,
-                },
+                {'area_id': areaId, 'name': raw},
               );
 
               if (!mounted) return;
 
               if (resp == null) {
                 final ws = HomeAssistantWebSocket();
-                resp = await ws.sendCommand(
-                  'config/area_registry/update',
-                  {
-                    'id': DateTime.now().millisecondsSinceEpoch,
-                    'type': 'config/area_registry/update',
-                    'area_id': areaId,
-                    'name': raw,
-                  },
-                );
+                resp = await ws.sendCommand('config/area_registry/update', {
+                  'id': DateTime.now().millisecondsSinceEpoch,
+                  'type': 'config/area_registry/update',
+                  'area_id': areaId,
+                  'name': raw,
+                });
               }
 
               if (!mounted) return;
@@ -1559,8 +1591,9 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 final err = resp?['error'];
                 String msg;
                 if (err is Map) {
-                  msg = (err['message'] ?? err['code'] ?? 'Failed to update area')
-                      .toString();
+                  msg =
+                      (err['message'] ?? err['code'] ?? 'Failed to update area')
+                          .toString();
                 } else if (err != null) {
                   msg = err.toString();
                 } else {
@@ -1579,19 +1612,26 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               await Future.delayed(const Duration(milliseconds: 400));
 
               // Refresh areas list
-              print('✏️ [Edit Area] Before refresh - Current areas count: ${areasService.areas.length}');
-              
-              // Try viewModel WebSocket first
-              Map<String, dynamic>? listResp = await viewModel.sendWebSocketCommand(
-                'config/area_registry/list',
-                {'id': 3, 'type': 'config/area_registry/list'},
+              print(
+                '✏️ [Edit Area] Before refresh - Current areas count: ${areasService.areas.length}',
               );
 
-              print('✏️ [Edit Area] ViewModel WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}');
-              
+              // Try viewModel WebSocket first
+              Map<String, dynamic>? listResp = await viewModel
+                  .sendWebSocketCommand('config/area_registry/list', {
+                    'id': 3,
+                    'type': 'config/area_registry/list',
+                  });
+
+              print(
+                '✏️ [Edit Area] ViewModel WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}',
+              );
+
               // Fallback: if viewModel WebSocket fails, use singleton directly
               if (listResp == null || listResp['success'] != true) {
-                print('✏️ [Edit Area] ViewModel WebSocket failed, trying singleton WebSocket');
+                print(
+                  '✏️ [Edit Area] ViewModel WebSocket failed, trying singleton WebSocket',
+                );
                 try {
                   final loginViewModel = Provider.of<LoginViewModel>(
                     sheetContext,
@@ -1607,58 +1647,86 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                         'config/area_registry/list',
                         {'id': 3, 'type': 'config/area_registry/list'},
                       );
-                      print('✏️ [Edit Area] Singleton WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}');
+                      print(
+                        '✏️ [Edit Area] Singleton WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}',
+                      );
                     } else {
-                      print('✏️ [Edit Area] ERROR: Failed to connect singleton WebSocket');
+                      print(
+                        '✏️ [Edit Area] ERROR: Failed to connect singleton WebSocket',
+                      );
                     }
                   } else {
                     print('✏️ [Edit Area] ERROR: No access token available');
                   }
                 } catch (e) {
-                  print('✏️ [Edit Area] ERROR: Exception in singleton WebSocket fallback: $e');
+                  print(
+                    '✏️ [Edit Area] ERROR: Exception in singleton WebSocket fallback: $e',
+                  );
                 }
               }
 
               if (listResp != null && listResp['success'] == true) {
                 final areasList = listResp['result'] as List<dynamic>?;
-                print('✏️ [Edit Area] Areas list from response: ${areasList?.length ?? 0} areas');
+                print(
+                  '✏️ [Edit Area] Areas list from response: ${areasList?.length ?? 0} areas',
+                );
                 if (areasList != null) {
-                  print('✏️ [Edit Area] Calling setAreasFromData with ${areasList.length} areas');
+                  print(
+                    '✏️ [Edit Area] Calling setAreasFromData with ${areasList.length} areas',
+                  );
                   areasService.setAreasFromData(areasList);
-                  print('✏️ [Edit Area] After setAreasFromData - Areas count: ${areasService.areas.length}');
+                  print(
+                    '✏️ [Edit Area] After setAreasFromData - Areas count: ${areasService.areas.length}',
+                  );
                   print('✏️ [Edit Area] Calling notifyListeners()');
                   areasService.notifyListeners();
-                  print('✏️ [Edit Area] After notifyListeners() - Areas count: ${areasService.areas.length}');
+                  print(
+                    '✏️ [Edit Area] After notifyListeners() - Areas count: ${areasService.areas.length}',
+                  );
                 } else {
                   print('✏️ [Edit Area] ERROR: areasList is null');
                 }
               } else {
-                print('✏️ [Edit Area] ERROR: Response is null or not successful after all attempts');
+                print(
+                  '✏️ [Edit Area] ERROR: Response is null or not successful after all attempts',
+                );
               }
 
               // Refresh devices
               await viewModel.fetchDevicesForAllAreas();
 
               if (!mounted) return;
-              
+
               // Close bottom sheet first
               print('✏️ [Edit Area] Closing bottom sheet');
               Navigator.of(sheetContext).pop();
-              
+
               // Trigger a rebuild of the dashboard screen using post-frame callback
               print('✏️ [Edit Area] Scheduling post-frame callback');
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                print('✏️ [Edit Area] Post-frame callback executing - mounted: $mounted');
+                print(
+                  '✏️ [Edit Area] Post-frame callback executing - mounted: $mounted',
+                );
                 if (mounted) {
-                  print('✏️ [Edit Area] Calling setState() - Areas count before: ${areasService.areas.length}');
+                  print(
+                    '✏️ [Edit Area] Calling setState() - Areas count before: ${areasService.areas.length}',
+                  );
                   setState(() {});
-                  print('✏️ [Edit Area] After setState() - Areas count: ${areasService.areas.length}');
+                  print(
+                    '✏️ [Edit Area] After setState() - Areas count: ${areasService.areas.length}',
+                  );
                   // Force areas service to notify again to ensure UI updates
-                  print('✏️ [Edit Area] Calling notifyListeners() again in post-frame');
+                  print(
+                    '✏️ [Edit Area] Calling notifyListeners() again in post-frame',
+                  );
                   areasService.notifyListeners();
-                  print('✏️ [Edit Area] Final areas count: ${areasService.areas.length}');
+                  print(
+                    '✏️ [Edit Area] Final areas count: ${areasService.areas.length}',
+                  );
                 } else {
-                  print('✏️ [Edit Area] ERROR: Widget not mounted in post-frame callback');
+                  print(
+                    '✏️ [Edit Area] ERROR: Widget not mounted in post-frame callback',
+                  );
                 }
               });
             }
@@ -1702,9 +1770,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                                 ),
                               ),
                               border: Border.all(
-                                color: AppTheme.createProfileHintColor.withValues(
-                                  alpha: 0.3,
-                                ),
+                                color: AppTheme.createProfileHintColor
+                                    .withValues(alpha: 0.3),
                                 width: 1,
                               ),
                             ),
@@ -1796,11 +1863,11 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                         child: ElevatedButton(
                           onPressed: isSubmitting ? null : submit,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.splashButtonBackgroundColor,
-                            disabledBackgroundColor:
-                                AppTheme.splashButtonBackgroundColor.withValues(
-                              alpha: 0.5,
-                            ),
+                            backgroundColor:
+                                AppTheme.splashButtonBackgroundColor,
+                            disabledBackgroundColor: AppTheme
+                                .splashButtonBackgroundColor
+                                .withValues(alpha: 0.5),
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(
@@ -1854,7 +1921,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     int deviceCount,
   ) async {
     final areasService = AreasService();
-    
+
     await showAppBottomSheet<void>(
       context,
       builder: (sheetContext) {
@@ -1880,43 +1947,34 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
 
                   final unassignResp = await viewModel.sendWebSocketCommand(
                     'config/device_registry/update',
-                    {
-                      'device_id': deviceId,
-                      'area_id': null,
-                    },
+                    {'device_id': deviceId, 'area_id': null},
                   );
 
                   if (unassignResp == null) {
                     final ws = HomeAssistantWebSocket();
-                    await ws.sendCommand(
-                      'config/device_registry/update',
-                      {
-                        'id': DateTime.now().millisecondsSinceEpoch,
-                        'type': 'config/device_registry/update',
-                        'device_id': deviceId,
-                        'area_id': null,
-                      },
-                    );
+                    await ws.sendCommand('config/device_registry/update', {
+                      'id': DateTime.now().millisecondsSinceEpoch,
+                      'type': 'config/device_registry/update',
+                      'device_id': deviceId,
+                      'area_id': null,
+                    });
                   }
                 }
 
                 // Delete the area
-                Map<String, dynamic>? deleteResp =
-                    await viewModel.sendWebSocketCommand(
-                  'config/area_registry/delete',
-                  {'area_id': areaId},
-                );
+                Map<String, dynamic>? deleteResp = await viewModel
+                    .sendWebSocketCommand('config/area_registry/delete', {
+                      'area_id': areaId,
+                    });
 
                 if (deleteResp == null) {
                   final ws = HomeAssistantWebSocket();
-                  deleteResp = await ws.sendCommand(
-                    'config/area_registry/delete',
-                    {
-                      'id': DateTime.now().millisecondsSinceEpoch,
-                      'type': 'config/area_registry/delete',
-                      'area_id': areaId,
-                    },
-                  );
+                  deleteResp = await ws
+                      .sendCommand('config/area_registry/delete', {
+                        'id': DateTime.now().millisecondsSinceEpoch,
+                        'type': 'config/area_registry/delete',
+                        'area_id': areaId,
+                      });
                 }
 
                 if (!mounted) return;
@@ -1925,8 +1983,11 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                   final err = deleteResp?['error'];
                   String msg;
                   if (err is Map) {
-                    msg = (err['message'] ?? err['code'] ?? 'Failed to delete area')
-                        .toString();
+                    msg =
+                        (err['message'] ??
+                                err['code'] ??
+                                'Failed to delete area')
+                            .toString();
                   } else if (err != null) {
                     msg = err.toString();
                   } else {
@@ -1945,19 +2006,26 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 await Future.delayed(const Duration(milliseconds: 400));
 
                 // Refresh areas list
-                print('🗑️ [Delete Area] Before refresh - Current areas count: ${areasService.areas.length}');
-                
-                // Try viewModel WebSocket first
-                Map<String, dynamic>? listResp = await viewModel.sendWebSocketCommand(
-                  'config/area_registry/list',
-                  {'id': 4, 'type': 'config/area_registry/list'},
+                print(
+                  '🗑️ [Delete Area] Before refresh - Current areas count: ${areasService.areas.length}',
                 );
 
-                print('🗑️ [Delete Area] ViewModel WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}');
-                
+                // Try viewModel WebSocket first
+                Map<String, dynamic>? listResp = await viewModel
+                    .sendWebSocketCommand('config/area_registry/list', {
+                      'id': 4,
+                      'type': 'config/area_registry/list',
+                    });
+
+                print(
+                  '🗑️ [Delete Area] ViewModel WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}',
+                );
+
                 // Fallback: if viewModel WebSocket fails, use singleton directly
                 if (listResp == null || listResp['success'] != true) {
-                  print('🗑️ [Delete Area] ViewModel WebSocket failed, trying singleton WebSocket');
+                  print(
+                    '🗑️ [Delete Area] ViewModel WebSocket failed, trying singleton WebSocket',
+                  );
                   try {
                     final loginViewModel = Provider.of<LoginViewModel>(
                       sheetContext,
@@ -1973,61 +2041,91 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                           'config/area_registry/list',
                           {'id': 4, 'type': 'config/area_registry/list'},
                         );
-                        print('🗑️ [Delete Area] Singleton WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}');
+                        print(
+                          '🗑️ [Delete Area] Singleton WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}',
+                        );
                       } else {
-                        print('🗑️ [Delete Area] ERROR: Failed to connect singleton WebSocket');
+                        print(
+                          '🗑️ [Delete Area] ERROR: Failed to connect singleton WebSocket',
+                        );
                       }
                     } else {
-                      print('🗑️ [Delete Area] ERROR: No access token available');
+                      print(
+                        '🗑️ [Delete Area] ERROR: No access token available',
+                      );
                     }
                   } catch (e) {
-                    print('🗑️ [Delete Area] ERROR: Exception in singleton WebSocket fallback: $e');
+                    print(
+                      '🗑️ [Delete Area] ERROR: Exception in singleton WebSocket fallback: $e',
+                    );
                   }
                 }
 
                 if (listResp != null && listResp['success'] == true) {
                   final areasList = listResp['result'] as List<dynamic>?;
-                  print('🗑️ [Delete Area] Areas list from response: ${areasList?.length ?? 0} areas');
+                  print(
+                    '🗑️ [Delete Area] Areas list from response: ${areasList?.length ?? 0} areas',
+                  );
                   if (areasList != null) {
-                    print('🗑️ [Delete Area] Calling setAreasFromData with ${areasList.length} areas');
+                    print(
+                      '🗑️ [Delete Area] Calling setAreasFromData with ${areasList.length} areas',
+                    );
                     areasService.setAreasFromData(areasList);
-                    print('🗑️ [Delete Area] After setAreasFromData - Areas count: ${areasService.areas.length}');
+                    print(
+                      '🗑️ [Delete Area] After setAreasFromData - Areas count: ${areasService.areas.length}',
+                    );
                     print('🗑️ [Delete Area] Calling notifyListeners()');
                     areasService.notifyListeners();
-                    print('🗑️ [Delete Area] After notifyListeners() - Areas count: ${areasService.areas.length}');
+                    print(
+                      '🗑️ [Delete Area] After notifyListeners() - Areas count: ${areasService.areas.length}',
+                    );
                   } else {
                     print('🗑️ [Delete Area] ERROR: areasList is null');
                   }
                 } else {
-                  print('🗑️ [Delete Area] ERROR: Response is null or not successful after all attempts');
+                  print(
+                    '🗑️ [Delete Area] ERROR: Response is null or not successful after all attempts',
+                  );
                 }
 
                 // Refresh devices
                 await viewModel.fetchDevicesForAllAreas();
 
                 if (!mounted) return;
-                
+
                 // Close bottom sheet first
                 print('🗑️ [Delete Area] Closing bottom sheet');
                 Navigator.of(sheetContext).pop();
-                
+
                 // Clear toggle overrides for deleted area and trigger rebuild
                 // Use WidgetsBinding to ensure we're in the right context
                 print('🗑️ [Delete Area] Scheduling post-frame callback');
                 WidgetsBinding.instance.addPostFrameCallback((_) {
-                  print('🗑️ [Delete Area] Post-frame callback executing - mounted: $mounted');
+                  print(
+                    '🗑️ [Delete Area] Post-frame callback executing - mounted: $mounted',
+                  );
                   if (mounted) {
-                    print('🗑️ [Delete Area] Calling setState() - Areas count before: ${areasService.areas.length}');
+                    print(
+                      '🗑️ [Delete Area] Calling setState() - Areas count before: ${areasService.areas.length}',
+                    );
                     setState(() {
                       _areaToggleOverrides.remove(areaId);
                     });
-                    print('🗑️ [Delete Area] After setState() - Areas count: ${areasService.areas.length}');
+                    print(
+                      '🗑️ [Delete Area] After setState() - Areas count: ${areasService.areas.length}',
+                    );
                     // Force areas service to notify again to ensure UI updates
-                    print('🗑️ [Delete Area] Calling notifyListeners() again in post-frame');
+                    print(
+                      '🗑️ [Delete Area] Calling notifyListeners() again in post-frame',
+                    );
                     areasService.notifyListeners();
-                    print('🗑️ [Delete Area] Final areas count: ${areasService.areas.length}');
+                    print(
+                      '🗑️ [Delete Area] Final areas count: ${areasService.areas.length}',
+                    );
                   } else {
-                    print('🗑️ [Delete Area] ERROR: Widget not mounted in post-frame callback');
+                    print(
+                      '🗑️ [Delete Area] ERROR: Widget not mounted in post-frame callback',
+                    );
                   }
                 });
               } catch (e) {
@@ -2045,8 +2143,9 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               children: [
                 Text(
                   'Delete Area',
-                  style: AppTextStyles.h3(color: AppTheme.createProfileTitleColor)
-                      .copyWith(fontWeight: FontWeight.w700),
+                  style: AppTextStyles.h3(
+                    color: AppTheme.createProfileTitleColor,
+                  ).copyWith(fontWeight: FontWeight.w700),
                   textAlign: TextAlign.center,
                 ),
                 SizedBox(
@@ -2124,10 +2223,9 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                         onPressed: isDeleting ? null : confirmDelete,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.createProfileErrorTextColor,
-                          disabledBackgroundColor:
-                              AppTheme.createProfileErrorTextColor.withValues(
-                            alpha: 0.5,
-                          ),
+                          disabledBackgroundColor: AppTheme
+                              .createProfileErrorTextColor
+                              .withValues(alpha: 0.5),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(
