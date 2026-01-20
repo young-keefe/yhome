@@ -4919,11 +4919,23 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         // Weather condition icon (left)
-        Icon(
-          _getWeatherConditionIcon(weatherCondition),
-          size: 48,
-          color: isDarkMode ? const Color(0xFFFFD700) : const Color(0xFFFFA500),
-        ),
+        if (weatherCondition.toLowerCase().contains('cloudy'))
+          SvgPicture.asset(
+            'assets/images/clouds_icon.svg',
+            width: 64,
+            height: 64,
+            colorFilter: ColorFilter.mode(
+              isDarkMode ? const Color(0xFFFFD700) : const Color(0xFFFFA500),
+              BlendMode.srcIn,
+            ),
+          )
+        else
+          Icon(
+            _getWeatherConditionIcon(weatherCondition),
+            size: 64,
+            color:
+                isDarkMode ? const Color(0xFFFFD700) : const Color(0xFFFFA500),
+          ),
         SizedBox(width: AppSpacing.s16),
         // Middle section: Condition text + Device name
         Expanded(
