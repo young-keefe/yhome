@@ -236,15 +236,25 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _ThermostatSection extends StatelessWidget {
+class _ThermostatSection extends StatefulWidget {
   const _ThermostatSection();
 
   @override
+  State<_ThermostatSection> createState() => _ThermostatSectionState();
+}
+
+class _ThermostatSectionState extends State<_ThermostatSection> {
+  // Local state for dragging (similar to DashboardScreen)
+  double? _localTargetTempLow;
+  double? _localTargetTempHigh;
+  double? _prevRealTargetTempLow;
+  double? _prevRealTargetTempHigh;
+
+  @override
   Widget build(BuildContext context) {
-    // Render thermostat based on DashboardScreen._buildThermostatSection logic.
     return Consumer<DashboardViewModel>(
       builder: (context, viewModel, child) {
-        // Get first climate device (same logic as DashboardScreen)
+        // Get first climate device
         final climateDevices = viewModel.devices.where((device) {
           final deviceId = device['id']?.toString() ?? '';
           return viewModel.isClimateDevice(deviceId);
@@ -258,11 +268,9 @@ class _ThermostatSection extends StatelessWidget {
           climateEntityId = viewModel.getFirstClimateEntityId(deviceId);
           if (climateEntityId != null) {
             climateState = viewModel.getEntityState(climateEntityId);
-
-            // Validate climate state has required attributes
             if (climateState != null) {
               final attributes =
-                  climateState?['attributes'] as Map<String, dynamic>? ?? {};
+                  climateState['attributes'] as Map<String, dynamic>? ?? {};
               if (!attributes.containsKey('current_temperature') &&
                   !attributes.containsKey('temperature')) {
                 climateState = null;
@@ -272,172 +280,315 @@ class _ThermostatSection extends StatelessWidget {
         }
 
         final attributes = climateState?['attributes'] as Map<String, dynamic>? ?? {};
-        final hvacMode =
-            climateState?['state']?.toString().toLowerCase() ?? 'off';
+        final hvacMode = climateState?['state']?.toString().toLowerCase() ?? 'off';
         final isOn = hvacMode != 'off' && hvacMode != 'unavailable';
+        final currentTemp = attributes['current_temperature']?.toDouble() ?? 22.0;
 
-        final currentTemp = (attributes['current_temperature'] ?? attributes['temperature']);
-        final targetTemp = attributes['temperature'];
+        // Get temperature values
+        final realTargetTempLow = attributes['target_temp_low']?.toDouble();
+        final realTargetTempHigh = attributes['target_temp_high']?.toDouble();
+        final minTemp = attributes['min_temp']?.toDouble() ?? 45.0;
+        final maxTemp = attributes['max_temp']?.toDouble() ?? 95.0;
 
-        final currentText = currentTemp != null ? '${currentTemp.toString()}°' : '--';
-        final targetText = targetTemp != null ? '${targetTemp.toString()}°' : '--';
+        // Use local values if dragging, otherwise use real values
+        double targetTempLow = _localTargetTempLow ?? realTargetTempLow ?? 70.0;
+        double targetTempHigh = _localTargetTempHigh ?? realTargetTempHigh ?? 77.0;
 
-        // Match the design: red + blue arcs, dimmed when off/unavailable.
-        final leftArcColor = isOn
-            ? const Color(0xFFE05A5A)
-            : AppTheme.createProfileHintColor.withValues(alpha: 0.25);
-        final rightArcColor = isOn
-            ? const Color(0xFF4A90E2)
-            : AppTheme.createProfileHintColor.withValues(alpha: 0.25);
+        // Detect external changes
+        if (_prevRealTargetTempLow != null &&
+            realTargetTempLow != null &&
+            (_prevRealTargetTempLow! - realTargetTempLow).abs() > 0.5 &&
+            _localTargetTempLow != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() {
+                _localTargetTempLow = null;
+              });
+            }
+          });
+        }
+        if (_prevRealTargetTempHigh != null &&
+            realTargetTempHigh != null &&
+            (_prevRealTargetTempHigh! - realTargetTempHigh).abs() > 0.5 &&
+            _localTargetTempHigh != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() {
+                _localTargetTempHigh = null;
+              });
+            }
+          });
+        }
+
+        _prevRealTargetTempLow = realTargetTempLow;
+        _prevRealTargetTempHigh = realTargetTempHigh;
+
+        final gaugeSize = ResponsiveUtils.getResponsiveSpacing(context, 280.0);
+        final thermostatState = isOn ? 1 : 0;
+        final redColor = const Color(0xFFE05A5A);
+        final blueColor = const Color(0xFF4A90E2);
 
         return Container(
           padding: EdgeInsets.symmetric(
             vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
           ),
-          child: SizedBox(
-            height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s320),
-            child: SfRadialGauge(
-              axes: [
-                RadialAxis(
-                  showLabels: false,
-                  showTicks: true,
-                  interval: 10,
-                  ticksPosition: ElementsPosition.outside,
-                  majorTickStyle: MajorTickStyle(
-                    length: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
-                    thickness: 2,
-                    color: AppTheme.createProfileHintColor.withValues(alpha: 0.35),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Gradient-based padding/glow around the circle
+              Container(
+                width: gaugeSize,
+                height: gaugeSize,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      const Color(0xFFEAF7FF).withValues(alpha: 0.6),
+                      const Color(0xFFEAF7FF).withValues(alpha: 0.2),
+                      Colors.transparent,
+                    ],
+                    stops: const [0.0, 0.7, 1.0],
                   ),
-                  minorTicksPerInterval: 0,
-                  axisLineStyle: AxisLineStyle(
-                    thickness: 18,
-                    cornerStyle: CornerStyle.bothCurve,
-                    color: AppTheme.createProfileHintColor.withValues(alpha: 0.15),
-                  ),
-                  pointers: [
-                    RangePointer(
-                      value: 60,
-                      width: 18,
-                      color: leftArcColor,
-                      cornerStyle: CornerStyle.bothCurve,
-                    ),
-                    RangePointer(
-                      value: 77,
-                      width: 18,
-                      color: rightArcColor,
-                      cornerStyle: CornerStyle.bothCurve,
-                    ),
-                  ],
-                  annotations: [
-                    GaugeAnnotation(
-                      angle: 90,
-                      positionFactor: 0.0,
-                      widget: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                currentText,
-                                style: AppTextStyles.h3(
-                                  color: AppTheme.createProfileTitleColor,
-                                ),
-                              ),
-                              SizedBox(
-                                width: ResponsiveUtils.getResponsiveSpacing(
-                                  context,
-                                  AppSpacing.s32,
-                                ),
-                              ),
-                              Text(
-                                targetText,
-                                style: AppTextStyles.h3(
-                                  color: AppTheme.createProfileTitleColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(
-                            height: ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s8,
-                            ),
-                          ),
-                          Text(
-                            hvacMode == 'heat_cool' ? 'Auto' : hvacMode.toUpperCase(),
-                            style: AppTextStyles.bodySmall(
-                              color: AppTheme.createProfileHintColor,
-                            ),
-                          ),
-                          SizedBox(
-                            height: ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s12,
-                            ),
-                          ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              _CircleButton(icon: Icons.remove),
-                              SizedBox(
-                                width: ResponsiveUtils.getResponsiveSpacing(
-                                  context,
-                                  AppSpacing.s20,
-                                ),
-                              ),
-                              _CircleButton(icon: Icons.power_settings_new),
-                              SizedBox(
-                                width: ResponsiveUtils.getResponsiveSpacing(
-                                  context,
-                                  AppSpacing.s20,
-                                ),
-                              ),
-                              _CircleButton(icon: Icons.add),
-                            ],
-                          ),
-                        ],
-                      ),
+                ),
+              ),
+              // Single circular gauge container
+              Container(
+                width: gaugeSize,
+                height: gaugeSize,
+                decoration: BoxDecoration(
+                  color: AppTheme.backgroundWhite,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 20,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
-              ],
-            ),
+                child: SfRadialGauge(
+                  axes: <RadialAxis>[
+                    RadialAxis(
+                      minimum: minTemp,
+                      maximum: maxTemp,
+                      startAngle: 120,
+                      endAngle: 60,
+                      showTicks: false,
+                      showLabels: false,
+                      radiusFactor: 0.88,
+                      axisLineStyle: AxisLineStyle(
+                        thickness: 12,
+                        cornerStyle: CornerStyle.bothCurve,
+                        color: thermostatState < 1
+                            ? AppTheme.createProfileHintColor.withValues(alpha: 0.15)
+                            : AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+                      ),
+                      ranges: [
+                        // Red range (heating) - left side
+                        GaugeRange(
+                          startValue: minTemp,
+                          endValue: targetTempLow,
+                          color: thermostatState < 1
+                              ? AppTheme.createProfileHintColor.withValues(alpha: 0.25)
+                              : redColor,
+                          startWidth: 12,
+                          endWidth: 12,
+                        ),
+                        // Blue range (cooling) - right side
+                        GaugeRange(
+                          startValue: targetTempHigh,
+                          endValue: maxTemp,
+                          color: thermostatState < 1
+                              ? AppTheme.createProfileHintColor.withValues(alpha: 0.25)
+                              : blueColor,
+                          startWidth: 12,
+                          endWidth: 12,
+                        ),
+                      ],
+                      pointers: <GaugePointer>[
+                        if (isOn) ...[
+                          // Current temperature pointer (non-draggable)
+                          MarkerPointer(
+                            value: currentTemp,
+                            enableDragging: false,
+                            markerType: MarkerType.circle,
+                            markerWidth: 11,
+                            markerHeight: 11,
+                            color: thermostatState < 1
+                                ? AppTheme.createProfileHintColor.withValues(alpha: 0.5)
+                                : redColor.withValues(alpha: 0.6),
+                          ),
+                          // Red pointer (heating) - draggable
+                          MarkerPointer(
+                            value: targetTempLow,
+                            enableDragging: true,
+                            markerType: MarkerType.circle,
+                            markerWidth: 26,
+                            markerHeight: 26,
+                            color: thermostatState < 1
+                                ? AppTheme.createProfileHintColor.withValues(alpha: 0.5)
+                                : redColor,
+                            onValueChanged: (v) {
+                              setState(() {
+                                _localTargetTempLow = v.clamp(minTemp, targetTempHigh - 1.0).toDouble();
+                              });
+                            },
+                            onValueChangeEnd: (v) {
+                              if (climateEntityId != null) {
+                                final clampedValue = v.clamp(minTemp, targetTempHigh - 1.0).toDouble();
+                                viewModel.callClimateService(
+                                  climateEntityId,
+                                  'set_temperature',
+                                  {
+                                    'target_temp_low': clampedValue,
+                                    'target_temp_high': targetTempHigh,
+                                  },
+                                );
+                              }
+                            },
+                          ),
+                          // Blue pointer (cooling) - draggable
+                          MarkerPointer(
+                            value: targetTempHigh,
+                            enableDragging: true,
+                            markerType: MarkerType.circle,
+                            markerWidth: 26,
+                            markerHeight: 26,
+                            color: thermostatState < 1
+                                ? AppTheme.createProfileHintColor.withValues(alpha: 0.5)
+                                : blueColor,
+                            onValueChanged: (v) {
+                              setState(() {
+                                _localTargetTempHigh = v.clamp(targetTempLow + 1.0, maxTemp).toDouble();
+                              });
+                            },
+                            onValueChangeEnd: (v) {
+                              if (climateEntityId != null) {
+                                final clampedValue = v.clamp(targetTempLow + 1.0, maxTemp).toDouble();
+                                viewModel.callClimateService(
+                                  climateEntityId,
+                                  'set_temperature',
+                                  {
+                                    'target_temp_low': targetTempLow,
+                                    'target_temp_high': clampedValue,
+                                  },
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                      ],
+                      annotations: [
+                        // Center content: temperatures, mode, and buttons
+                        GaugeAnnotation(
+                          angle: 90,
+                          positionFactor: 0.0,
+                          widget: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // Temperature readings
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    '${targetTempLow.toStringAsFixed(0)}°F',
+                                    style: TextStyle(
+                                      fontSize: ResponsiveUtils.getResponsiveFontSize(context, 24),
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.createProfileTitleColor,
+                                      fontFamily: 'Roboto',
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+                                  ),
+                                  Text(
+                                    '${targetTempHigh.toStringAsFixed(0)}°F',
+                                    style: TextStyle(
+                                      fontSize: ResponsiveUtils.getResponsiveFontSize(context, 24),
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.createProfileTitleColor,
+                                      fontFamily: 'Roboto',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              SizedBox(
+                                height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+                              ),
+                              // Mode indicator
+                              Text(
+                                hvacMode == 'heat_cool' ? 'Auto' : hvacMode.toUpperCase(),
+                                style: TextStyle(
+                                  fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
+                                  fontWeight: FontWeight.w400,
+                                  color: AppTheme.createProfileHintColor,
+                                  fontFamily: 'Roboto',
+                                ),
+                              ),
+                              SizedBox(
+                                height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+                              ),
+                              // Control buttons
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  // Minus button (no elevated circle)
+                                  Icon(
+                                    Icons.remove,
+                                    size: ResponsiveUtils.getResponsiveIconSize(context, 24),
+                                    color: AppTheme.createProfileTitleColor,
+                                  ),
+                                  SizedBox(
+                                    width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+                                  ),
+                                  // Power button (with elevated white circle)
+                                  Container(
+                                    width: ResponsiveUtils.getResponsiveIconSize(context, 40),
+                                    height: ResponsiveUtils.getResponsiveIconSize(context, 40),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.backgroundWhite,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.1),
+                                          blurRadius: 12,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Icon(
+                                      Icons.power_settings_new,
+                                      size: ResponsiveUtils.getResponsiveIconSize(context, 20),
+                                      color: AppTheme.createProfileTitleColor,
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+                                  ),
+                                  // Plus button (no elevated circle)
+                                  Icon(
+                                    Icons.add,
+                                    size: ResponsiveUtils.getResponsiveIconSize(context, 24),
+                                    color: AppTheme.createProfileTitleColor,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         );
       },
     );
   }
-}
 
-class _CircleButton extends StatelessWidget {
-  final IconData icon;
-
-  const _CircleButton({required this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    final size = ResponsiveUtils.getResponsiveIconSize(context, AppSpacing.s48);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: AppTheme.backgroundWhite,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Icon(
-        icon,
-        color: AppTheme.createProfileTitleColor,
-      ),
-    );
-  }
 }
 
 class _SliderRow extends StatelessWidget {
