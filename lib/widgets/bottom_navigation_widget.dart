@@ -111,8 +111,8 @@ class BottomNavigationWidget extends StatelessWidget {
           }
         },
         child: SizedBox(
-          width: AppSpacing.s56,
-          height: AppSpacing.s56,
+          width: AppSpacing.s64,
+          height: AppSpacing.s64,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
