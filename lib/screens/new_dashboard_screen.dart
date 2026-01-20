@@ -419,11 +419,12 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 ),
               ),
               // Cloud Icon
-              Icon(
-                Icons.cloud_outlined,
-                size: ResponsiveUtils.getResponsiveIconSize(context, 24),
-                color: AppTheme.createProfileTitleColor.withOpacity(0.5),
-              ),
+          Icon(
+            _getWeatherConditionIcon(weatherCondition),
+            size: 64,
+            color:
+                isDarkMode ? const Color(0xFFFFD700) : const Color(0xFFFFA500),
+          ),
             ],
           ),
         );
