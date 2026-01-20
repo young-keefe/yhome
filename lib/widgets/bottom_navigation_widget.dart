@@ -44,13 +44,13 @@ class BottomNavigationWidget extends StatelessWidget {
       top: false,
       child: Container(
         margin: EdgeInsets.fromLTRB(
-          AppSpacing.s20,
+          AppSpacing.s12,
           0,
-          AppSpacing.s20,
-          AppSpacing.s16,
+          AppSpacing.s12,
+          AppSpacing.s12,
         ),
         padding: EdgeInsets.symmetric(
-          horizontal: AppSpacing.s16,
+          horizontal: AppSpacing.s4,
           vertical: AppSpacing.s12,
         ),
         decoration: BoxDecoration(
