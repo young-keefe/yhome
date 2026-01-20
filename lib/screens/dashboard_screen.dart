@@ -165,7 +165,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     final areasService = AreasService();
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.backgroundWhite,
       body: Stack(
         children: [
           // Main content
@@ -336,7 +336,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                           ),
                         ),
                         decoration: BoxDecoration(
-                          color: AppTheme.backgroundColor.withOpacity(0.95),
+                          color: AppTheme.backgroundWhite.withOpacity(0.95),
                           borderRadius: BorderRadius.circular(
                             ResponsiveUtils.getResponsiveSpacing(
                               context,
@@ -5666,7 +5666,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                     margin: EdgeInsets.only(bottom: AppSpacing.s8),
                     padding: EdgeInsets.all(AppSpacing.s8),
                     decoration: BoxDecoration(
-                      color: AppTheme.backgroundColor.withOpacity(0.5),
+                      color: AppTheme.backgroundWhite.withOpacity(0.5),
                       borderRadius: BorderRadius.circular(AppSpacing.s8),
                     ),
                     child: Column(
@@ -6050,7 +6050,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                     height: ResponsiveUtils.getResponsiveIconSize(context, 48),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppTheme.backgroundColor.withOpacity(0.8),
+                      color: AppTheme.backgroundWhite.withOpacity(0.8),
                       border: Border.all(
                         color: textColor.withOpacity(0.3),
                         width: 1,
@@ -6074,7 +6074,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                     height: ResponsiveUtils.getResponsiveIconSize(context, 48),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppTheme.backgroundColor.withOpacity(0.8),
+                      color: AppTheme.backgroundWhite.withOpacity(0.8),
                       border: Border.all(
                         color: textColor.withOpacity(0.3),
                         width: 1,
@@ -6310,7 +6310,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                   margin: EdgeInsets.only(bottom: AppSpacing.s12),
                   padding: EdgeInsets.all(AppSpacing.s16),
                   decoration: BoxDecoration(
-                    color: AppTheme.backgroundColor,
+                    color: AppTheme.backgroundWhite,
                     borderRadius: BorderRadius.circular(AppSpacing.s12),
                     border: Border.all(
                       color: AppTheme.textColor.withOpacity(0.2),
@@ -6360,7 +6360,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                             AppSpacing.s20,
                           ),
                         ),
-                        color: AppTheme.backgroundColor,
+                        color: AppTheme.backgroundWhite,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(AppSpacing.s8),
                         ),
