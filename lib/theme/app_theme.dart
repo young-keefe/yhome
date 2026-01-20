@@ -899,8 +899,11 @@ class AppSpacing {
   static const s16 = 16.0;
   static const s20 = 20.0;
   static const s24 = 24.0;
+  static const s28 = 28.0;
   static const s32 = 32.0;
   static const s36 = 36.0;
+  static const s40 = 40.0;
+  static const s44 = 44.0;
   static const s48 = 48.0;
   static const s56 = 56.0;
   static const s60 = 60.0;
@@ -910,6 +913,8 @@ class AppSpacing {
   static const s96 = 96.0;
   static const s128 = 128.0;
   static const s192 = 192.0;
+  static const s256 = 256.0;
+  static const s320 = 320.0;
   static const s384 = 384.0;
   static const s512 = 512.0;
   static const s640 = 640.0;

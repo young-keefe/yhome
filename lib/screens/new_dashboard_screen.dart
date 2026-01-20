@@ -21,6 +21,7 @@ import '../widgets/app_bottom_sheet.dart';
 import '../widgets/device_capabilities_dialog.dart';
 import '../widgets/light_control_widget.dart';
 import '../widgets/slider_widgets.dart';
+import 'area_detail_screen.dart';
 import 'login_screen.dart';
 
 class NewDashboardScreen extends StatelessWidget {
@@ -755,6 +756,22 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     }
 
     return GestureDetector(
+      onTap: () {
+        if (areaId.isEmpty) return;
+        final existingViewModel =
+            Provider.of<DashboardViewModel>(context, listen: false);
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ChangeNotifierProvider.value(
+              value: existingViewModel,
+              child: AreaDetailScreen(
+                areaId: areaId,
+                areaName: areaName,
+              ),
+            ),
+          ),
+        );
+      },
       onLongPress: () {
         _showAreaOptionsBottomSheet(
           viewModel,

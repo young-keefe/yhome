@@ -14,19 +14,26 @@ import 'login_screen.dart';
 import 'select_device_type_screen.dart';
 
 class DevicesScreen extends StatelessWidget {
-  const DevicesScreen({super.key});
+  final String? initialAreaName;
+
+  const DevicesScreen({
+    super.key,
+    this.initialAreaName,
+  });
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (context) => DevicesViewModel(),
-      child: const _DevicesScreenContent(),
+      child: _DevicesScreenContent(initialAreaName: initialAreaName),
     );
   }
 }
 
 class _DevicesScreenContent extends StatefulWidget {
-  const _DevicesScreenContent();
+  final String? initialAreaName;
+
+  const _DevicesScreenContent({this.initialAreaName});
 
   @override
   State<_DevicesScreenContent> createState() => _DevicesScreenContentState();
@@ -91,6 +98,16 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
       // Initialize WebSocket connection and fetch areas/devices
       final viewModel = Provider.of<DevicesViewModel>(context, listen: false);
       viewModel.initializeWebSocketConnection();
+
+      // Expand the requested area (if provided) for convenience.
+      final initialArea = widget.initialAreaName;
+      if (initialArea != null && initialArea.trim().isNotEmpty) {
+        // Wait a moment for areas/devices to load, then expand.
+        Future.delayed(const Duration(milliseconds: 450), () {
+          if (!mounted) return;
+          viewModel.toggleRoomExpansion(initialArea);
+        });
+      }
     });
   }
 
