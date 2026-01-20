@@ -710,6 +710,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     required int index,
   }) {
     final gradient = _getAreaGradient(areaName, index);
+    final bgImagePath = _getAreaBackgroundImagePath(areaName);
     final isOn = _getAreaToggleState(viewModel, areaId);
     IconData? iconData;
     String? iconPath;
@@ -740,27 +741,53 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         right: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
       ),
       decoration: BoxDecoration(
-        gradient: gradient,
         borderRadius: BorderRadius.circular(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
         ),
+        gradient: bgImagePath == null ? gradient : null,
       ),
       child: Stack(
         children: [
-          // Background Image (placeholder - can be replaced with actual room image)
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
+          // Background image: assets/images/{area}_bg.png (when available)
+          if (bgImagePath != null)
+            Positioned.fill(
+              child: ClipRRect(
                 borderRadius: BorderRadius.circular(
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
                 ),
+                child: Image.asset(
+                  bgImagePath,
+                  fit: BoxFit.cover,
+                ),
               ),
-              child: Opacity(
-                opacity: 0.3,
-                child: Container(color: Colors.black.withOpacity(0.1)),
+            ),
+
+          // Overlay gradient (top 100% -> bottom transparent)
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      gradient.colors.isNotEmpty
+                          ? gradient.colors.first
+                          : AppTheme.splashButtonBackgroundColor,
+                      (gradient.colors.isNotEmpty
+                              ? gradient.colors.first
+                              : AppTheme.splashButtonBackgroundColor)
+                          .withOpacity(0.0),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
+
           // Content
           Padding(
             padding: EdgeInsets.all(
@@ -942,6 +969,26 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         ),
       ),
     );
+  }
+
+  String? _getAreaBackgroundImagePath(String areaName) {
+    final normalizedName = areaName.toLowerCase();
+
+    // These are the bg assets currently present in assets/images/
+    if (normalizedName.contains('living') || normalizedName.contains('lounge')) {
+      return 'assets/images/livingroom_bg.png';
+    }
+    if (normalizedName.contains('kitchen')) {
+      return 'assets/images/kitchen_bg.png';
+    }
+    if (normalizedName.contains('bedroom') || normalizedName.contains('bed room')) {
+      return 'assets/images/bedroom_bg.png';
+    }
+    if (normalizedName.contains('garage')) {
+      return 'assets/images/garage_bg.png';
+    }
+
+    return null;
   }
 
   LinearGradient _getAreaGradient(String areaName, int index) {
