@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
-import '../widgets/responsive_widgets.dart';
 import '../viewmodels/welcome_viewmodel.dart';
 import 'create_profile_screen.dart';
 
@@ -26,7 +25,7 @@ class _WelcomeScreenContent extends StatelessWidget {
   Widget build(BuildContext context) {
     // Set status bar style
     AppTheme.updateStatusBarStyle();
-    
+
     return Scaffold(
       backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
@@ -47,15 +46,16 @@ class _WelcomeScreenContent extends StatelessWidget {
                         // Welcome title
                         Text(
                           'Welcome',
-                          style: AppTextStyles.h1(
-                            color: AppTheme.createProfileTitleColor,
-                          ).copyWith(
-                            fontSize: ResponsiveUtils.getResponsiveFontSize(
-                              context,
-                              AppTextStyles.h1().fontSize ?? 48,
-                            ),
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style:
+                              AppTextStyles.h1(
+                                color: AppTheme.createProfileTitleColor,
+                              ).copyWith(
+                                fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                  context,
+                                  AppTextStyles.h1().fontSize ?? 48,
+                                ),
+                                fontWeight: FontWeight.bold,
+                              ),
                         ),
 
                         // Spacing between title and button
@@ -71,8 +71,9 @@ class _WelcomeScreenContent extends StatelessWidget {
                           builder: (context, viewModel, child) {
                             return LayoutBuilder(
                               builder: (context, constraints) {
-                                final bool isMobile =
-                                    ResponsiveUtils.isMobile(context);
+                                final bool isMobile = ResponsiveUtils.isMobile(
+                                  context,
+                                );
                                 final double buttonWidth = isMobile
                                     ? MediaQuery.of(context).size.width * 0.6
                                     : MediaQuery.of(context).size.width * 0.42;
@@ -84,31 +85,32 @@ class _WelcomeScreenContent extends StatelessWidget {
 
                                 return Center(
                                   child: ConstrainedBox(
-                                    constraints:
-                                        BoxConstraints(maxWidth: buttonWidth),
+                                    constraints: BoxConstraints(
+                                      maxWidth: buttonWidth,
+                                    ),
                                     child: Container(
                                       width: double.infinity,
-                                      height: ResponsiveUtils
-                                          .getResponsiveButtonHeight(
-                                        context,
-                                      ),
+                                      height:
+                                          ResponsiveUtils.getResponsiveButtonHeight(
+                                            context,
+                                          ),
                                       decoration: BoxDecoration(
                                         color: AppTheme
                                             .splashButtonBackgroundColor,
-                                        borderRadius:
-                                            BorderRadius.circular(borderRadius),
+                                        borderRadius: BorderRadius.circular(
+                                          borderRadius,
+                                        ),
                                         boxShadow: [
                                           BoxShadow(
                                             color: AppTheme.shadowColor,
-                                            blurRadius: ResponsiveUtils
-                                                .getResponsiveSpacing(
-                                              context,
-                                              AppSpacing.s8,
-                                            ),
+                                            blurRadius:
+                                                ResponsiveUtils.getResponsiveSpacing(
+                                                  context,
+                                                  AppSpacing.s8,
+                                                ),
                                             offset: Offset(
                                               0,
-                                              ResponsiveUtils
-                                                  .getResponsiveSpacing(
+                                              ResponsiveUtils.getResponsiveSpacing(
                                                 context,
                                                 AppSpacing.s2,
                                               ),
@@ -118,8 +120,9 @@ class _WelcomeScreenContent extends StatelessWidget {
                                       ),
                                       child: Material(
                                         color: Colors.transparent,
-                                        borderRadius:
-                                            BorderRadius.circular(borderRadius),
+                                        borderRadius: BorderRadius.circular(
+                                          borderRadius,
+                                        ),
                                         child: InkWell(
                                           onTap: viewModel.isLoading
                                               ? null
@@ -139,67 +142,68 @@ class _WelcomeScreenContent extends StatelessWidget {
                                           child: Center(
                                             child: viewModel.isLoading
                                                 ? SizedBox(
-                                                    width: ResponsiveUtils
-                                                        .getResponsiveIconSize(
-                                                      context,
-                                                      AppSpacing.s20,
-                                                    ),
-                                                    height: ResponsiveUtils
-                                                        .getResponsiveIconSize(
-                                                      context,
-                                                      AppSpacing.s20,
-                                                    ),
-                                                    child:
-                                                        CircularProgressIndicator(
-                                                      strokeWidth: ResponsiveUtils
-                                                              .isMobile(context)
+                                                    width:
+                                                        ResponsiveUtils.getResponsiveIconSize(
+                                                          context,
+                                                          AppSpacing.s20,
+                                                        ),
+                                                    height:
+                                                        ResponsiveUtils.getResponsiveIconSize(
+                                                          context,
+                                                          AppSpacing.s20,
+                                                        ),
+                                                    child: CircularProgressIndicator(
+                                                      strokeWidth:
+                                                          ResponsiveUtils.isMobile(
+                                                            context,
+                                                          )
                                                           ? 2
                                                           : 3,
                                                       valueColor:
                                                           AlwaysStoppedAnimation<
-                                                              Color>(
-                                                        AppTheme.textWhite,
-                                                      ),
+                                                            Color
+                                                          >(AppTheme.textWhite),
                                                     ),
                                                   )
                                                 : Row(
                                                     mainAxisAlignment:
-                                                        MainAxisAlignment.center,
+                                                        MainAxisAlignment
+                                                            .center,
                                                     children: [
                                                       Icon(
                                                         Icons.arrow_forward,
                                                         color:
                                                             AppTheme.textWhite,
-                                                        size: ResponsiveUtils
-                                                            .getResponsiveIconSize(
-                                                          context,
-                                                          AppSpacing.s20,
-                                                        ),
+                                                        size:
+                                                            ResponsiveUtils.getResponsiveIconSize(
+                                                              context,
+                                                              AppSpacing.s20,
+                                                            ),
                                                       ),
                                                       SizedBox(
-                                                        width: ResponsiveUtils
-                                                            .getResponsiveSpacing(
-                                                          context,
-                                                          AppSpacing.s8,
-                                                        ),
+                                                        width:
+                                                            ResponsiveUtils.getResponsiveSpacing(
+                                                              context,
+                                                              AppSpacing.s8,
+                                                            ),
                                                       ),
                                                       Text(
                                                         'Start',
-                                                        style: AppTextStyles
-                                                            .button(
-                                                          color:
-                                                              AppTheme.textWhite,
-                                                        ).copyWith(
-                                                          fontSize: ResponsiveUtils
-                                                              .getResponsiveFontSize(
-                                                            context,
-                                                            AppTextStyles.button()
-                                                                    .fontSize ??
-                                                                16,
-                                                          ),
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                        ),
+                                                        style:
+                                                            AppTextStyles.button(
+                                                              color: AppTheme
+                                                                  .textWhite,
+                                                            ).copyWith(
+                                                              fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                                                context,
+                                                                AppTextStyles.button()
+                                                                        .fontSize ??
+                                                                    16,
+                                                              ),
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold,
+                                                            ),
                                                       ),
                                                     ],
                                                   ),
