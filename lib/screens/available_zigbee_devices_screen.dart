@@ -46,10 +46,8 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = AppTheme.isDarkMode;
-
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(
@@ -78,7 +76,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                       padding: const EdgeInsets.all(16.0),
                       child: Icon(
                         Icons.close,
-                        color: AppTheme.textColor,
+                        color: AppTheme.createProfileIconColor,
                         size: ResponsiveUtils.getResponsiveIconSize(
                           context,
                           AppSpacing.s24,
@@ -100,7 +98,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
               Center(
                 child: Text(
                   'Available Zigbee Devices',
-                  style: AppTextStyles.h2(color: AppTheme.textColor),
+                  style: AppTextStyles.h2(color: AppTheme.createProfileTitleColor),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.visible,
@@ -119,7 +117,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                 child: Text(
                   'Please ensure that the device is in pairing mode.',
                   style: AppTextStyles.body(
-                    color: AppTheme.textColor.withOpacity(0.7),
+                    color: AppTheme.createProfileHintColor,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -143,7 +141,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                           children: [
                             CircularProgressIndicator(
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                AppTheme.popupButtonColor,
+                                AppTheme.splashButtonBackgroundColor,
                               ),
                             ),
                             SizedBox(
@@ -155,7 +153,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                             Text(
                               'Scanning for devices...\nKeep your device in pairing mode.',
                               style: AppTextStyles.body(
-                                color: AppTheme.textColor.withOpacity(0.7),
+                                color: AppTheme.createProfileHintColor,
                               ),
                               textAlign: TextAlign.center,
                             ),
@@ -171,7 +169,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.error_outline,
-                              color: AppTheme.errorColor,
+                              color: AppTheme.createProfileErrorTextColor,
                               size: ResponsiveUtils.getResponsiveIconSize(
                                 context,
                                 AppSpacing.s64,
@@ -186,7 +184,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                             Text(
                               viewModel.errorMessage!,
                               style: AppTextStyles.body(
-                                color: AppTheme.errorColor,
+                                color: AppTheme.createProfileErrorTextColor,
                               ),
                               textAlign: TextAlign.center,
                             ),
@@ -202,7 +200,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.devices_other,
-                              color: AppTheme.textColor.withOpacity(0.5),
+                              color: AppTheme.createProfileHintColor,
                               size: ResponsiveUtils.getResponsiveIconSize(
                                 context,
                                 AppSpacing.s64,
@@ -217,7 +215,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                             Text(
                               'No devices found',
                               style: AppTextStyles.body(
-                                color: AppTheme.textColor.withOpacity(0.7),
+                                color: AppTheme.createProfileTitleColor,
                               ),
                             ),
                             SizedBox(
@@ -229,7 +227,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                             Text(
                               'Make sure your device is in pairing mode',
                               style: AppTextStyles.bodySmall(
-                                color: AppTheme.textColor.withOpacity(0.5),
+                                color: AppTheme.createProfileHintColor,
                               ),
                               textAlign: TextAlign.center,
                             ),
@@ -238,11 +236,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                       );
                     }
 
-                    return _buildDeviceList(
-                      context,
-                      viewModel.devices,
-                      isDarkMode,
-                    );
+                    return _buildDeviceList(context, viewModel.devices);
                   },
                 ),
               ),
@@ -256,46 +250,21 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
   Widget _buildDeviceList(
     BuildContext context,
     List<ZigbeeDevice> devices,
-    bool isDarkMode,
   ) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        // Light mode: lighter background, Dark mode: same as screen background
-        color: isDarkMode
-            ? AppTheme.backgroundColor
-            : AppTheme.lightFormCardBackground,
+        color: AppTheme.backgroundWhite,
         borderRadius: BorderRadius.circular(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
         ),
-        // Only show border/shadow in light mode
-        border: isDarkMode
-            ? null
-            : Border.all(
-                color: AppTheme.textFieldBorderColor.withOpacity(0.1),
-                width: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s1,
-                ),
-              ),
-        boxShadow: isDarkMode
-            ? null
-            : [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: ResponsiveUtils.getResponsiveSpacing(
-                    context,
-                    AppSpacing.s8,
-                  ),
-                  offset: Offset(
-                    0,
-                    ResponsiveUtils.getResponsiveSpacing(
-                      context,
-                      AppSpacing.s2,
-                    ),
-                  ),
-                ),
-              ],
+        border: Border.all(
+          color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+          width: ResponsiveUtils.getResponsiveSpacing(
+            context,
+            AppSpacing.s1,
+          ),
+        ),
       ),
       child: ListView.separated(
         padding: EdgeInsets.zero,
@@ -306,9 +275,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
             context,
             AppSpacing.s1,
           ),
-          color: isDarkMode
-              ? AppTheme.textColor.withOpacity(0.15)
-              : AppTheme.textFieldBorderColor.withOpacity(0.3),
+          color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
           indent: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
           endIndent: ResponsiveUtils.getResponsiveSpacing(
             context,
@@ -317,7 +284,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
         ),
         itemBuilder: (context, index) {
           final device = devices[index];
-          return _buildDeviceListItem(context, device, isDarkMode);
+          return _buildDeviceListItem(context, device);
         },
       ),
     );
@@ -492,7 +459,6 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
   Widget _buildDeviceListItem(
     BuildContext context,
     ZigbeeDevice device,
-    bool isDarkMode,
   ) {
     return GestureDetector(
       onTap: () => _handleDeviceListItemTap(context, device),
@@ -518,7 +484,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                   Text(
                     device.name,
                     style: AppTextStyles.body(
-                      color: AppTheme.textColor,
+                      color: AppTheme.createProfileTitleColor,
                     ).copyWith(fontWeight: FontWeight.bold),
                   ),
                   if (device.manufacturer != null || device.model != null)
@@ -535,7 +501,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                         device.model,
                       ].where((e) => e != null && e.isNotEmpty).join(' '),
                       style: AppTextStyles.bodySmall(
-                        color: AppTheme.textColor.withOpacity(0.6),
+                        color: AppTheme.createProfileHintColor,
                       ),
                     ),
                   if (device.isPairing)
@@ -560,7 +526,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                AppTheme.popupButtonColor,
+                                AppTheme.splashButtonBackgroundColor,
                               ),
                             ),
                           ),
@@ -573,7 +539,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                           Text(
                             'Pairing...',
                             style: AppTextStyles.bodySmall(
-                              color: AppTheme.popupButtonColor,
+                              color: AppTheme.splashButtonBackgroundColor,
                             ),
                           ),
                         ],
@@ -586,9 +552,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
             // Arrow right icon
             Icon(
               Icons.arrow_right,
-              color: isDarkMode
-                  ? AppTheme.textColor.withOpacity(0.4)
-                  : AppTheme.textColor.withOpacity(0.5),
+              color: AppTheme.createProfileIconColor,
               size: ResponsiveUtils.getResponsiveIconSize(
                 context,
                 AppSpacing.s24,
@@ -788,7 +752,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              backgroundColor: AppTheme.discoveryPopupBackground,
+              backgroundColor: AppTheme.backgroundWhite,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
@@ -799,7 +763,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                 style: TextStyle(
                   fontSize: ResponsiveUtils.getResponsiveFontSize(context, 18),
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.textColor,
+                  color: AppTheme.createProfileTitleColor,
                 ),
               ),
               content: Column(
@@ -817,7 +781,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                           context,
                           16,
                         ),
-                        color: AppTheme.textColor,
+                        color: AppTheme.createProfileTitleColor,
                       ),
                     ),
                     leading: Radio<String>(
@@ -830,7 +794,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                                 selectedOption = value;
                               });
                             },
-                      activeColor: AppTheme.popupButtonColor,
+                      activeColor: AppTheme.splashButtonBackgroundColor,
                     ),
                   );
                 }).toList(),
@@ -843,7 +807,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                   child: Text(
                     'Cancel',
                     style: TextStyle(
-                      color: AppTheme.popupButtonColor,
+                      color: AppTheme.splashButtonBackgroundColor,
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,
                         16,
@@ -875,9 +839,10 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                           }
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.popupButtonColor,
-                    disabledBackgroundColor: AppTheme.popupButtonColor
-                        .withOpacity(0.5),
+                    backgroundColor: AppTheme.splashButtonBackgroundColor,
+                    disabledBackgroundColor: AppTheme.splashButtonBackgroundColor
+                        .withValues(alpha: 0.5),
+                    elevation: 0,
                   ),
                   child: isSubmitting
                       ? SizedBox(
@@ -886,14 +851,14 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
+                              AppTheme.textWhite,
                             ),
                           ),
                         )
                       : Text(
                           'Submit',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AppTheme.textWhite,
                             fontSize: ResponsiveUtils.getResponsiveFontSize(
                               context,
                               16,
@@ -1391,7 +1356,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
         return StatefulBuilder(
           builder: (builderContext, setState) {
             return AlertDialog(
-              backgroundColor: AppTheme.discoveryPopupBackground,
+              backgroundColor: AppTheme.backgroundWhite,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(
                   ResponsiveUtils.getResponsiveSpacing(
@@ -1408,7 +1373,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                     18,
                   ),
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.textColor,
+                  color: AppTheme.createProfileTitleColor,
                 ),
               ),
               content: Column(
@@ -1423,7 +1388,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                         builderContext,
                         14,
                       ),
-                      color: AppTheme.textColor.withOpacity(0.8),
+                      color: AppTheme.createProfileHintColor,
                       height: 1.5,
                     ),
                   ),
@@ -1499,7 +1464,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                   child: Text(
                     'Cancel',
                     style: TextStyle(
-                      color: AppTheme.popupButtonColor,
+                      color: AppTheme.splashButtonBackgroundColor,
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         builderContext,
                         16,
@@ -1525,14 +1490,15 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                           }
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.popupButtonColor,
-                    disabledBackgroundColor: AppTheme.popupButtonColor
-                        .withOpacity(0.5),
+                    backgroundColor: AppTheme.splashButtonBackgroundColor,
+                    disabledBackgroundColor: AppTheme.splashButtonBackgroundColor
+                        .withValues(alpha: 0.5),
+                    elevation: 0,
                   ),
                   child: Text(
                     'Continue',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.textWhite,
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         builderContext,
                         16,
@@ -1558,8 +1524,9 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
       child: ElevatedButton.icon(
         onPressed: isUploading ? null : onTap,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF1E4050),
-          disabledBackgroundColor: const Color(0xFF1E4050).withOpacity(0.5),
+          backgroundColor: AppTheme.splashButtonBackgroundColor,
+          disabledBackgroundColor: AppTheme.splashButtonBackgroundColor
+              .withValues(alpha: 0.5),
           padding: EdgeInsets.symmetric(
             horizontal: ResponsiveUtils.getResponsiveSpacing(
               context,
@@ -1575,6 +1542,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
               ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
             ),
           ),
+          elevation: 0,
         ),
         icon: isUploading
             ? SizedBox(
@@ -1583,13 +1551,13 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    const Color(0xFF60B0F0),
+                    AppTheme.textWhite,
                   ),
                 ),
               )
             : Icon(
                 Icons.upload_file,
-                color: const Color(0xFF60B0F0),
+                color: AppTheme.textWhite,
                 size: ResponsiveUtils.getResponsiveIconSize(
                   context,
                   AppSpacing.s24,
@@ -1598,7 +1566,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
         label: Text(
           isUploading ? 'Uploading...' : 'Upload file',
           style: TextStyle(
-            color: const Color(0xFF60B0F0),
+            color: AppTheme.textWhite,
             fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
             fontWeight: FontWeight.w500,
           ),
@@ -1619,12 +1587,12 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
         ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
       ),
       decoration: BoxDecoration(
-        color: AppTheme.backgroundColor,
+        color: AppTheme.serverCardBackgroundColor,
         borderRadius: BorderRadius.circular(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
         ),
         border: Border.all(
-          color: AppTheme.textColor.withOpacity(0.2),
+          color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
           width: 1,
         ),
       ),
@@ -1633,7 +1601,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
           // File icon
           Icon(
             Icons.description,
-            color: AppTheme.textColor.withOpacity(0.7),
+            color: AppTheme.createProfileIconColor,
             size: ResponsiveUtils.getResponsiveIconSize(
               context,
               AppSpacing.s24,
@@ -1651,7 +1619,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
               fileName,
               style: TextStyle(
                 fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
-                color: AppTheme.textColor.withOpacity(0.9),
+                color: AppTheme.createProfileTitleColor,
               ),
               overflow: TextOverflow.ellipsis,
             ),
@@ -1672,13 +1640,13 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        AppTheme.textColor.withOpacity(0.7),
+                        AppTheme.splashButtonBackgroundColor,
                       ),
                     ),
                   )
                 : Icon(
                     Icons.delete_outline,
-                    color: AppTheme.textColor.withOpacity(0.7),
+                    color: AppTheme.createProfileErrorTextColor,
                     size: ResponsiveUtils.getResponsiveIconSize(
                       context,
                       AppSpacing.s24,
@@ -2191,7 +2159,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              backgroundColor: AppTheme.discoveryPopupBackground,
+              backgroundColor: AppTheme.backgroundWhite,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(
                   ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
@@ -2202,7 +2170,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                 style: TextStyle(
                   fontSize: ResponsiveUtils.getResponsiveFontSize(context, 18),
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.textColor,
+                  color: AppTheme.createProfileTitleColor,
                 ),
               ),
               content: Column(
@@ -2217,7 +2185,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                         context,
                         14,
                       ),
-                      color: AppTheme.textColor.withOpacity(0.8),
+                      color: AppTheme.createProfileHintColor,
                       height: 1.5,
                     ),
                   ),
@@ -2241,7 +2209,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                             context,
                             16,
                           ),
-                          color: AppTheme.textColor,
+                          color: AppTheme.createProfileTitleColor,
                         ),
                       ),
                       leading: Radio<String>(
@@ -2252,7 +2220,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                             selectedValue = value;
                           });
                         },
-                        activeColor: AppTheme.popupButtonColor,
+                        activeColor: AppTheme.splashButtonBackgroundColor,
                       ),
                     );
                   }).toList(),
@@ -2264,7 +2232,7 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                   child: Text(
                     'Cancel',
                     style: TextStyle(
-                      color: AppTheme.popupButtonColor,
+                      color: AppTheme.splashButtonBackgroundColor,
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,
                         16,
@@ -2279,14 +2247,15 @@ class _AvailableZigbeeDevicesScreenContent extends StatelessWidget {
                           Navigator.of(dialogContext).pop(selectedValue);
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.popupButtonColor,
-                    disabledBackgroundColor: AppTheme.popupButtonColor
-                        .withOpacity(0.5),
+                    backgroundColor: AppTheme.splashButtonBackgroundColor,
+                    disabledBackgroundColor: AppTheme.splashButtonBackgroundColor
+                        .withValues(alpha: 0.5),
+                    elevation: 0,
                   ),
                   child: Text(
                     'Submit',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.textWhite,
                       fontSize: ResponsiveUtils.getResponsiveFontSize(
                         context,
                         16,

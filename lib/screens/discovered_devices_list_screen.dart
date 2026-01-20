@@ -253,7 +253,7 @@ class _DiscoveredDevicesListScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(
@@ -274,7 +274,7 @@ class _DiscoveredDevicesListScreenState
                 onTap: () => Navigator.of(context).pop(),
                 child: Icon(
                   Icons.close,
-                  color: AppTheme.textColor,
+                  color: AppTheme.createProfileIconColor,
                   size: ResponsiveUtils.getResponsiveIconSize(
                     context,
                     AppSpacing.s24,
@@ -293,7 +293,7 @@ class _DiscoveredDevicesListScreenState
               Center(
                 child: Text(
                   'Discovered Devices',
-                  style: AppTextStyles.h2(color: AppTheme.textColor),
+                  style: AppTextStyles.h2(color: AppTheme.createProfileTitleColor),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -310,7 +310,7 @@ class _DiscoveredDevicesListScreenState
                 child: Text(
                   'Tap on a device to start onboarding',
                   style: AppTextStyles.body(
-                    color: AppTheme.textColor.withValues(alpha: 0.7),
+                    color: AppTheme.createProfileHintColor,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -338,7 +338,9 @@ class _DiscoveredDevicesListScreenState
     if (_isLoading) {
       return Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(AppTheme.popupButtonColor),
+          valueColor: AlwaysStoppedAnimation<Color>(
+            AppTheme.splashButtonBackgroundColor,
+          ),
         ),
       );
     }
@@ -351,14 +353,14 @@ class _DiscoveredDevicesListScreenState
             Icon(
               Icons.error_outline,
               size: ResponsiveUtils.getResponsiveIconSize(context, 64),
-              color: Colors.red,
+              color: AppTheme.createProfileErrorTextColor,
             ),
             SizedBox(
               height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
             ),
             Text(
               _errorMessage!,
-              style: AppTextStyles.body(color: AppTheme.textColor),
+              style: AppTextStyles.body(color: AppTheme.createProfileErrorTextColor),
               textAlign: TextAlign.center,
             ),
             SizedBox(
@@ -367,11 +369,12 @@ class _DiscoveredDevicesListScreenState
             ElevatedButton(
               onPressed: _fetchDiscoveredDevices,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.popupButtonColor,
+                backgroundColor: AppTheme.splashButtonBackgroundColor,
+                elevation: 0,
               ),
               child: Text(
                 'Retry',
-                style: AppTextStyles.button(color: Colors.white),
+                style: AppTextStyles.button(color: AppTheme.textWhite),
               ),
             ),
           ],
@@ -387,14 +390,14 @@ class _DiscoveredDevicesListScreenState
             Icon(
               Icons.devices_other,
               size: ResponsiveUtils.getResponsiveIconSize(context, 64),
-              color: AppTheme.textColor.withValues(alpha: 0.5),
+              color: AppTheme.createProfileHintColor,
             ),
             SizedBox(
               height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
             ),
             Text(
               'No discovered devices',
-              style: AppTextStyles.body(color: AppTheme.textColor),
+              style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
               textAlign: TextAlign.center,
             ),
             SizedBox(
@@ -403,7 +406,7 @@ class _DiscoveredDevicesListScreenState
             Text(
               'Make sure your devices are powered on and discoverable',
               style: AppTextStyles.bodySmall(
-                color: AppTheme.textColor.withValues(alpha: 0.7),
+                color: AppTheme.createProfileHintColor,
               ),
               textAlign: TextAlign.center,
             ),
@@ -414,7 +417,7 @@ class _DiscoveredDevicesListScreenState
 
     return RefreshIndicator(
       onRefresh: _fetchDiscoveredDevices,
-      color: AppTheme.popupButtonColor,
+      color: AppTheme.splashButtonBackgroundColor,
       child: ListView.builder(
         itemCount: _discoveredDevices.length,
         itemBuilder: (context, index) {
@@ -426,11 +429,9 @@ class _DiscoveredDevicesListScreenState
   }
 
   Widget _buildDeviceListItem(DiscoveredDevice device) {
-    final isDarkMode = AppTheme.isDarkMode;
-
     // Get icon based on handler/device type
     IconData deviceIcon = Icons.device_hub;
-    Color iconColor = AppTheme.textColor;
+    Color iconColor = AppTheme.createProfileIconColor;
 
     if (device.handler?.toLowerCase().contains('android') ?? false) {
       deviceIcon = Icons.android;
@@ -443,13 +444,13 @@ class _DiscoveredDevicesListScreenState
       iconColor = Colors.green;
     } else if (device.deviceType == 'switch') {
       deviceIcon = Icons.toggle_on;
-      iconColor = AppTheme.textColor;
+      iconColor = AppTheme.createProfileIconColor;
     } else if (device.deviceType == 'sensor') {
       deviceIcon = Icons.sensors;
-      iconColor = AppTheme.textColor;
+      iconColor = AppTheme.createProfileIconColor;
     } else if (device.deviceType == 'climate') {
       deviceIcon = Icons.thermostat;
-      iconColor = AppTheme.textColor;
+      iconColor = AppTheme.createProfileIconColor;
     }
 
     return Container(
@@ -457,14 +458,12 @@ class _DiscoveredDevicesListScreenState
         bottom: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
       ),
       decoration: BoxDecoration(
-        color: isDarkMode
-            ? AppTheme.darkFormCardBackground
-            : AppTheme.lightFormCardBackground,
+        color: AppTheme.serverCardBackgroundColor,
         borderRadius: BorderRadius.circular(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
         ),
         border: Border.all(
-          color: AppTheme.selectDeviceTypeBorderColor,
+          color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
           width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s1),
         ),
       ),
@@ -507,7 +506,9 @@ class _DiscoveredDevicesListScreenState
                     children: [
                       Text(
                         device.friendlyName,
-                        style: AppTextStyles.body(color: AppTheme.textColor)
+                        style: AppTextStyles.body(
+                          color: AppTheme.createProfileTitleColor,
+                        )
                             .copyWith(fontWeight: FontWeight.bold),
                       ),
                       if (device.handler != null) ...[
@@ -520,7 +521,7 @@ class _DiscoveredDevicesListScreenState
                         Text(
                           device.handler!,
                           style: AppTextStyles.bodySmall(
-                            color: AppTheme.textColor.withValues(alpha: 0.7),
+                            color: AppTheme.createProfileHintColor,
                           ),
                         ),
                       ],
@@ -530,7 +531,7 @@ class _DiscoveredDevicesListScreenState
                 // Arrow icon
                 Icon(
                   Icons.arrow_forward_ios,
-                  color: AppTheme.textColor.withValues(alpha: 0.5),
+                  color: AppTheme.createProfileIconColor,
                   size: ResponsiveUtils.getResponsiveIconSize(context, 16),
                 ),
               ],

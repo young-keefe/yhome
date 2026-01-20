@@ -40,10 +40,8 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = AppTheme.isDarkMode;
-
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(
@@ -72,7 +70,7 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
                       padding: const EdgeInsets.all(16.0),
                       child: Icon(
                         Icons.close,
-                        color: AppTheme.textColor,
+                        color: AppTheme.createProfileIconColor,
                         size: ResponsiveUtils.getResponsiveIconSize(
                           context,
                           AppSpacing.s24,
@@ -94,7 +92,7 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
               Center(
                 child: Text(
                   'Available WiZ Devices',
-                  style: AppTextStyles.h2(color: AppTheme.textColor),
+                  style: AppTextStyles.h2(color: AppTheme.createProfileTitleColor),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.visible,
@@ -113,7 +111,7 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
                 child: Text(
                   'Discovered WiZ devices will appear here.\nYou can also add a device manually.',
                   style: AppTextStyles.body(
-                    color: AppTheme.textColor.withOpacity(0.7),
+                    color: AppTheme.createProfileHintColor,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -144,7 +142,7 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.popupButtonColor,
+                        backgroundColor: AppTheme.splashButtonBackgroundColor,
                         padding: EdgeInsets.symmetric(
                           vertical: ResponsiveUtils.getResponsiveSpacing(
                             context,
@@ -159,11 +157,12 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
                             ),
                           ),
                         ),
+                        elevation: 0,
                       ),
                       child: Text(
                         'Add Device Manually',
                         style: AppTextStyles.body(
-                          color: Colors.white,
+                          color: AppTheme.textWhite,
                         ).copyWith(fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -189,7 +188,7 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
                           children: [
                             CircularProgressIndicator(
                               valueColor: AlwaysStoppedAnimation<Color>(
-                                AppTheme.popupButtonColor,
+                                AppTheme.splashButtonBackgroundColor,
                               ),
                             ),
                             SizedBox(
@@ -201,7 +200,7 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
                             Text(
                               'Scanning for devices...',
                               style: AppTextStyles.body(
-                                color: AppTheme.textColor.withOpacity(0.7),
+                                color: AppTheme.createProfileHintColor,
                               ),
                             ),
                           ],
@@ -216,7 +215,7 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.error_outline,
-                              color: Colors.red,
+                              color: AppTheme.createProfileErrorTextColor,
                               size: ResponsiveUtils.getResponsiveIconSize(
                                 context,
                                 AppSpacing.s48,
@@ -231,7 +230,7 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
                             Text(
                               viewModel.error!,
                               style: AppTextStyles.body(
-                                color: Colors.red,
+                                color: AppTheme.createProfileErrorTextColor,
                               ),
                               textAlign: TextAlign.center,
                             ),
@@ -247,7 +246,7 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.lightbulb_outline,
-                              color: AppTheme.textColor.withOpacity(0.5),
+                              color: AppTheme.createProfileHintColor,
                               size: ResponsiveUtils.getResponsiveIconSize(
                                 context,
                                 AppSpacing.s64,
@@ -262,7 +261,7 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
                             Text(
                               'No WiZ devices found',
                               style: AppTextStyles.body(
-                                color: AppTheme.textColor.withOpacity(0.7),
+                                color: AppTheme.createProfileTitleColor,
                               ),
                             ),
                             SizedBox(
@@ -274,7 +273,7 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
                             Text(
                               'Click "Add Device Manually" to add a device by IP address',
                               style: AppTextStyles.bodySmall(
-                                color: AppTheme.textColor.withOpacity(0.5),
+                                color: AppTheme.createProfileHintColor,
                               ),
                               textAlign: TextAlign.center,
                             ),
@@ -293,7 +292,7 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
                       ),
                       itemBuilder: (context, index) {
                         final device = viewModel.devices[index];
-                        return _buildDeviceCard(context, device, isDarkMode);
+                        return _buildDeviceCard(context, device);
                       },
                     );
                   },
@@ -309,7 +308,6 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
   Widget _buildDeviceCard(
     BuildContext context,
     WizDevice device,
-    bool isDarkMode,
   ) {
     final deviceName = device.deviceName ?? 'WiZ Device';
     final deviceHost = device.deviceHost ?? 'Unknown IP';
@@ -322,14 +320,12 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
         ),
         decoration: BoxDecoration(
-          color: isDarkMode
-              ? AppTheme.darkFormCardBackground
-              : AppTheme.lightFormCardBackground,
+          color: AppTheme.serverCardBackgroundColor,
           borderRadius: BorderRadius.circular(
             ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
           ),
           border: Border.all(
-            color: AppTheme.selectDeviceTypeBorderColor,
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
             width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s1),
           ),
         ),
@@ -343,7 +339,7 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
                   Text(
                     deviceName,
                     style: AppTextStyles.body(
-                      color: AppTheme.textColor,
+                      color: AppTheme.createProfileTitleColor,
                     ).copyWith(fontWeight: FontWeight.bold),
                   ),
                   SizedBox(
@@ -355,7 +351,7 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
                   Text(
                     deviceHost,
                     style: AppTextStyles.bodySmall(
-                      color: AppTheme.textColor.withOpacity(0.6),
+                      color: AppTheme.createProfileHintColor,
                     ),
                   ),
                 ],
@@ -364,9 +360,7 @@ class _AvailableWizDevicesScreenContent extends StatelessWidget {
             // Arrow right icon
             Icon(
               Icons.arrow_right,
-              color: isDarkMode
-                  ? AppTheme.textColor.withOpacity(0.4)
-                  : AppTheme.textColor.withOpacity(0.5),
+              color: AppTheme.createProfileIconColor,
               size: ResponsiveUtils.getResponsiveIconSize(
                 context,
                 AppSpacing.s24,

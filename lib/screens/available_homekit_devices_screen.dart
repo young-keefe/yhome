@@ -326,7 +326,7 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('No authentication token available'),
-              backgroundColor: Colors.red,
+              backgroundColor: AppTheme.createProfileErrorTextColor,
             ),
           );
         }
@@ -413,7 +413,7 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(
@@ -439,7 +439,7 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
                   padding: const EdgeInsets.all(16.0),
                   child: Icon(
                     Icons.close,
-                    color: AppTheme.textColor,
+                    color: AppTheme.createProfileIconColor,
                     size: ResponsiveUtils.getResponsiveIconSize(
                       context,
                       AppSpacing.s24,
@@ -459,7 +459,7 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
               Center(
                 child: Text(
                   'Available HomeKit Devices',
-                  style: AppTextStyles.h2(color: AppTheme.textColor),
+                  style: AppTextStyles.h2(color: AppTheme.createProfileTitleColor),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.visible,
@@ -478,7 +478,7 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
                 child: Text(
                   'Discovered HomeKit devices will appear here.\nYou can also add a device manually.',
                   style: AppTextStyles.body(
-                    color: AppTheme.textColor.withValues(alpha: 0.7),
+                    color: AppTheme.createProfileHintColor,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -497,7 +497,7 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _startManualFlow,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.popupButtonColor,
+                    backgroundColor: AppTheme.splashButtonBackgroundColor,
                     padding: EdgeInsets.symmetric(
                       vertical: ResponsiveUtils.getResponsiveSpacing(
                         context,
@@ -512,10 +512,11 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
                         ),
                       ),
                     ),
+                    elevation: 0,
                   ),
                   child: Text(
                     'Add Device Manually',
-                    style: AppTextStyles.button(color: Colors.white),
+                    style: AppTextStyles.button(color: AppTheme.textWhite),
                   ),
                 ),
               ),
@@ -542,7 +543,9 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
     if (_isLoading) {
       return Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(AppTheme.popupButtonColor),
+          valueColor: AlwaysStoppedAnimation<Color>(
+            AppTheme.splashButtonBackgroundColor,
+          ),
         ),
       );
     }
@@ -555,14 +558,14 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
             Icon(
               Icons.error_outline,
               size: ResponsiveUtils.getResponsiveIconSize(context, 64),
-              color: Colors.red,
+              color: AppTheme.createProfileErrorTextColor,
             ),
             SizedBox(
               height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
             ),
             Text(
               _errorMessage!,
-              style: AppTextStyles.body(color: AppTheme.textColor),
+              style: AppTextStyles.body(color: AppTheme.createProfileErrorTextColor),
               textAlign: TextAlign.center,
             ),
             SizedBox(
@@ -571,11 +574,12 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
             ElevatedButton(
               onPressed: _fetchHomeKitDevices,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.popupButtonColor,
+                backgroundColor: AppTheme.splashButtonBackgroundColor,
+                elevation: 0,
               ),
               child: Text(
                 'Retry',
-                style: AppTextStyles.button(color: Colors.white),
+                style: AppTextStyles.button(color: AppTheme.textWhite),
               ),
             ),
           ],
@@ -591,14 +595,14 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
             Icon(
               Icons.devices_other,
               size: ResponsiveUtils.getResponsiveIconSize(context, 64),
-              color: AppTheme.textColor.withValues(alpha: 0.5),
+              color: AppTheme.createProfileHintColor,
             ),
             SizedBox(
               height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
             ),
             Text(
               'No HomeKit devices found',
-              style: AppTextStyles.body(color: AppTheme.textColor),
+              style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
               textAlign: TextAlign.center,
             ),
             SizedBox(
@@ -607,7 +611,7 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
             Text(
               'Make sure your HomeKit device is powered on and in pairing mode',
               style: AppTextStyles.bodySmall(
-                color: AppTheme.textColor.withValues(alpha: 0.7),
+                color: AppTheme.createProfileHintColor,
               ),
               textAlign: TextAlign.center,
             ),
@@ -618,7 +622,7 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
 
     return RefreshIndicator(
       onRefresh: _fetchHomeKitDevices,
-      color: AppTheme.popupButtonColor,
+      color: AppTheme.splashButtonBackgroundColor,
       child: ListView.builder(
         itemCount: _devices.length,
         itemBuilder: (context, index) {
@@ -630,21 +634,17 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
   }
 
   Widget _buildDeviceCard(HomeKitDevice device) {
-    final isDarkMode = AppTheme.isDarkMode;
-
     return Container(
       margin: EdgeInsets.only(
         bottom: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
       ),
       decoration: BoxDecoration(
-        color: isDarkMode
-            ? AppTheme.darkFormCardBackground
-            : AppTheme.lightFormCardBackground,
+        color: AppTheme.serverCardBackgroundColor,
         borderRadius: BorderRadius.circular(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
         ),
         border: Border.all(
-          color: AppTheme.selectDeviceTypeBorderColor,
+          color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
           width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s1),
         ),
       ),
@@ -676,14 +676,14 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
                   width: ResponsiveUtils.getResponsiveIconSize(context, 48),
                   height: ResponsiveUtils.getResponsiveIconSize(context, 48),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF9500).withValues(alpha: 0.1),
+                    color: AppTheme.createProfileInputBgColor,
                     borderRadius: BorderRadius.circular(
                       ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
                     ),
                   ),
                   child: Icon(
                     Icons.home,
-                    color: const Color(0xFFFF9500),
+                    color: AppTheme.createProfileIconColor,
                     size: ResponsiveUtils.getResponsiveIconSize(context, 24),
                   ),
                 ),
@@ -697,7 +697,9 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
                     children: [
                       Text(
                         device.name,
-                        style: AppTextStyles.body(color: AppTheme.textColor)
+                        style: AppTextStyles.body(
+                          color: AppTheme.createProfileTitleColor,
+                        )
                             .copyWith(fontWeight: FontWeight.bold),
                       ),
                       if (device.category != null) ...[
@@ -710,7 +712,7 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
                         Text(
                           device.category!,
                           style: AppTextStyles.bodySmall(
-                            color: AppTheme.textColor.withValues(alpha: 0.7),
+                            color: AppTheme.createProfileHintColor,
                           ),
                         ),
                       ],
@@ -720,7 +722,7 @@ class _AvailableHomeKitDevicesScreenState extends State<AvailableHomeKitDevicesS
                 // Arrow icon
                 Icon(
                   Icons.arrow_forward_ios,
-                  color: AppTheme.textColor.withValues(alpha: 0.5),
+                  color: AppTheme.createProfileIconColor,
                   size: ResponsiveUtils.getResponsiveIconSize(context, 16),
                 ),
               ],

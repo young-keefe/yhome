@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
 
 class ResponsiveButton extends StatelessWidget {
@@ -31,15 +32,28 @@ class ResponsiveButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: backgroundColor,
-          foregroundColor: foregroundColor,
+          backgroundColor: backgroundColor ?? AppTheme.splashButtonBackgroundColor,
+          foregroundColor: foregroundColor ?? AppTheme.textWhite,
+          disabledBackgroundColor:
+              (backgroundColor ?? AppTheme.splashButtonBackgroundColor)
+                  .withValues(alpha: 0.5),
+          disabledForegroundColor:
+              (foregroundColor ?? AppTheme.textWhite).withValues(alpha: 0.8),
           padding: padding ?? ResponsiveUtils.getResponsivePadding(context),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, 12),
+            ),
+          ),
         ),
         child: Text(
           text,
-          style: textStyle ?? TextStyle(
-            fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
-          ),
+          style: textStyle ??
+              TextStyle(
+                fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
+                fontWeight: FontWeight.w600,
+              ),
         ),
       ),
     );

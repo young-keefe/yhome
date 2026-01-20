@@ -2061,13 +2061,13 @@ class _DeviceDiscoveryConfirmationDialogState
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    const Color(0xFF60B0F0),
+                    AppTheme.textWhite,
                   ),
                 ),
               )
             : Icon(
                 Icons.upload_file,
-                color: const Color(0xFF60B0F0),
+                color: AppTheme.textWhite,
                 size: ResponsiveUtils.getResponsiveIconSize(
                   context,
                   AppSpacing.s24,
@@ -2076,7 +2076,7 @@ class _DeviceDiscoveryConfirmationDialogState
         label: Text(
           _isUploading ? 'Uploading...' : 'Upload file',
           style: TextStyle(
-            color: const Color(0xFF60B0F0),
+            color: AppTheme.textWhite,
             fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
             fontWeight: FontWeight.w500,
           ),
@@ -2092,12 +2092,12 @@ class _DeviceDiscoveryConfirmationDialogState
         ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
       ),
       decoration: BoxDecoration(
-        color: AppTheme.backgroundColor,
+        color: AppTheme.serverCardBackgroundColor,
         borderRadius: BorderRadius.circular(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
         ),
         border: Border.all(
-          color: AppTheme.textColor.withOpacity(0.2),
+          color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
           width: 1,
         ),
       ),
@@ -2106,7 +2106,7 @@ class _DeviceDiscoveryConfirmationDialogState
           // File icon
           Icon(
             Icons.description,
-            color: AppTheme.textColor.withOpacity(0.7),
+            color: AppTheme.createProfileIconColor,
             size: ResponsiveUtils.getResponsiveIconSize(
               context,
               AppSpacing.s24,
@@ -2124,7 +2124,7 @@ class _DeviceDiscoveryConfirmationDialogState
               _uploadedFileName ?? 'backup.json',
               style: TextStyle(
                 fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
-                color: AppTheme.textColor.withOpacity(0.9),
+                color: AppTheme.createProfileTitleColor,
               ),
               overflow: TextOverflow.ellipsis,
             ),
@@ -2145,13 +2145,13 @@ class _DeviceDiscoveryConfirmationDialogState
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        AppTheme.textColor.withOpacity(0.7),
+                        AppTheme.splashButtonBackgroundColor,
                       ),
                     ),
                   )
                 : Icon(
                     Icons.delete_outline,
-                    color: AppTheme.textColor.withOpacity(0.7),
+                    color: AppTheme.createProfileErrorTextColor,
                     size: ResponsiveUtils.getResponsiveIconSize(
                       context,
                       AppSpacing.s24,

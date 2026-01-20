@@ -794,14 +794,14 @@ class FullSliderWidget extends StatefulWidget {
     required this.percent,
     required this.onChanged,
     required this.icon,
-    required this.iconBorderColor,
-    required this.iconBorderWidth,
-    required this.iconBackgroundColor,
-    required this.backgroundColor,
-    required this.textColor,
-    required this.textInvColor,
-    required this.filledColor,
-    required this.iconColor,
+    this.iconBorderColor = AppTheme.createProfileHintColor,
+    this.iconBorderWidth = 1.0,
+    this.iconBackgroundColor = AppTheme.createProfileInputBgColor,
+    this.backgroundColor = AppTheme.serverCardBackgroundColor,
+    this.textColor = AppTheme.createProfileTitleColor,
+    this.textInvColor = AppTheme.textWhite,
+    this.filledColor = AppTheme.splashButtonBackgroundColor,
+    this.iconColor = AppTheme.textWhite,
   });
 
   @override
@@ -851,19 +851,15 @@ class _FullSliderWidgetState extends State<FullSliderWidget> {
       AppSpacing.s4,
     );
 
-    // Use provided colors from dashboard - no hardcoded values
-    final filledColor = widget.filledColor; // Filled slider portion color
-    final lightColor =
-        widget.backgroundColor; // Background color from parameter
-    final textColorOnDark = widget.textInvColor; // Text color on dark slide
-    final textColorOnLight = widget.textColor; // Text color on light background
-    final iconCircleBg =
-        widget.iconBackgroundColor; // Icon background from parameter
-    final iconCircleBorder =
-        widget.iconBorderColor; // Icon border from parameter
-    final borderWidth =
-        widget.iconBorderWidth; // Icon border width from parameter
-    final iconColorValue = widget.iconColor; // Icon color from parameter
+    // Login-theme defaults; callers can override via widget params.
+    final filledColor = widget.filledColor;
+    final lightColor = widget.backgroundColor;
+    final textColorOnDark = widget.textInvColor;
+    final textColorOnLight = widget.textColor;
+    final iconCircleBg = widget.iconBackgroundColor;
+    final iconCircleBorder = widget.iconBorderColor;
+    final borderWidth = widget.iconBorderWidth;
+    final iconColorValue = widget.iconColor;
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
@@ -921,6 +917,10 @@ class _FullSliderWidgetState extends State<FullSliderWidget> {
               decoration: BoxDecoration(
                 color: lightColor, // Base color (unfilled portion)
                 borderRadius: BorderRadius.circular(borderRadius),
+                border: Border.all(
+                  color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
+                  width: 1,
+                ),
               ),
               child: Stack(
                 children: [
@@ -965,7 +965,7 @@ class _FullSliderWidgetState extends State<FullSliderWidget> {
                                 color: iconCircleBg,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: iconCircleBorder,
+                                  color: iconCircleBorder.withValues(alpha: 0.3),
                                   width: borderWidth,
                                 ),
                               ),
