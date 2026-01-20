@@ -241,13 +241,18 @@ class AreasService extends ChangeNotifier {
 
   /// Set areas from external data (e.g., from existing WebSocket connection)
   void setAreasFromData(List<dynamic> areasList) {
+    print('📦 [AreasService] setAreasFromData called with ${areasList.length} areas');
+    final oldCount = _areas.length;
     _areas = areasList
         .map((areaJson) => Area.fromJson(areaJson as Map<String, dynamic>))
         .toList();
     _hasLoaded = true;
     _error = null;
     _isLoading = false;
+    print('📦 [AreasService] Areas updated - Old count: $oldCount, New count: ${_areas.length}');
+    print('📦 [AreasService] Calling notifyListeners()');
     notifyListeners();
+    print('📦 [AreasService] After notifyListeners() - Current areas: ${_areas.map((a) => a.name).toList()}');
   }
 
   /// Clear areas

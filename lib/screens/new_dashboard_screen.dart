@@ -15,6 +15,7 @@ import '../theme/app_theme.dart';
 import '../utils/app_constants.dart';
 import '../utils/responsive_utils.dart';
 import '../viewmodels/dashboard_viewmodel.dart';
+import '../viewmodels/login_viewmodel.dart';
 import '../widgets/bottom_navigation_widget.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/device_capabilities_dialog.dart';
@@ -637,6 +638,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           builder: (context, child) {
             final areas = areasService.areas;
             final areaNames = areasService.getAreaNames();
+            
+            print('🔄 [Dashboard] ListenableBuilder rebuild - Areas count: ${areas.length}, Names: $areaNames');
 
             if (areas.isEmpty) {
               return SizedBox(
@@ -751,18 +754,27 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
       }
     }
 
-    return Container(
-      width: cardWidth,
-      margin: EdgeInsets.only(
-        right: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
-      ),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(
-          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48),
+    return GestureDetector(
+      onLongPress: () {
+        _showAreaOptionsBottomSheet(
+          viewModel,
+          areaName,
+          areaId,
+          deviceCount,
+        );
+      },
+      child: Container(
+        width: cardWidth,
+        margin: EdgeInsets.only(
+          right: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
         ),
-        gradient: bgImagePath == null ? gradient : null,
-      ),
-      child: Stack(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(
+            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48),
+          ),
+          gradient: bgImagePath == null ? gradient : null,
+        ),
+        child: Stack(
         children: [
           // Background image: assets/images/{area}_bg.png (when available)
           if (bgImagePath != null)
@@ -930,6 +942,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           ),
         ],
       ),
+      ),
     );
   }
 
@@ -1033,11 +1046,11 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         String? errorText;
 
         return StatefulBuilder(
-          builder: (context, setState) {
+          builder: (context, setSheetState) {
             Future<void> submit() async {
               final raw = controller.text.trim();
               if (raw.isEmpty) {
-                setState(() => errorText = 'Please enter an area name');
+                setSheetState(() => errorText = 'Please enter an area name');
                 return;
               }
 
@@ -1045,11 +1058,11 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 (a) => a.name.trim().toLowerCase() == raw.toLowerCase(),
               );
               if (exists) {
-                setState(() => errorText = 'Area name already exists');
+                setSheetState(() => errorText = 'Area name already exists');
                 return;
               }
 
-              setState(() {
+              setSheetState(() {
                 isSubmitting = true;
                 errorText = null;
               });
@@ -1086,33 +1099,91 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                       'Failed to create area. Please check connection and admin permissions.';
                 }
 
-                setState(() {
+                setSheetState(() {
                   isSubmitting = false;
                   errorText = msg;
                 });
                 return;
               }
 
+              // Give Home Assistant a moment to update the registry before listing.
+              await Future.delayed(const Duration(milliseconds: 400));
+
               // Refresh areas list so UI updates immediately.
-              final listResp = await viewModel.sendWebSocketCommand(
+              print('➕ [Add Area] Before refresh - Current areas count: ${areasService.areas.length}');
+              
+              // Try viewModel WebSocket first
+              Map<String, dynamic>? listResp = await viewModel.sendWebSocketCommand(
                 'config/area_registry/list',
                 {'id': 2, 'type': 'config/area_registry/list'},
               );
 
+              print('➕ [Add Area] ViewModel WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}');
+              
+              // Fallback: if viewModel WebSocket fails, use singleton directly
+              if (listResp == null || listResp['success'] != true) {
+                print('➕ [Add Area] ViewModel WebSocket failed, trying singleton WebSocket');
+                try {
+                  final loginViewModel = Provider.of<LoginViewModel>(
+                    sheetContext,
+                    listen: false,
+                  );
+                  final tokenData = await loginViewModel.getStoredTokenData();
+                  if (tokenData != null) {
+                    final accessToken = tokenData['access_token'] as String;
+                    final ws = HomeAssistantWebSocket();
+                    final connected = await ws.connect(accessToken);
+                    if (connected) {
+                      listResp = await ws.sendCommand(
+                        'config/area_registry/list',
+                        {'id': 2, 'type': 'config/area_registry/list'},
+                      );
+                      print('➕ [Add Area] Singleton WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}');
+                    } else {
+                      print('➕ [Add Area] ERROR: Failed to connect singleton WebSocket');
+                    }
+                  } else {
+                    print('➕ [Add Area] ERROR: No access token available');
+                  }
+                } catch (e) {
+                  print('➕ [Add Area] ERROR: Exception in singleton WebSocket fallback: $e');
+                }
+              }
+
               if (listResp != null && listResp['success'] == true) {
                 final areasList = listResp['result'] as List<dynamic>?;
+                print('➕ [Add Area] Areas list from response: ${areasList?.length ?? 0} areas');
                 if (areasList != null) {
+                  print('➕ [Add Area] Calling setAreasFromData with ${areasList.length} areas');
                   areasService.setAreasFromData(areasList);
+                  print('➕ [Add Area] After setAreasFromData - Areas count: ${areasService.areas.length}');
                   // Force a rebuild by notifying listeners
+                  print('➕ [Add Area] Calling notifyListeners()');
                   areasService.notifyListeners();
+                  print('➕ [Add Area] After notifyListeners() - Areas count: ${areasService.areas.length}');
+                } else {
+                  print('➕ [Add Area] ERROR: areasList is null');
                 }
+              } else {
+                print('➕ [Add Area] ERROR: Response is null or not successful after all attempts');
               }
 
               // Refresh devices (safe even if new area has none)
               await viewModel.fetchDevicesForAllAreas();
 
               if (!mounted) return;
+              
+              // Close bottom sheet first
               Navigator.of(sheetContext).pop();
+              
+              // Trigger a rebuild of the dashboard screen using post-frame callback
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  setState(() {});
+                  // Force areas service to notify again to ensure UI updates
+                  areasService.notifyListeners();
+                }
+              });
             }
 
             final bottomInset = MediaQuery.viewInsetsOf(sheetContext).bottom;
@@ -1292,6 +1363,792 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                   ),
                 ],
               ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showAreaOptionsBottomSheet(
+    DashboardViewModel viewModel,
+    String areaName,
+    String areaId,
+    int deviceCount,
+  ) async {
+    await showAppBottomSheet<void>(
+      context,
+      builder: (sheetContext) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              areaName,
+              style: AppTextStyles.h3(color: AppTheme.createProfileTitleColor)
+                  .copyWith(fontWeight: FontWeight.w700),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(
+              height: ResponsiveUtils.getResponsiveSpacing(
+                sheetContext,
+                AppSpacing.s24,
+              ),
+            ),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.of(sheetContext).pop();
+                _showEditAreaBottomSheet(viewModel, areaName, areaId);
+              },
+              icon: const Icon(Icons.edit, color: AppTheme.textWhite),
+              label: Text(
+                'Edit',
+                style: AppTextStyles.button(color: AppTheme.textWhite),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.splashButtonBackgroundColor,
+                elevation: 0,
+                padding: EdgeInsets.symmetric(
+                  vertical: ResponsiveUtils.getResponsiveSpacing(
+                    sheetContext,
+                    AppSpacing.s16,
+                  ),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(
+                    ResponsiveUtils.getResponsiveSpacing(
+                      sheetContext,
+                      AppSpacing.s12,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(
+              height: ResponsiveUtils.getResponsiveSpacing(
+                sheetContext,
+                AppSpacing.s12,
+              ),
+            ),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.of(sheetContext).pop();
+                _showDeleteAreaConfirmationBottomSheet(
+                  viewModel,
+                  areaName,
+                  areaId,
+                  deviceCount,
+                );
+              },
+              icon: const Icon(Icons.delete, color: AppTheme.textWhite),
+              label: Text(
+                'Delete',
+                style: AppTextStyles.button(color: AppTheme.textWhite),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.createProfileErrorTextColor,
+                elevation: 0,
+                padding: EdgeInsets.symmetric(
+                  vertical: ResponsiveUtils.getResponsiveSpacing(
+                    sheetContext,
+                    AppSpacing.s16,
+                  ),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(
+                    ResponsiveUtils.getResponsiveSpacing(
+                      sheetContext,
+                      AppSpacing.s12,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _showEditAreaBottomSheet(
+    DashboardViewModel viewModel,
+    String currentName,
+    String areaId,
+  ) async {
+    final areasService = AreasService();
+    final controller = TextEditingController(text: currentName);
+
+    await showAppBottomSheet<void>(
+      context,
+      builder: (sheetContext) {
+        bool isSubmitting = false;
+        String? errorText;
+
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            Future<void> submit() async {
+              final raw = controller.text.trim();
+              if (raw.isEmpty) {
+                setSheetState(() => errorText = 'Please enter an area name');
+                return;
+              }
+
+              if (raw == currentName) {
+                Navigator.of(sheetContext).pop();
+                return;
+              }
+
+              final exists = areasService.areas.any(
+                (a) =>
+                    a.areaId != areaId &&
+                    a.name.trim().toLowerCase() == raw.toLowerCase(),
+              );
+              if (exists) {
+                setSheetState(() => errorText = 'Area name already exists');
+                return;
+              }
+
+              setSheetState(() {
+                isSubmitting = true;
+                errorText = null;
+              });
+
+              Map<String, dynamic>? resp = await viewModel.sendWebSocketCommand(
+                'config/area_registry/update',
+                {
+                  'area_id': areaId,
+                  'name': raw,
+                },
+              );
+
+              if (!mounted) return;
+
+              if (resp == null) {
+                final ws = HomeAssistantWebSocket();
+                resp = await ws.sendCommand(
+                  'config/area_registry/update',
+                  {
+                    'id': DateTime.now().millisecondsSinceEpoch,
+                    'type': 'config/area_registry/update',
+                    'area_id': areaId,
+                    'name': raw,
+                  },
+                );
+              }
+
+              if (!mounted) return;
+
+              if (resp == null || resp['success'] != true) {
+                final err = resp?['error'];
+                String msg;
+                if (err is Map) {
+                  msg = (err['message'] ?? err['code'] ?? 'Failed to update area')
+                      .toString();
+                } else if (err != null) {
+                  msg = err.toString();
+                } else {
+                  msg =
+                      'Failed to update area. Please check connection and admin permissions.';
+                }
+
+                setSheetState(() {
+                  isSubmitting = false;
+                  errorText = msg;
+                });
+                return;
+              }
+
+              // Give Home Assistant a moment to update the registry before listing.
+              await Future.delayed(const Duration(milliseconds: 400));
+
+              // Refresh areas list
+              print('✏️ [Edit Area] Before refresh - Current areas count: ${areasService.areas.length}');
+              
+              // Try viewModel WebSocket first
+              Map<String, dynamic>? listResp = await viewModel.sendWebSocketCommand(
+                'config/area_registry/list',
+                {'id': 3, 'type': 'config/area_registry/list'},
+              );
+
+              print('✏️ [Edit Area] ViewModel WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}');
+              
+              // Fallback: if viewModel WebSocket fails, use singleton directly
+              if (listResp == null || listResp['success'] != true) {
+                print('✏️ [Edit Area] ViewModel WebSocket failed, trying singleton WebSocket');
+                try {
+                  final loginViewModel = Provider.of<LoginViewModel>(
+                    sheetContext,
+                    listen: false,
+                  );
+                  final tokenData = await loginViewModel.getStoredTokenData();
+                  if (tokenData != null) {
+                    final accessToken = tokenData['access_token'] as String;
+                    final ws = HomeAssistantWebSocket();
+                    final connected = await ws.connect(accessToken);
+                    if (connected) {
+                      listResp = await ws.sendCommand(
+                        'config/area_registry/list',
+                        {'id': 3, 'type': 'config/area_registry/list'},
+                      );
+                      print('✏️ [Edit Area] Singleton WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}');
+                    } else {
+                      print('✏️ [Edit Area] ERROR: Failed to connect singleton WebSocket');
+                    }
+                  } else {
+                    print('✏️ [Edit Area] ERROR: No access token available');
+                  }
+                } catch (e) {
+                  print('✏️ [Edit Area] ERROR: Exception in singleton WebSocket fallback: $e');
+                }
+              }
+
+              if (listResp != null && listResp['success'] == true) {
+                final areasList = listResp['result'] as List<dynamic>?;
+                print('✏️ [Edit Area] Areas list from response: ${areasList?.length ?? 0} areas');
+                if (areasList != null) {
+                  print('✏️ [Edit Area] Calling setAreasFromData with ${areasList.length} areas');
+                  areasService.setAreasFromData(areasList);
+                  print('✏️ [Edit Area] After setAreasFromData - Areas count: ${areasService.areas.length}');
+                  print('✏️ [Edit Area] Calling notifyListeners()');
+                  areasService.notifyListeners();
+                  print('✏️ [Edit Area] After notifyListeners() - Areas count: ${areasService.areas.length}');
+                } else {
+                  print('✏️ [Edit Area] ERROR: areasList is null');
+                }
+              } else {
+                print('✏️ [Edit Area] ERROR: Response is null or not successful after all attempts');
+              }
+
+              // Refresh devices
+              await viewModel.fetchDevicesForAllAreas();
+
+              if (!mounted) return;
+              
+              // Close bottom sheet first
+              print('✏️ [Edit Area] Closing bottom sheet');
+              Navigator.of(sheetContext).pop();
+              
+              // Trigger a rebuild of the dashboard screen using post-frame callback
+              print('✏️ [Edit Area] Scheduling post-frame callback');
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                print('✏️ [Edit Area] Post-frame callback executing - mounted: $mounted');
+                if (mounted) {
+                  print('✏️ [Edit Area] Calling setState() - Areas count before: ${areasService.areas.length}');
+                  setState(() {});
+                  print('✏️ [Edit Area] After setState() - Areas count: ${areasService.areas.length}');
+                  // Force areas service to notify again to ensure UI updates
+                  print('✏️ [Edit Area] Calling notifyListeners() again in post-frame');
+                  areasService.notifyListeners();
+                  print('✏️ [Edit Area] Final areas count: ${areasService.areas.length}');
+                } else {
+                  print('✏️ [Edit Area] ERROR: Widget not mounted in post-frame callback');
+                }
+              });
+            }
+
+            final bottomInset = MediaQuery.viewInsetsOf(sheetContext).bottom;
+
+            return AnimatedPadding(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              padding: EdgeInsets.only(bottom: bottomInset),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Edit Area',
+                            style: AppTextStyles.h3(
+                              color: AppTheme.createProfileTitleColor,
+                            ).copyWith(fontWeight: FontWeight.w700),
+                            textAlign: TextAlign.center,
+                          ),
+                          SizedBox(
+                            height: ResponsiveUtils.getResponsiveSpacing(
+                              sheetContext,
+                              AppSpacing.s16,
+                            ),
+                          ),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: AppTheme.createProfileInputBgColor,
+                              borderRadius: BorderRadius.circular(
+                                ResponsiveUtils.getResponsiveSpacing(
+                                  sheetContext,
+                                  AppSpacing.s12,
+                                ),
+                              ),
+                              border: Border.all(
+                                color: AppTheme.createProfileHintColor.withValues(
+                                  alpha: 0.3,
+                                ),
+                                width: 1,
+                              ),
+                            ),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: ResponsiveUtils.getResponsiveSpacing(
+                                sheetContext,
+                                AppSpacing.s12,
+                              ),
+                            ),
+                            child: TextField(
+                              controller: controller,
+                              enabled: !isSubmitting,
+                              decoration: InputDecoration(
+                                hintText: 'Area name',
+                                hintStyle: AppTextStyles.body(
+                                  color: AppTheme.createProfileHintColor,
+                                ),
+                                border: InputBorder.none,
+                              ),
+                              style: AppTextStyles.body(
+                                color: AppTheme.createProfileTitleColor,
+                              ),
+                              textInputAction: TextInputAction.done,
+                              onSubmitted: (_) => submit(),
+                            ),
+                          ),
+                          if (errorText != null) ...[
+                            SizedBox(
+                              height: ResponsiveUtils.getResponsiveSpacing(
+                                sheetContext,
+                                AppSpacing.s12,
+                              ),
+                            ),
+                            Text(
+                              errorText!,
+                              style: AppTextStyles.bodySmall(
+                                color: AppTheme.createProfileErrorTextColor,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    height: ResponsiveUtils.getResponsiveSpacing(
+                      sheetContext,
+                      AppSpacing.s12,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: isSubmitting
+                              ? null
+                              : () => Navigator.of(sheetContext).pop(),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(
+                              color: AppTheme.createProfileHintColor.withValues(
+                                alpha: 0.5,
+                              ),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                ResponsiveUtils.getResponsiveSpacing(
+                                  sheetContext,
+                                  AppSpacing.s12,
+                                ),
+                              ),
+                            ),
+                          ),
+                          child: Text(
+                            'Cancel',
+                            style: AppTextStyles.button(
+                              color: AppTheme.createProfileTitleColor,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: ResponsiveUtils.getResponsiveSpacing(
+                          sheetContext,
+                          AppSpacing.s12,
+                        ),
+                      ),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: isSubmitting ? null : submit,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.splashButtonBackgroundColor,
+                            disabledBackgroundColor:
+                                AppTheme.splashButtonBackgroundColor.withValues(
+                              alpha: 0.5,
+                            ),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                ResponsiveUtils.getResponsiveSpacing(
+                                  sheetContext,
+                                  AppSpacing.s12,
+                                ),
+                              ),
+                            ),
+                          ),
+                          child: isSubmitting
+                              ? SizedBox(
+                                  width: ResponsiveUtils.getResponsiveIconSize(
+                                    sheetContext,
+                                    AppSpacing.s20,
+                                  ),
+                                  height: ResponsiveUtils.getResponsiveIconSize(
+                                    sheetContext,
+                                    AppSpacing.s20,
+                                  ),
+                                  child: const CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                  ),
+                                )
+                              : Text(
+                                  'Save',
+                                  style: AppTextStyles.button(
+                                    color: AppTheme.textWhite,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showDeleteAreaConfirmationBottomSheet(
+    DashboardViewModel viewModel,
+    String areaName,
+    String areaId,
+    int deviceCount,
+  ) async {
+    final areasService = AreasService();
+    
+    await showAppBottomSheet<void>(
+      context,
+      builder: (sheetContext) {
+        bool isDeleting = false;
+        String? errorText;
+
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            Future<void> confirmDelete() async {
+              setSheetState(() {
+                isDeleting = true;
+                errorText = null;
+              });
+
+              try {
+                // Get devices for this area
+                final devices = viewModel.getDevicesForArea(areaId);
+
+                // Unassign all devices from this area
+                for (final device in devices) {
+                  final deviceId = device['id']?.toString();
+                  if (deviceId == null) continue;
+
+                  final unassignResp = await viewModel.sendWebSocketCommand(
+                    'config/device_registry/update',
+                    {
+                      'device_id': deviceId,
+                      'area_id': null,
+                    },
+                  );
+
+                  if (unassignResp == null) {
+                    final ws = HomeAssistantWebSocket();
+                    await ws.sendCommand(
+                      'config/device_registry/update',
+                      {
+                        'id': DateTime.now().millisecondsSinceEpoch,
+                        'type': 'config/device_registry/update',
+                        'device_id': deviceId,
+                        'area_id': null,
+                      },
+                    );
+                  }
+                }
+
+                // Delete the area
+                Map<String, dynamic>? deleteResp =
+                    await viewModel.sendWebSocketCommand(
+                  'config/area_registry/delete',
+                  {'area_id': areaId},
+                );
+
+                if (deleteResp == null) {
+                  final ws = HomeAssistantWebSocket();
+                  deleteResp = await ws.sendCommand(
+                    'config/area_registry/delete',
+                    {
+                      'id': DateTime.now().millisecondsSinceEpoch,
+                      'type': 'config/area_registry/delete',
+                      'area_id': areaId,
+                    },
+                  );
+                }
+
+                if (!mounted) return;
+
+                if (deleteResp == null || deleteResp['success'] != true) {
+                  final err = deleteResp?['error'];
+                  String msg;
+                  if (err is Map) {
+                    msg = (err['message'] ?? err['code'] ?? 'Failed to delete area')
+                        .toString();
+                  } else if (err != null) {
+                    msg = err.toString();
+                  } else {
+                    msg =
+                        'Failed to delete area. Please check connection and admin permissions.';
+                  }
+
+                  setSheetState(() {
+                    isDeleting = false;
+                    errorText = msg;
+                  });
+                  return;
+                }
+
+                // Give Home Assistant a moment to update the registry before listing.
+                await Future.delayed(const Duration(milliseconds: 400));
+
+                // Refresh areas list
+                print('🗑️ [Delete Area] Before refresh - Current areas count: ${areasService.areas.length}');
+                
+                // Try viewModel WebSocket first
+                Map<String, dynamic>? listResp = await viewModel.sendWebSocketCommand(
+                  'config/area_registry/list',
+                  {'id': 4, 'type': 'config/area_registry/list'},
+                );
+
+                print('🗑️ [Delete Area] ViewModel WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}');
+                
+                // Fallback: if viewModel WebSocket fails, use singleton directly
+                if (listResp == null || listResp['success'] != true) {
+                  print('🗑️ [Delete Area] ViewModel WebSocket failed, trying singleton WebSocket');
+                  try {
+                    final loginViewModel = Provider.of<LoginViewModel>(
+                      sheetContext,
+                      listen: false,
+                    );
+                    final tokenData = await loginViewModel.getStoredTokenData();
+                    if (tokenData != null) {
+                      final accessToken = tokenData['access_token'] as String;
+                      final ws = HomeAssistantWebSocket();
+                      final connected = await ws.connect(accessToken);
+                      if (connected) {
+                        listResp = await ws.sendCommand(
+                          'config/area_registry/list',
+                          {'id': 4, 'type': 'config/area_registry/list'},
+                        );
+                        print('🗑️ [Delete Area] Singleton WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}');
+                      } else {
+                        print('🗑️ [Delete Area] ERROR: Failed to connect singleton WebSocket');
+                      }
+                    } else {
+                      print('🗑️ [Delete Area] ERROR: No access token available');
+                    }
+                  } catch (e) {
+                    print('🗑️ [Delete Area] ERROR: Exception in singleton WebSocket fallback: $e');
+                  }
+                }
+
+                if (listResp != null && listResp['success'] == true) {
+                  final areasList = listResp['result'] as List<dynamic>?;
+                  print('🗑️ [Delete Area] Areas list from response: ${areasList?.length ?? 0} areas');
+                  if (areasList != null) {
+                    print('🗑️ [Delete Area] Calling setAreasFromData with ${areasList.length} areas');
+                    areasService.setAreasFromData(areasList);
+                    print('🗑️ [Delete Area] After setAreasFromData - Areas count: ${areasService.areas.length}');
+                    print('🗑️ [Delete Area] Calling notifyListeners()');
+                    areasService.notifyListeners();
+                    print('🗑️ [Delete Area] After notifyListeners() - Areas count: ${areasService.areas.length}');
+                  } else {
+                    print('🗑️ [Delete Area] ERROR: areasList is null');
+                  }
+                } else {
+                  print('🗑️ [Delete Area] ERROR: Response is null or not successful after all attempts');
+                }
+
+                // Refresh devices
+                await viewModel.fetchDevicesForAllAreas();
+
+                if (!mounted) return;
+                
+                // Close bottom sheet first
+                print('🗑️ [Delete Area] Closing bottom sheet');
+                Navigator.of(sheetContext).pop();
+                
+                // Clear toggle overrides for deleted area and trigger rebuild
+                // Use WidgetsBinding to ensure we're in the right context
+                print('🗑️ [Delete Area] Scheduling post-frame callback');
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  print('🗑️ [Delete Area] Post-frame callback executing - mounted: $mounted');
+                  if (mounted) {
+                    print('🗑️ [Delete Area] Calling setState() - Areas count before: ${areasService.areas.length}');
+                    setState(() {
+                      _areaToggleOverrides.remove(areaId);
+                    });
+                    print('🗑️ [Delete Area] After setState() - Areas count: ${areasService.areas.length}');
+                    // Force areas service to notify again to ensure UI updates
+                    print('🗑️ [Delete Area] Calling notifyListeners() again in post-frame');
+                    areasService.notifyListeners();
+                    print('🗑️ [Delete Area] Final areas count: ${areasService.areas.length}');
+                  } else {
+                    print('🗑️ [Delete Area] ERROR: Widget not mounted in post-frame callback');
+                  }
+                });
+              } catch (e) {
+                if (!mounted) return;
+                setSheetState(() {
+                  isDeleting = false;
+                  errorText = 'Error: ${e.toString()}';
+                });
+              }
+            }
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Delete Area',
+                  style: AppTextStyles.h3(color: AppTheme.createProfileTitleColor)
+                      .copyWith(fontWeight: FontWeight.w700),
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(
+                  height: ResponsiveUtils.getResponsiveSpacing(
+                    sheetContext,
+                    AppSpacing.s16,
+                  ),
+                ),
+                Text(
+                  '$deviceCount device${deviceCount != 1 ? 's' : ''} will be unassigned from "$areaName".',
+                  style: AppTextStyles.body(
+                    color: AppTheme.createProfileTitleColor,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                if (errorText != null) ...[
+                  SizedBox(
+                    height: ResponsiveUtils.getResponsiveSpacing(
+                      sheetContext,
+                      AppSpacing.s12,
+                    ),
+                  ),
+                  Text(
+                    errorText!,
+                    style: AppTextStyles.bodySmall(
+                      color: AppTheme.createProfileErrorTextColor,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+                SizedBox(
+                  height: ResponsiveUtils.getResponsiveSpacing(
+                    sheetContext,
+                    AppSpacing.s24,
+                  ),
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: isDeleting
+                            ? null
+                            : () => Navigator.of(sheetContext).pop(),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(
+                            color: AppTheme.createProfileHintColor.withValues(
+                              alpha: 0.5,
+                            ),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              ResponsiveUtils.getResponsiveSpacing(
+                                sheetContext,
+                                AppSpacing.s12,
+                              ),
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          'Cancel',
+                          style: AppTextStyles.button(
+                            color: AppTheme.createProfileTitleColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: ResponsiveUtils.getResponsiveSpacing(
+                        sheetContext,
+                        AppSpacing.s12,
+                      ),
+                    ),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: isDeleting ? null : confirmDelete,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.createProfileErrorTextColor,
+                          disabledBackgroundColor:
+                              AppTheme.createProfileErrorTextColor.withValues(
+                            alpha: 0.5,
+                          ),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              ResponsiveUtils.getResponsiveSpacing(
+                                sheetContext,
+                                AppSpacing.s12,
+                              ),
+                            ),
+                          ),
+                        ),
+                        child: isDeleting
+                            ? SizedBox(
+                                width: ResponsiveUtils.getResponsiveIconSize(
+                                  sheetContext,
+                                  AppSpacing.s20,
+                                ),
+                                height: ResponsiveUtils.getResponsiveIconSize(
+                                  sheetContext,
+                                  AppSpacing.s20,
+                                ),
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
+                                ),
+                              )
+                            : Text(
+                                'Delete',
+                                style: AppTextStyles.button(
+                                  color: AppTheme.textWhite,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             );
           },
         );
