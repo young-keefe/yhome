@@ -12,7 +12,11 @@ class BottomNavigationWidget extends StatelessWidget {
   final Function(int)? onTap;
 
   static const _tabs = <_BottomTab>[
-    _BottomTab(index: 0, iconAsset: 'assets/images/new_home_off.svg', label: 'Home'),
+    _BottomTab(
+      index: 0,
+      iconAsset: 'assets/images/new_home_off.svg',
+      label: 'Home',
+    ),
     _BottomTab(
       index: 1,
       iconAsset: 'assets/images/new_devices_off.svg',
@@ -45,13 +49,13 @@ class BottomNavigationWidget extends StatelessWidget {
       child: Container(
         margin: EdgeInsets.fromLTRB(
           AppSpacing.s12,
-          0,
+          AppSpacing.s4,
           AppSpacing.s12,
           AppSpacing.s12,
         ),
         padding: EdgeInsets.symmetric(
           horizontal: AppSpacing.s4,
-          vertical: AppSpacing.s12,
+          vertical: AppSpacing.s4,
         ),
         decoration: BoxDecoration(
           color: AppTheme.backgroundWhite,
@@ -125,10 +129,9 @@ class BottomNavigationWidget extends StatelessWidget {
               SizedBox(height: AppSpacing.s4),
               Text(
                 label,
-                style: AppTextStyles.bodySmall(color: labelColor).copyWith(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: AppTextStyles.bodySmall(
+                  color: labelColor,
+                ).copyWith(fontSize: 10, fontWeight: FontWeight.w600),
               ),
             ],
           ),
