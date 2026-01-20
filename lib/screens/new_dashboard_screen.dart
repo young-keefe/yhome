@@ -430,11 +430,13 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 ),
               ),
               // Cloud Icon
-              Icon(
-                _getWeatherConditionIcon(headerWeatherCondition),
-                size: ResponsiveUtils.getResponsiveIconSize(context, 24),
-                color: AppTheme.createProfileTitleColor.withOpacity(0.5),
-              ),
+              if(headerWeatherCondition != null)...[
+                Icon(
+                  _getWeatherConditionIcon(headerWeatherCondition),
+                  size: ResponsiveUtils.getResponsiveIconSize(context, 24),
+                  color: AppTheme.createProfileTitleColor.withOpacity(0.5),
+                ),
+              ],
             ],
           ),
         );
@@ -483,6 +485,10 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         }
       }
       location = weatherDevice['name']?.toString() ?? '';
+    }
+
+    if (weatherDevices.isEmpty || weatherCondition == null) {
+      return const SizedBox.shrink();
     }
 
     return Padding(
