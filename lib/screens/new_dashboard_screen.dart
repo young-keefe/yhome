@@ -473,6 +473,56 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     }
   }
 
+  /// Returns gradient colors based on temperature value
+  List<Color> _getTemperatureColors(String? temperature, String? unit) {
+    // Default colors (moderate temperature)
+    Color defaultColor = AppTheme.weatherCardBgColor;
+    
+    if (temperature == null) {
+      return [defaultColor, defaultColor.withOpacity(0.7)];
+    }
+
+    // Parse temperature value
+    double? tempValue = double.tryParse(temperature);
+    if (tempValue == null) {
+      return [defaultColor, defaultColor.withOpacity(0.7)];
+    }
+
+    // Convert to Celsius if needed
+    final unitStr = unit?.toUpperCase() ?? 'C';
+    if (unitStr.contains('F')) {
+      // Convert Fahrenheit to Celsius
+      tempValue = (tempValue - 32) * 5 / 9;
+    }
+
+    // Determine color based on temperature ranges (in Celsius)
+    Color primaryColor;
+    if (tempValue < 0) {
+      // Very cold: Deep blue
+      primaryColor = const Color(0xFF1E3A8A);
+    } else if (tempValue < 10) {
+      // Cold: Blue
+      primaryColor = const Color(0xFF3B82F6);
+    } else if (tempValue < 20) {
+      // Cool: Light blue/cyan
+      primaryColor = const Color(0xFF62B8EE);
+    } else if (tempValue < 25) {
+      // Moderate: Teal/green
+      primaryColor = const Color(0xFF10B981);
+    } else if (tempValue < 30) {
+      // Warm: Yellow/orange
+      primaryColor = const Color(0xFFF59E0B);
+    } else if (tempValue < 35) {
+      // Hot: Orange
+      primaryColor = const Color(0xFFF97316);
+    } else {
+      // Very hot: Red/orange
+      primaryColor = const Color(0xFFEF4444);
+    }
+
+    return [primaryColor, primaryColor.withOpacity(0.7)];
+  }
+
   Widget _buildWeatherSection(DashboardViewModel viewModel) {
     // Find weather device
     final weatherDevices = viewModel.devices.where((device) {
@@ -504,6 +554,9 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
       return const SizedBox.shrink();
     }
 
+    // Get temperature-based colors
+    final gradientColors = _getTemperatureColors(temperature, temperatureUnit);
+
     return Padding(
       padding: EdgeInsets.only(
         left: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
@@ -517,10 +570,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              AppTheme.weatherCardBgColor,
-              AppTheme.weatherCardBgColor.withOpacity(0.7),
-            ],
+            colors: gradientColors,
           ),
           borderRadius: BorderRadius.only(
             topLeft: Radius.circular(
