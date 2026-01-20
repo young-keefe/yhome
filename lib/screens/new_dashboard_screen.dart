@@ -896,10 +896,19 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 // Toggle Switch
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    // UI-only toggle for testing
+                  onTap: () async {
+                    // For testing: call backend toggle and only flip UI if all calls succeed.
+                    final nextState = !isOn;
+                    final ok = await _toggleAreaDevices(
+                      viewModel,
+                      areaId,
+                      nextState,
+                    );
+
+                    if (!ok || !mounted) return;
+
                     setState(() {
-                      _areaToggleOverrides[areaId] = !isOn;
+                      _areaToggleOverrides[areaId] = nextState;
                     });
                   },
                   child: Center(
@@ -1141,14 +1150,17 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     return false;
   }
 
-  Future<void> _toggleAreaDevices(
+  Future<bool> _toggleAreaDevices(
     DashboardViewModel viewModel,
     String areaId,
     bool turnOn,
   ) async {
-    if (areaId.isEmpty) return;
+    if (areaId.isEmpty) return false;
 
     final devices = viewModel.getDevicesForArea(areaId);
+    if (devices.isEmpty) return false;
+
+    var allSuccess = true;
     for (final device in devices) {
       final deviceId = device['id']?.toString() ?? '';
       final primaryEntityId = viewModel.getPrimaryEntityId(deviceId);
@@ -1156,24 +1168,28 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
       if (primaryEntityId != null) {
         final domain = primaryEntityId.split('.').first;
         if (domain == 'light' || domain == 'switch') {
-          await _callDeviceService(
+          final ok = await _callDeviceService(
             context,
             viewModel,
             domain,
             turnOn ? 'turn_on' : 'turn_off',
             primaryEntityId,
           );
+          allSuccess = allSuccess && ok;
         } else if (domain == 'lock') {
-          await _callDeviceService(
+          final ok = await _callDeviceService(
             context,
             viewModel,
             domain,
             turnOn ? 'unlock' : 'lock',
             primaryEntityId,
           );
+          allSuccess = allSuccess && ok;
         }
       }
     }
+
+    return allSuccess;
   }
 
   Widget _buildThermostatSection() {
@@ -4709,7 +4725,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
 
   // Helper method to call device service
   // Matches the behavior of device capabilities dialog for consistent state updates
-  Future<void> _callDeviceService(
+  Future<bool> _callDeviceService(
     BuildContext context,
     DashboardViewModel viewModel,
     String domain,
@@ -4721,8 +4737,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
       _loadingEntities[entityId] = true;
     });
 
+    var success = false;
     try {
-      bool success = false;
       if (domain == 'light') {
         success = await viewModel.callLightService(entityId, service);
       } else if (domain == 'switch') {
@@ -4770,6 +4786,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         });
       }
     }
+
+    return success;
   }
 
   // Build switch/light/lock widgets for device cards
