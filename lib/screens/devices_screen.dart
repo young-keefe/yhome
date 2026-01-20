@@ -37,6 +37,42 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
+  static const _AreaHeaderStyle _defaultAreaHeaderStyle = _AreaHeaderStyle(
+    Color(0xFFF0F0F0), // bg
+    Color(0xFFC2C2C2), // accent
+  );
+
+  _AreaHeaderStyle _getAreaHeaderStyle(String areaName) {
+    final name = areaName.toLowerCase();
+
+    // living room
+    if (name.contains('living') || name.contains('lounge')) {
+      return const _AreaHeaderStyle(Color(0xFFE7F0F2), Color(0xFF2E8BC5));
+    }
+    // kitchen
+    if (name.contains('kitchen')) {
+      return const _AreaHeaderStyle(Color(0xFFF6E9E0), Color(0xFFC56D2E));
+    }
+    // bedroom
+    if (name.contains('bedroom') || name.contains('master')) {
+      return const _AreaHeaderStyle(Color(0xFFE9FFDF), Color(0xFF34C759));
+    }
+    // garage
+    if (name.contains('garage')) {
+      return const _AreaHeaderStyle(Color(0xFFF2E7EC), Color(0xFFC6336E));
+    }
+    // office
+    if (name.contains('office') || name.contains('study')) {
+      return const _AreaHeaderStyle(Color(0xFFF0F0F0), Color(0xFFC2C2C2));
+    }
+    // unassigned or unknown
+    if (name.contains('unassigned')) {
+      return _defaultAreaHeaderStyle;
+    }
+
+    return _defaultAreaHeaderStyle;
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -353,6 +389,8 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
     double screenHeight,
     double screenWidth,
   ) {
+    final headerStyle = _getAreaHeaderStyle(roomName);
+
     // If searching, always expand. Otherwise, use normal expansion logic
     final isExpanded = _searchQuery.isNotEmpty
         ? true
@@ -376,7 +414,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
             height: screenHeight * 0.08, // Responsive height
             padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.04),
             decoration: BoxDecoration(
-              color: AppTheme.serverCardBackgroundColor,
+              color: headerStyle.backgroundColor,
               borderRadius: BorderRadius.circular(screenWidth * 0.03),
               border: Border.all(
                 color: AppTheme.createProfileHintColor.withValues(alpha: 0.3),
@@ -397,7 +435,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
                   width: screenWidth * 0.06,
                   height: screenWidth * 0.06,
                   colorFilter: ColorFilter.mode(
-                    AppTheme.createProfileIconColor,
+                    headerStyle.accentColor,
                     BlendMode.srcIn,
                   ),
                 ),
@@ -415,7 +453,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
                   duration: const Duration(milliseconds: 200),
                   child: Icon(
                     Icons.keyboard_arrow_right,
-                    color: AppTheme.createProfileIconColor,
+                    color: headerStyle.accentColor,
                     size: screenWidth * 0.06,
                   ),
                 ),
@@ -736,4 +774,10 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
       },
     );
   }
+}
+
+class _AreaHeaderStyle {
+  final Color backgroundColor;
+  final Color accentColor;
+  const _AreaHeaderStyle(this.backgroundColor, this.accentColor);
 }
