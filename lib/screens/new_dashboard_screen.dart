@@ -194,24 +194,29 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                                   _buildHeaderSection(),
 
                                   SizedBox(
-                                    height: ResponsiveUtils.getResponsiveSpacing(
-                                      context,
-                                      AppSpacing.s20,
-                                    ),
+                                    height:
+                                        ResponsiveUtils.getResponsiveSpacing(
+                                          context,
+                                          AppSpacing.s20,
+                                        ),
                                   ),
 
                                   // Weather Section
                                   _buildWeatherSection(viewModel),
 
                                   SizedBox(
-                                    height: ResponsiveUtils.getResponsiveSpacing(
-                                      context,
-                                      AppSpacing.s24,
-                                    ),
+                                    height:
+                                        ResponsiveUtils.getResponsiveSpacing(
+                                          context,
+                                          AppSpacing.s24,
+                                        ),
                                   ),
 
                                   // Home Overview Section
-                                  _buildHomeOverviewSection(viewModel, areasService),
+                                  _buildHomeOverviewSection(
+                                    viewModel,
+                                    areasService,
+                                  ),
                                 ],
                               ),
                             ),
@@ -350,7 +355,10 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                     right: 0,
                     child: Container(
                       width: ResponsiveUtils.getResponsiveIconSize(context, 14),
-                      height: ResponsiveUtils.getResponsiveIconSize(context, 14),
+                      height: ResponsiveUtils.getResponsiveIconSize(
+                        context,
+                        14,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.green,
                         shape: BoxShape.circle,
@@ -364,7 +372,10 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 ],
               ),
               SizedBox(
-                width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+                width: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s12,
+                ),
               ),
               // Greeting
               Expanded(
@@ -373,23 +384,36 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                   children: [
                     Text(
                       'Hello, $userName',
-                      style: AppTextStyles.h3(
-                        color: AppTheme.createProfileTitleColor,
-                      ).copyWith(
-                        fontWeight: FontWeight.bold,
-                        fontSize: ResponsiveUtils.getResponsiveFontSize(context, 24),
-                      ),
+                      style:
+                          AppTextStyles.h3(
+                            color: AppTheme.createProfileTitleColor,
+                          ).copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: ResponsiveUtils.getResponsiveFontSize(
+                              context,
+                              24,
+                            ),
+                          ),
                     ),
                     SizedBox(
-                      height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4),
+                      height: ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s4,
+                      ),
                     ),
                     Text(
                       'Good to see you again!',
-                      style: AppTextStyles.body(
-                        color: AppTheme.createProfileTitleColor.withOpacity(0.7),
-                      ).copyWith(
-                        fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
-                      ),
+                      style:
+                          AppTextStyles.body(
+                            color: AppTheme.createProfileTitleColor.withOpacity(
+                              0.7,
+                            ),
+                          ).copyWith(
+                            fontSize: ResponsiveUtils.getResponsiveFontSize(
+                              context,
+                              14,
+                            ),
+                          ),
                     ),
                   ],
                 ),
@@ -413,7 +437,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
       final serverManager = ServerManager();
       final selectedServer = serverManager.selectedServer;
       if (selectedServer != null) {
-        final serverKey = '${selectedServer.ipAddress}_${selectedServer.port ?? 8123}';
+        final serverKey =
+            '${selectedServer.ipAddress}_${selectedServer.port ?? 8123}';
         return prefs.getString('${serverKey}_username') ?? 'User';
       }
       return 'User';
@@ -446,12 +471,15 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           temperatureUnit = sensor['unit']?.toString();
         }
       }
-      location = weatherDevice['name']?.toString() ?? 'Noida, Uttar Pradesh';
+      location = weatherDevice['name']?.toString() ?? '';
     }
 
     return Padding(
       padding: EdgeInsets.symmetric(
-        horizontal: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+        horizontal: ResponsiveUtils.getResponsiveSpacing(
+          context,
+          AppSpacing.s20,
+        ),
       ),
       child: Container(
         width: double.infinity,
@@ -480,32 +508,38 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 children: [
                   Text(
                     weatherCondition ?? 'Mostly Cloudy',
-                    style: AppTextStyles.h2(
-                      color: AppTheme.textWhite,
-                    ).copyWith(
+                    style: AppTextStyles.h2(color: AppTheme.textWhite).copyWith(
                       fontWeight: FontWeight.bold,
-                      fontSize: ResponsiveUtils.getResponsiveFontSize(context, 20),
+                      fontSize: ResponsiveUtils.getResponsiveFontSize(
+                        context,
+                        20,
+                      ),
                     ),
                   ),
                   SizedBox(
-                    height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4),
+                    height: ResponsiveUtils.getResponsiveSpacing(
+                      context,
+                      AppSpacing.s4,
+                    ),
                   ),
                   Text(
-                    location ?? 'Noida, Uttar Pradesh',
-                    style: AppTextStyles.body(
-                      color: AppTheme.textWhite.withOpacity(0.9),
-                    ).copyWith(
-                      fontSize: ResponsiveUtils.getResponsiveFontSize(context, 14),
-                    ),
+                    location ?? '',
+                    style:
+                        AppTextStyles.body(
+                          color: AppTheme.textWhite.withOpacity(0.9),
+                        ).copyWith(
+                          fontSize: ResponsiveUtils.getResponsiveFontSize(
+                            context,
+                            14,
+                          ),
+                        ),
                   ),
                 ],
               ),
             ),
             Text(
               '${temperature ?? '22'}${temperatureUnit ?? '°C'}',
-              style: AppTextStyles.h1(
-                color: AppTheme.textWhite,
-              ).copyWith(
+              style: AppTextStyles.h1(color: AppTheme.textWhite).copyWith(
                 fontWeight: FontWeight.bold,
                 fontSize: ResponsiveUtils.getResponsiveFontSize(context, 32),
               ),
@@ -526,19 +560,24 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         // Title and Add Button
         Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+            horizontal: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s20,
+            ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 'Home overview',
-                style: AppTextStyles.h3(
-                  color: AppTheme.createProfileTitleColor,
-                ).copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: ResponsiveUtils.getResponsiveFontSize(context, 20),
-                ),
+                style: AppTextStyles.h3(color: AppTheme.createProfileTitleColor)
+                    .copyWith(
+                      fontWeight: FontWeight.bold,
+                      fontSize: ResponsiveUtils.getResponsiveFontSize(
+                        context,
+                        20,
+                      ),
+                    ),
               ),
               GestureDetector(
                 onTap: () {
@@ -573,7 +612,10 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
 
             if (areas.isEmpty) {
               return SizedBox(
-                height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s192),
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s192,
+                ),
                 child: Center(
                   child: Text(
                     'No areas found',
@@ -586,11 +628,17 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
             }
 
             return SizedBox(
-              height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s384),
+              height: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s384,
+              ),
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 padding: EdgeInsets.symmetric(
-                  horizontal: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+                  horizontal: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s20,
+                  ),
                 ),
                 itemCount: areaNames.length + 1, // +1 for Add button
                 itemBuilder: (context, index) {
@@ -692,9 +740,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               ),
               child: Opacity(
                 opacity: 0.3,
-                child: Container(
-                  color: Colors.black.withOpacity(0.1),
-                ),
+                child: Container(color: Colors.black.withOpacity(0.1)),
               ),
             ),
           ),
@@ -710,48 +756,71 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 iconData != null
                     ? Icon(
                         iconData,
-                        size: ResponsiveUtils.getResponsiveIconSize(context, 32),
+                        size: ResponsiveUtils.getResponsiveIconSize(
+                          context,
+                          32,
+                        ),
                         color: AppTheme.textWhite,
                       )
                     : iconPath != null
-                        ? SvgPicture.asset(
-                            iconPath,
-                            width: ResponsiveUtils.getResponsiveIconSize(context, 32),
-                            height: ResponsiveUtils.getResponsiveIconSize(context, 32),
-                            colorFilter: ColorFilter.mode(
-                              AppTheme.textWhite,
-                              BlendMode.srcIn,
-                            ),
-                          )
-                        : Icon(
-                            Icons.home,
-                            size: ResponsiveUtils.getResponsiveIconSize(context, 32),
-                            color: AppTheme.textWhite,
-                          ),
+                    ? SvgPicture.asset(
+                        iconPath,
+                        width: ResponsiveUtils.getResponsiveIconSize(
+                          context,
+                          32,
+                        ),
+                        height: ResponsiveUtils.getResponsiveIconSize(
+                          context,
+                          32,
+                        ),
+                        colorFilter: ColorFilter.mode(
+                          AppTheme.textWhite,
+                          BlendMode.srcIn,
+                        ),
+                      )
+                    : Icon(
+                        Icons.home,
+                        size: ResponsiveUtils.getResponsiveIconSize(
+                          context,
+                          32,
+                        ),
+                        color: AppTheme.textWhite,
+                      ),
                 SizedBox(
-                  height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8),
+                  height: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s8,
+                  ),
                 ),
                 // Area Name
                 Text(
                   areaName,
-                  style: AppTextStyles.body(
-                    color: AppTheme.textWhite,
-                  ).copyWith(
+                  style: AppTextStyles.body(color: AppTheme.textWhite).copyWith(
                     fontWeight: FontWeight.bold,
-                    fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
+                    fontSize: ResponsiveUtils.getResponsiveFontSize(
+                      context,
+                      16,
+                    ),
                   ),
                 ),
                 SizedBox(
-                  height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4),
+                  height: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s4,
+                  ),
                 ),
                 // Device Count
                 Text(
                   '$deviceCount Devices',
-                  style: AppTextStyles.bodySmall(
-                    color: AppTheme.textWhite.withOpacity(0.9),
-                  ).copyWith(
-                    fontSize: ResponsiveUtils.getResponsiveFontSize(context, 12),
-                  ),
+                  style:
+                      AppTextStyles.bodySmall(
+                        color: AppTheme.textWhite.withOpacity(0.9),
+                      ).copyWith(
+                        fontSize: ResponsiveUtils.getResponsiveFontSize(
+                          context,
+                          12,
+                        ),
+                      ),
                 ),
                 const Spacer(),
                 // Toggle Switch
@@ -764,14 +833,23 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       Container(
-                        width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48),
-                        height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s32),
+                        width: ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s48,
+                        ),
+                        height: ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s32,
+                        ),
                         decoration: BoxDecoration(
                           color: isOn
                               ? Colors.yellow
                               : AppTheme.textWhite.withOpacity(0.3),
                           borderRadius: BorderRadius.circular(
-                            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+                            ResponsiveUtils.getResponsiveSpacing(
+                              context,
+                              AppSpacing.s16,
+                            ),
                           ),
                         ),
                         child: Stack(
@@ -780,12 +858,27 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                               duration: const Duration(milliseconds: 200),
                               curve: Curves.easeInOut,
                               left: isOn
-                                  ? ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24)
-                                  : ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s2),
-                              top: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s2),
+                                  ? ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s24,
+                                    )
+                                  : ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s2,
+                                    ),
+                              top: ResponsiveUtils.getResponsiveSpacing(
+                                context,
+                                AppSpacing.s2,
+                              ),
                               child: Container(
-                                width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
-                                height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+                                width: ResponsiveUtils.getResponsiveSpacing(
+                                  context,
+                                  AppSpacing.s24,
+                                ),
+                                height: ResponsiveUtils.getResponsiveSpacing(
+                                  context,
+                                  AppSpacing.s24,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppTheme.textWhite,
                                   shape: BoxShape.circle,
@@ -817,10 +910,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         borderRadius: BorderRadius.circular(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
         ),
-        border: Border.all(
-          color: AppTheme.createProfileInputBgColor,
-          width: 2,
-        ),
+        border: Border.all(color: AppTheme.createProfileInputBgColor, width: 2),
       ),
       child: GestureDetector(
         onTap: () {
@@ -839,91 +929,66 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
 
   LinearGradient _getAreaGradient(String areaName, int index) {
     final normalizedName = areaName.toLowerCase();
-    
+
     // Define gradients for common areas
-    if (normalizedName.contains('living') || normalizedName.contains('lounge')) {
+    if (normalizedName.contains('living') ||
+        normalizedName.contains('lounge')) {
       return LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          const Color(0xFF4A90E2),
-          const Color(0xFF5BA3F5),
-        ],
+        colors: [const Color(0xFF4A90E2), const Color(0xFF5BA3F5)],
       );
     } else if (normalizedName.contains('kitchen')) {
       return LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          const Color(0xFFFFA726),
-          const Color(0xFFFFB74D),
-        ],
+        colors: [const Color(0xFFFFA726), const Color(0xFFFFB74D)],
       );
-    } else if (normalizedName.contains('bedroom') || normalizedName.contains('bed room')) {
+    } else if (normalizedName.contains('bedroom') ||
+        normalizedName.contains('bed room')) {
       return LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          const Color(0xFF66BB6A),
-          const Color(0xFF81C784),
-        ],
+        colors: [const Color(0xFF66BB6A), const Color(0xFF81C784)],
       );
     } else if (normalizedName.contains('garage')) {
       return LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          const Color(0xFFEC407A),
-          const Color(0xFFF48FB1),
-        ],
+        colors: [const Color(0xFFEC407A), const Color(0xFFF48FB1)],
       );
     } else if (normalizedName.contains('office')) {
       return LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          const Color(0xFF9C27B0),
-          const Color(0xFFBA68C8),
-        ],
+        colors: [const Color(0xFF9C27B0), const Color(0xFFBA68C8)],
       );
     }
-    
+
     // Default gradients based on index
     final gradients = [
       LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          const Color(0xFF4A90E2),
-          const Color(0xFF5BA3F5),
-        ],
+        colors: [const Color(0xFF4A90E2), const Color(0xFF5BA3F5)],
       ),
       LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          const Color(0xFFFFA726),
-          const Color(0xFFFFB74D),
-        ],
+        colors: [const Color(0xFFFFA726), const Color(0xFFFFB74D)],
       ),
       LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          const Color(0xFF66BB6A),
-          const Color(0xFF81C784),
-        ],
+        colors: [const Color(0xFF66BB6A), const Color(0xFF81C784)],
       ),
       LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [
-          const Color(0xFFEC407A),
-          const Color(0xFFF48FB1),
-        ],
+        colors: [const Color(0xFFEC407A), const Color(0xFFF48FB1)],
       ),
     ];
-    
+
     return gradients[index % gradients.length];
   }
 
@@ -938,7 +1003,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         final state = viewModel.getEntityState(primaryEntityId);
         if (state != null) {
           final entityState = state['state']?.toString() ?? '';
-          if (primaryEntityId.startsWith('light.') || primaryEntityId.startsWith('switch.')) {
+          if (primaryEntityId.startsWith('light.') ||
+              primaryEntityId.startsWith('switch.')) {
             if (entityState == 'on') return true;
           } else if (primaryEntityId.startsWith('lock.')) {
             if (entityState == 'unlocked') return true;
@@ -955,12 +1021,12 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     bool turnOn,
   ) async {
     if (areaId.isEmpty) return;
-    
+
     final devices = viewModel.getDevicesForArea(areaId);
     for (final device in devices) {
       final deviceId = device['id']?.toString() ?? '';
       final primaryEntityId = viewModel.getPrimaryEntityId(deviceId);
-      
+
       if (primaryEntityId != null) {
         final domain = primaryEntityId.split('.').first;
         if (domain == 'light' || domain == 'switch') {
@@ -1764,9 +1830,10 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     if (hvacMode == 'heat_cool') {
       final realTargetTempHigh = attributes['target_temp_high']?.toDouble();
       final realTargetTempLow = attributes['target_temp_low']?.toDouble();
-      
+
       // Detect external changes (value changed from web/other source)
-      if (_prevRealTargetTempHigh != null && realTargetTempHigh != null &&
+      if (_prevRealTargetTempHigh != null &&
+          realTargetTempHigh != null &&
           (_prevRealTargetTempHigh! - realTargetTempHigh).abs() > 0.5 &&
           _localTargetTempHigh != null) {
         // Real value changed externally, clear local state (defer to avoid setState during build)
@@ -1778,7 +1845,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           }
         });
       }
-      if (_prevRealTargetTempLow != null && realTargetTempLow != null &&
+      if (_prevRealTargetTempLow != null &&
+          realTargetTempLow != null &&
           (_prevRealTargetTempLow! - realTargetTempLow).abs() > 0.5 &&
           _localTargetTempLow != null) {
         // Real value changed externally, clear local state (defer to avoid setState during build)
@@ -1790,11 +1858,11 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           }
         });
       }
-      
+
       // Update previous values
       _prevRealTargetTempHigh = realTargetTempHigh;
       _prevRealTargetTempLow = realTargetTempLow;
-      
+
       // Use local values if dragging, otherwise use real values
       // Only use local value if it's significantly different (to avoid showing stale local values)
       if (_localTargetTempHigh != null && realTargetTempHigh != null) {
@@ -1817,9 +1885,10 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
       }
     } else {
       final realTargetTemp = attributes['temperature']?.toDouble() ?? 24.0;
-      
+
       // Detect external changes (value changed from web/other source)
-      if (_prevRealTargetTemp != null && realTargetTemp != null &&
+      if (_prevRealTargetTemp != null &&
+          realTargetTemp != null &&
           (_prevRealTargetTemp! - realTargetTemp).abs() > 0.5 &&
           _localTargetTemp != null) {
         // Real value changed externally, clear local state (defer to avoid setState during build)
@@ -1831,10 +1900,10 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           }
         });
       }
-      
+
       // Update previous value
       _prevRealTargetTemp = realTargetTemp;
-      
+
       // Use local value if dragging, otherwise use real value
       // Only use local value if it's significantly different (to avoid showing stale local values)
       if (_localTargetTemp != null && realTargetTemp != null) {
@@ -2059,8 +2128,9 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                           // Send API call only when dragging ends
                           if (climateEntityId != null && viewModel != null) {
                             // Get the current high value (may be local if also being dragged)
-                            final currentHigh = _localTargetTempHigh ?? 
-                                attributes['target_temp_high']?.toDouble() ?? 
+                            final currentHigh =
+                                _localTargetTempHigh ??
+                                attributes['target_temp_high']?.toDouble() ??
                                 v + 10;
                             viewModel.callClimateService(
                               climateEntityId!,
@@ -2094,8 +2164,9 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                           // Send API call only when dragging ends
                           if (climateEntityId != null && viewModel != null) {
                             // Get the current low value (may be local if also being dragged)
-                            final currentLow = _localTargetTempLow ?? 
-                                attributes['target_temp_low']?.toDouble() ?? 
+                            final currentLow =
+                                _localTargetTempLow ??
+                                attributes['target_temp_low']?.toDouble() ??
                                 v - 10;
                             viewModel.callClimateService(
                               climateEntityId!,
@@ -3440,7 +3511,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
             // Get ALL devices first (not filtered by area yet)
             // We need all devices to check for multiple light entities that might be in different areas
             final allDevicesList = viewModel.devices;
-            
+
             // Filter devices by selected areas (for normal devices)
             // But we'll handle virtual devices separately after creation
             final devices = selectedAreaIds.isEmpty
@@ -3448,7 +3519,6 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                     [],
                   ) // Will still return weather devices
                 : viewModel.getDevicesForAreas(selectedAreaIds);
-            
 
             // Don't return early even if devices.isEmpty - we need to process allDevicesList
             // to create virtual devices for multi-light devices that might be in different areas
@@ -3460,7 +3530,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
             // For devices with multiple light entities, create separate virtual devices for each light
             final switchDevices = <Map<String, dynamic>>[];
             final nonSwitchDevices = <Map<String, dynamic>>[];
-            final virtualDevices = <Map<String, dynamic>>[]; // Store virtual devices separately
+            final virtualDevices =
+                <Map<String, dynamic>>[]; // Store virtual devices separately
 
             // Process ALL devices (not just filtered ones) to find devices with multiple lights
             // This ensures we can create virtual devices even if the parent device is in a different area
@@ -3469,15 +3540,16 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               final deviceId = device['id']?.toString() ?? '';
               final deviceName = device['name']?.toString() ?? 'unknown';
               final nameLower = deviceName.toLowerCase();
-              final manufacturer = device['manufacturer']?.toString().toLowerCase() ?? '';
-              
+              final manufacturer =
+                  device['manufacturer']?.toString().toLowerCase() ?? '';
+
               // Exclude climate devices (thermostats) from device grid
               if (viewModel.isClimateDevice(deviceId)) {
                 continue; // Skip climate devices - they're shown in thermostat section
               }
-              
+
               // Exclude system/internal devices
-              final isSystemDevice = 
+              final isSystemDevice =
                   nameLower.contains('home assistant') ||
                   nameLower.contains('homeassistant') ||
                   nameLower == 'backup' ||
@@ -3488,52 +3560,59 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                   nameLower.contains('mac address') ||
                   manufacturer.contains('home assistant') ||
                   manufacturer.contains('homeassistant');
-              
+
               if (isSystemDevice) {
                 continue;
               }
-              
+
               // Only process devices that have exposed entities (should_expose flag)
               // This includes both controllable devices (lights, switches) and data-display devices (sensors)
-              final exposedEntities = viewModel.getExposedEntitiesForDevice(deviceId);
+              final exposedEntities = viewModel.getExposedEntitiesForDevice(
+                deviceId,
+              );
               if (exposedEntities.isEmpty) {
                 continue;
               }
-              
+
               // Check if device has multiple light entities - if so, create separate cards for each
               final lightEntities = exposedEntities.where((e) {
                 final eId = e['entity_id']?.toString() ?? '';
                 return eId.startsWith('light.');
               }).toList();
-              
+
               // If device has multiple light entities, create separate virtual devices for each
               if (lightEntities.length > 1) {
                 // Create a separate virtual device card for each light entity
                 for (final lightEntity in lightEntities) {
-                  final lightEntityId = lightEntity['entity_id']?.toString() ?? '';
-                  final lightEntityName = lightEntity['name']?.toString() ?? 'unnamed';
-                  
+                  final lightEntityId =
+                      lightEntity['entity_id']?.toString() ?? '';
+                  final lightEntityName =
+                      lightEntity['name']?.toString() ?? 'unnamed';
+
                   // Check if entity has its own area_id (entities can have different areas than their device)
                   // First try from entity data, then from viewModel's entity registry
                   var entityAreaId = lightEntity['area_id']?.toString();
-                  
+
                   // If not found in entity data, try getting it from entity registry
                   if (entityAreaId == null || entityAreaId.isEmpty) {
                     entityAreaId = viewModel.getEntityAreaId(lightEntityId);
                   }
-                  
+
                   // Create a virtual device map for this light entity
                   final virtualDevice = Map<String, dynamic>.from(device);
                   virtualDevice['_is_virtual'] = true; // Mark as virtual
-                  virtualDevice['_light_entity_id'] = lightEntityId; // Store the specific light entity ID
-                  virtualDevice['_light_entity_name'] = lightEntityName; // Store the light entity name
-                  virtualDevice['name'] = lightEntityName; // Use light entity name as device name
-                  
+                  virtualDevice['_light_entity_id'] =
+                      lightEntityId; // Store the specific light entity ID
+                  virtualDevice['_light_entity_name'] =
+                      lightEntityName; // Store the light entity name
+                  virtualDevice['name'] =
+                      lightEntityName; // Use light entity name as device name
+
                   // Use entity's area_id if available, otherwise fall back to device's area_id
                   if (entityAreaId != null && entityAreaId.isNotEmpty) {
                     virtualDevice['area_id'] = entityAreaId;
                   }
-                  
+
                   // Store virtual devices separately to filter by their area_id later
                   virtualDevices.add(virtualDevice);
                 }
@@ -3541,19 +3620,25 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 // Device has 0 or 1 light entity - add if it has exposed entities and is in selected area
                 // This includes both controllable devices (lights, switches) and data-display devices (sensors)
                 final deviceAreaId = device['area_id']?.toString();
-                final isInSelectedArea = selectedAreaIds.isEmpty || 
-                    (deviceAreaId != null && 
-                     selectedAreaIds.any((selectedAreaId) => 
-                       selectedAreaId.toString().toLowerCase() == deviceAreaId.toLowerCase()
-                     ));
-                
+                final isInSelectedArea =
+                    selectedAreaIds.isEmpty ||
+                    (deviceAreaId != null &&
+                        selectedAreaIds.any(
+                          (selectedAreaId) =>
+                              selectedAreaId.toString().toLowerCase() ==
+                              deviceAreaId.toLowerCase(),
+                        ));
+
                 // Also check if it's in the filtered devices list (for weather devices, etc.)
-                final isInFilteredDevices = devices.any((d) => d['id']?.toString() == deviceId);
-                
+                final isInFilteredDevices = devices.any(
+                  (d) => d['id']?.toString() == deviceId,
+                );
+
                 // Add device if:
                 // 1. It's in the filtered devices list (already passed all filters including should_expose), OR
                 // 2. It has exposed entities (sensors, controllable devices) and is in selected area
-                if (isInFilteredDevices || (isInSelectedArea && exposedEntities.isNotEmpty)) {
+                if (isInFilteredDevices ||
+                    (isInSelectedArea && exposedEntities.isNotEmpty)) {
                   if (viewModel.isSwitchDevice(deviceId)) {
                     switchDevices.add(device);
                   } else {
@@ -3562,20 +3647,23 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 }
               }
             }
-            
+
             // Filter virtual devices by selected areas and add them to appropriate lists
             for (final virtualDevice in virtualDevices) {
               final virtualDeviceAreaId = virtualDevice['area_id']?.toString();
-              
+
               // If areas are selected, only include virtual devices from selected areas
               // If no areas selected, include all virtual devices
               // Compare area IDs as strings, handling case sensitivity
-              final areaMatches = selectedAreaIds.isEmpty || 
-                  (virtualDeviceAreaId != null && 
-                   selectedAreaIds.any((selectedAreaId) => 
-                     selectedAreaId.toString().toLowerCase() == virtualDeviceAreaId.toLowerCase()
-                   ));
-              
+              final areaMatches =
+                  selectedAreaIds.isEmpty ||
+                  (virtualDeviceAreaId != null &&
+                      selectedAreaIds.any(
+                        (selectedAreaId) =>
+                            selectedAreaId.toString().toLowerCase() ==
+                            virtualDeviceAreaId.toLowerCase(),
+                      ));
+
               if (areaMatches) {
                 final originalDeviceId = virtualDevice['id']?.toString() ?? '';
                 if (viewModel.isSwitchDevice(originalDeviceId)) {
@@ -4096,18 +4184,18 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     bool isWide = false,
   }) {
     final isDarkMode = AppTheme.isDarkMode;
-    
+
     // Check if this is a virtual device (created for individual light entities)
     final isVirtual = deviceData['_is_virtual'] == true;
     final virtualLightEntityName = deviceData['_light_entity_name']?.toString();
-    
+
     // For virtual devices, use the light entity name; otherwise use device name
     final deviceName = isVirtual && virtualLightEntityName != null
         ? virtualLightEntityName
         : (deviceData['name_by_user']?.toString() ??
-            deviceData['name']?.toString() ??
-            'Unknown Device');
-    
+              deviceData['name']?.toString() ??
+              'Unknown Device');
+
     final manufacturer = deviceData['manufacturer']?.toString() ?? '';
     final model = deviceData['model']?.toString() ?? '';
     final deviceDisplayType = model.isNotEmpty && manufacturer.isNotEmpty
@@ -4153,12 +4241,13 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         // Check if this is a virtual device (created for individual light entities)
         final isVirtual = deviceData['_is_virtual'] == true;
         final virtualLightEntityId = deviceData['_light_entity_id']?.toString();
-        final virtualLightEntityName = deviceData['_light_entity_name']?.toString();
-        
+        final virtualLightEntityName = deviceData['_light_entity_name']
+            ?.toString();
+
         // Get device type and primary entity ID
         final deviceType = viewModel.getDeviceType(deviceId);
         String? primaryEntityId;
-        
+
         // For virtual devices, use the specific light entity ID
         if (isVirtual && virtualLightEntityId != null) {
           primaryEntityId = virtualLightEntityId;
@@ -4168,7 +4257,6 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
 
         // Get exposed entities directly to check entity details
         final exposedEntities = viewModel.getExposedEntitiesForDevice(deviceId);
-
 
         // Get device capabilities for the dialog (still needed for long press)
         final capabilities = viewModel.getDeviceCapabilities(deviceId);
@@ -4213,7 +4301,9 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         if (kDebugMode) {
           print('Device: $deviceName (ID: $deviceId)');
           print('Capabilities: $capabilities');
-          print('Exposed entities: ${exposedEntities.map((e) => e['entity_id']?.toString()).toList()}');
+          print(
+            'Exposed entities: ${exposedEntities.map((e) => e['entity_id']?.toString()).toList()}',
+          );
           print('Effective primary entity ID: $effectivePrimaryEntityId');
         }
 
@@ -4500,7 +4590,6 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     String service,
     String entityId,
   ) async {
-    
     // Set loading state
     setState(() {
       _loadingEntities[entityId] = true;
@@ -4577,8 +4666,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
             : (entityId.startsWith('lock.')
                   ? 'lock'
                   : (entityId.startsWith('switch.')
-                      ? 'switch'
-                      : (deviceType == 'light' ? 'light' : 'switch')));
+                        ? 'switch'
+                        : (deviceType == 'light' ? 'light' : 'switch')));
 
         // For lock devices, check state differently (locked/unlocked)
         final bool isOn;
@@ -4587,7 +4676,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           final lockState = state?['state']?.toString() ?? 'unknown';
           isOn = lockState == 'unlocked';
           statusText = isOn ? 'unlocked' : 'locked';
-          
+
           // Log lock capabilities
           if (kDebugMode) {
             print('Lock device: $deviceName');
@@ -4609,17 +4698,15 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           iconWidget = SvgPicture.asset(
             isOn
                 ? (isDarkMode
-                    ? 'assets/images/lock_dark_open.svg'
-                    : 'assets/images/lock_light_open.svg')
+                      ? 'assets/images/lock_dark_open.svg'
+                      : 'assets/images/lock_light_open.svg')
                 : (isDarkMode
-                    ? 'assets/images/lock_dark_close.svg'
-                    : 'assets/images/lock_light_close.svg'),
+                      ? 'assets/images/lock_dark_close.svg'
+                      : 'assets/images/lock_light_close.svg'),
             width: ResponsiveUtils.getResponsiveIconSize(context, 32),
             height: ResponsiveUtils.getResponsiveIconSize(context, 32),
             colorFilter: ColorFilter.mode(
-              isOn
-                  ? AppTheme.switchOnIconColor
-                  : AppTheme.switchOffIconColor,
+              isOn ? AppTheme.switchOnIconColor : AppTheme.switchOffIconColor,
               BlendMode.srcIn,
             ),
           );
