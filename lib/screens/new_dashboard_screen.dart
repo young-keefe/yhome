@@ -919,8 +919,10 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
   }) {
     final height = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s32);
     final knobSize = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24);
-    final padding = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4);
+    final padding = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s6);
     final radius = height / 2;
+    final safeEdge = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12);
+    final labelClearance = knobSize + (padding * 2);
 
     return Container(
       height: height,
@@ -930,30 +932,23 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
       ),
       child: Stack(
         children: [
-          // Labels
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: ResponsiveUtils.getResponsiveSpacing(
-                context,
-                AppSpacing.s12,
+          // Label (only show current state)
+          AnimatedAlign(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeInOut,
+            // Keep label away from the thumb: opposite side of knob.
+            alignment: isOn ? Alignment.centerLeft : Alignment.centerRight,
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: isOn ? safeEdge : labelClearance,
+                right: isOn ? labelClearance : safeEdge,
               ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Off',
-                  style: AppTextStyles.bodySmall(
-                    color: accentColor.withValues(alpha: isOn ? 0.5 : 1.0),
-                  ),
-                ),
-                Text(
-                  'On',
-                  style: AppTextStyles.bodySmall(
-                    color: accentColor.withValues(alpha: isOn ? 1.0 : 0.5),
-                  ),
-                ),
-              ],
+              child: Text(
+                isOn ? 'On' : 'Off',
+                style: AppTextStyles.bodySmall(
+                  color: Colors.black,
+                ).copyWith(fontWeight: FontWeight.w800),
+              ),
             ),
           ),
 
