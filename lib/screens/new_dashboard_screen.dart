@@ -320,6 +320,17 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
       future: _getUserName(),
       builder: (context, snapshot) {
         final userName = snapshot.data ?? 'User';
+        final viewModel = Provider.of<DashboardViewModel>(context, listen: false);
+
+        String? headerWeatherCondition;
+        for (final device in viewModel.devices) {
+          final deviceId = device['id']?.toString() ?? '';
+          if (viewModel.isWeatherDevice(deviceId)) {
+            headerWeatherCondition = viewModel.getWeatherCondition(deviceId);
+            break;
+          }
+        }
+
         return Padding(
           padding: EdgeInsets.symmetric(
             horizontal: ResponsiveUtils.getResponsiveSpacing(
@@ -419,12 +430,11 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 ),
               ),
               // Cloud Icon
-          Icon(
-            _getWeatherConditionIcon(weatherCondition),
-            size: 64,
-            color:
-                isDarkMode ? const Color(0xFFFFD700) : const Color(0xFFFFA500),
-          ),
+              Icon(
+                _getWeatherConditionIcon(headerWeatherCondition),
+                size: ResponsiveUtils.getResponsiveIconSize(context, 24),
+                color: AppTheme.createProfileTitleColor.withOpacity(0.5),
+              ),
             ],
           ),
         );
@@ -4129,7 +4139,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     } else if (cond.contains('partly') && cond.contains('cloudy')) {
       return Icons.wb_cloudy; // Partly cloudy - shows cloud with sun
     } else if (cond.contains('cloudy')) {
-      return Icons.cloud;
+      return Icons.cloud_outlined;
     } else if (cond.contains('rain')) {
       return Icons.grain;
     } else if (cond.contains('snow')) {
@@ -5609,23 +5619,11 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         // Weather condition icon (left)
-        if (weatherCondition.toLowerCase().contains('cloudy'))
-          SvgPicture.asset(
-            'assets/images/clouds_icon.svg',
-            width: 48,
-            height: 48,
-            colorFilter: ColorFilter.mode(
-              isDarkMode ? const Color(0xFFFFD700) : const Color(0xFFFFA500),
-              BlendMode.srcIn,
-            ),
-          )
-        else
-          Icon(
-            _getWeatherConditionIcon(weatherCondition),
-            size: 48,
-            color:
-                isDarkMode ? const Color(0xFFFFD700) : const Color(0xFFFFA500),
-          ),
+        Icon(
+          _getWeatherConditionIcon(weatherCondition),
+          size: 48,
+          color: isDarkMode ? const Color(0xFFFFD700) : const Color(0xFFFFA500),
+        ),
         SizedBox(width: AppSpacing.s16),
         // Middle section: Condition text + Device name
         Expanded(
