@@ -2426,7 +2426,7 @@ class _ToggleDeviceCard extends StatelessWidget {
           Flexible(
             child: Center(
               child: FittedBox(
-                fit: BoxFit.scaleDown,
+                fit: BoxFit.contain,
                 child: Text(
                   name,
                   style: AppTextStyles.bodyWithFontSize(
