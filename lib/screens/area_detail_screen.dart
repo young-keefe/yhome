@@ -1401,12 +1401,12 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFFE2F0F9).withValues(alpha: 1.0),
+                  color: const Color(0xFFCFEAF2).withValues(alpha: 1.0),
                   blurRadius: ResponsiveUtils.getResponsiveSpacing(
                     context,
-                    AppSpacing.s64,
+                    AppSpacing.s24,
                   ),
-                  spreadRadius: 10,
+                  spreadRadius: 6,
                   offset: const Offset(0, 0),
                 ),
               ],
