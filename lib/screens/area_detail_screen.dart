@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
+import 'package:syncfusion_flutter_gauges/gauges.dart';
 
 import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
@@ -1211,7 +1212,6 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
 
     final gaugeSize = MediaQuery.of(context).size.height * 0.35;
     final circleSize = MediaQuery.of(context).size.height * 0.28;
-    final gap32 = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s32);
 
     const redArc = Color(0xFFD9534F);
     const blueArc = Color(0xFF2E8BC5);
@@ -1272,122 +1272,122 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
         alignment: Alignment.center,
         children: [
           // Outer arcs + thumbs
-          // SfRadialGauge(
-          //   backgroundColor: Colors.transparent,
-          //   axes: <RadialAxis>[
-          //     RadialAxis(
-          //       minimum: minTemp,
-          //       maximum: maxTemp,
-          //       startAngle: 120,
-          //       endAngle: 60,
-          //       showTicks: false,
-          //       showLabels: false,
-          //       radiusFactor: 1.0,
-          //       axisLineStyle: const AxisLineStyle(thickness: 0),
-          //       ranges: [
-          //         if (hvacMode == 'heat_cool' &&
-          //             targetTempLow != null &&
-          //             targetTempHigh != null) ...[
-          //           GaugeRange(
-          //             startValue: minTemp,
-          //             endValue: targetTempLow,
-          //             color: redArc,
-          //             startWidth: 16,
-          //             endWidth: 16,
-          //           ),
-          //           GaugeRange(
-          //             startValue: targetTempHigh,
-          //             endValue: maxTemp,
-          //             color: blueArc,
-          //             startWidth: 16,
-          //             endWidth: 16,
-          //           ),
-          //         ] else if (hvacMode == 'heat') ...[
-          //           GaugeRange(
-          //             startValue: minTemp,
-          //             endValue: targetTemp,
-          //             color: redArc,
-          //             startWidth: 16,
-          //             endWidth: 16,
-          //           ),
-          //         ] else if (hvacMode == 'cool') ...[
-          //           GaugeRange(
-          //             startValue: targetTemp,
-          //             endValue: maxTemp,
-          //             color: blueArc,
-          //             startWidth: 16,
-          //             endWidth: 16,
-          //           ),
-          //         ],
-          //       ],
-          //       pointers: <GaugePointer>[
-          //         if (hvacMode == 'heat_cool' &&
-          //             targetTempLow != null &&
-          //             targetTempHigh != null) ...[
-          //           MarkerPointer(
-          //             value: targetTempLow,
-          //             enableDragging: true,
-          //             markerType: MarkerType.circle,
-          //             markerWidth: 34,
-          //             markerHeight: 34,
-          //             color: redArc,
-          //             onValueChanged: (v) =>
-          //                 setState(() => _localTargetTempLow = v),
-          //             onValueChangeEnd: (v) {
-          //               if (entityId == null || vm == null) return;
-          //               final currentHigh =
-          //                   _localTargetTempHigh ??
-          //                   attributes['target_temp_high']?.toDouble() ??
-          //                   (v + 10);
-          //               vm.callClimateService(entityId, 'set_temperature', {
-          //                 'target_temp_low': v,
-          //                 'target_temp_high': currentHigh,
-          //               });
-          //             },
-          //           ),
-          //           MarkerPointer(
-          //             value: targetTempHigh,
-          //             enableDragging: true,
-          //             markerType: MarkerType.circle,
-          //             markerWidth: 34,
-          //             markerHeight: 34,
-          //             color: blueArc,
-          //             onValueChanged: (v) =>
-          //                 setState(() => _localTargetTempHigh = v),
-          //             onValueChangeEnd: (v) {
-          //               if (entityId == null || vm == null) return;
-          //               final currentLow =
-          //                   _localTargetTempLow ??
-          //                   attributes['target_temp_low']?.toDouble() ??
-          //                   (v - 10);
-          //               vm.callClimateService(entityId, 'set_temperature', {
-          //                 'target_temp_low': currentLow,
-          //                 'target_temp_high': v,
-          //               });
-          //             },
-          //           ),
-          //         ] else if (hvacMode != 'off') ...[
-          //           MarkerPointer(
-          //             value: targetTemp,
-          //             enableDragging: true,
-          //             markerType: MarkerType.circle,
-          //             markerWidth: 34,
-          //             markerHeight: 34,
-          //             color: hvacMode == 'heat' ? redArc : blueArc,
-          //             onValueChanged: (v) =>
-          //                 setState(() => _localTargetTemp = v),
-          //             onValueChangeEnd: (v) {
-          //               if (entityId == null || vm == null) return;
-          //               vm.callClimateService(entityId, 'set_temperature', {
-          //                 'temperature': v,
-          //               });
-          //             },
-          //           ),
-          //         ],
-          //       ],
-          //     ),
-          //   ],
-          // ),
+          SfRadialGauge(
+            backgroundColor: Colors.transparent,
+            axes: <RadialAxis>[
+              RadialAxis(
+                minimum: minTemp,
+                maximum: maxTemp,
+                startAngle: 120,
+                endAngle: 60,
+                showTicks: false,
+                showLabels: false,
+                radiusFactor: 1.0,
+                axisLineStyle: const AxisLineStyle(thickness: 0),
+                ranges: [
+                  if (hvacMode == 'heat_cool' &&
+                      targetTempLow != null &&
+                      targetTempHigh != null) ...[
+                    GaugeRange(
+                      startValue: minTemp,
+                      endValue: targetTempLow,
+                      color: redArc,
+                      startWidth: 16,
+                      endWidth: 16,
+                    ),
+                    GaugeRange(
+                      startValue: targetTempHigh,
+                      endValue: maxTemp,
+                      color: blueArc,
+                      startWidth: 16,
+                      endWidth: 16,
+                    ),
+                  ] else if (hvacMode == 'heat') ...[
+                    GaugeRange(
+                      startValue: minTemp,
+                      endValue: targetTemp,
+                      color: redArc,
+                      startWidth: 16,
+                      endWidth: 16,
+                    ),
+                  ] else if (hvacMode == 'cool') ...[
+                    GaugeRange(
+                      startValue: targetTemp,
+                      endValue: maxTemp,
+                      color: blueArc,
+                      startWidth: 16,
+                      endWidth: 16,
+                    ),
+                  ],
+                ],
+                pointers: <GaugePointer>[
+                  if (hvacMode == 'heat_cool' &&
+                      targetTempLow != null &&
+                      targetTempHigh != null) ...[
+                    MarkerPointer(
+                      value: targetTempLow,
+                      enableDragging: true,
+                      markerType: MarkerType.circle,
+                      markerWidth: 34,
+                      markerHeight: 34,
+                      color: redArc,
+                      onValueChanged: (v) =>
+                          setState(() => _localTargetTempLow = v),
+                      onValueChangeEnd: (v) {
+                        if (entityId == null || vm == null) return;
+                        final currentHigh =
+                            _localTargetTempHigh ??
+                            attributes['target_temp_high']?.toDouble() ??
+                            (v + 10);
+                        vm.callClimateService(entityId, 'set_temperature', {
+                          'target_temp_low': v,
+                          'target_temp_high': currentHigh,
+                        });
+                      },
+                    ),
+                    MarkerPointer(
+                      value: targetTempHigh,
+                      enableDragging: true,
+                      markerType: MarkerType.circle,
+                      markerWidth: 34,
+                      markerHeight: 34,
+                      color: blueArc,
+                      onValueChanged: (v) =>
+                          setState(() => _localTargetTempHigh = v),
+                      onValueChangeEnd: (v) {
+                        if (entityId == null || vm == null) return;
+                        final currentLow =
+                            _localTargetTempLow ??
+                            attributes['target_temp_low']?.toDouble() ??
+                            (v - 10);
+                        vm.callClimateService(entityId, 'set_temperature', {
+                          'target_temp_low': currentLow,
+                          'target_temp_high': v,
+                        });
+                      },
+                    ),
+                  ] else if (hvacMode != 'off') ...[
+                    MarkerPointer(
+                      value: targetTemp,
+                      enableDragging: true,
+                      markerType: MarkerType.circle,
+                      markerWidth: 34,
+                      markerHeight: 34,
+                      color: hvacMode == 'heat' ? redArc : blueArc,
+                      onValueChanged: (v) =>
+                          setState(() => _localTargetTemp = v),
+                      onValueChangeEnd: (v) {
+                        if (entityId == null || vm == null) return;
+                        vm.callClimateService(entityId, 'set_temperature', {
+                          'temperature': v,
+                        });
+                      },
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
 
           // Inner glow container (gap ~16) + white circle content
           Container(
