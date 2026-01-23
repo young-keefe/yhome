@@ -99,7 +99,10 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       body: SafeArea(
         child: Consumer<DashboardViewModel>(
           builder: (context, viewModel, child) {
-            final devices = viewModel.getDevicesForArea(widget.areaId);
+            final devices = _expandVirtualLightDevices(
+              viewModel,
+              viewModel.getDevicesForArea(widget.areaId),
+            );
             final activeCount = _countActiveDevices(viewModel, devices);
             final onAdd = () {
               Navigator.of(context).push(
@@ -181,18 +184,15 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
             // Split devices into:
             // - sliderDevices: devices with a continuous value (brightness/position/volume/etc.)
             // - toggleDevices: everything else (excluding climate, since thermostat is shown above)
-            final sliderDevices = devices
-                .where((d) => _isSliderDevice(viewModel, d))
-                .toList();
+            final sliderDevices =
+                devices.where((d) => _isSliderDevice(viewModel, d)).toList();
 
-            final sliderDeviceIds = sliderDevices
-                .map((d) => d['id']?.toString())
-                .toSet();
+            final sliderDeviceKeys = sliderDevices.map(_deviceKey).toSet();
 
             final toggleDevices = devices.where((d) {
               final deviceId = d['id']?.toString() ?? '';
               if (deviceId.isEmpty) return false;
-              if (sliderDeviceIds.contains(deviceId)) return false;
+              if (sliderDeviceKeys.contains(_deviceKey(d))) return false;
               if (viewModel.isClimateDevice(deviceId)) return false;
               return true;
             }).toList();
@@ -282,10 +282,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     DashboardViewModel viewModel,
     Map<String, dynamic> device,
   ) {
-    final deviceId = device['id']?.toString() ?? '';
-    if (deviceId.isEmpty) return false;
-
-    final entityId = viewModel.getPrimaryEntityId(deviceId);
+    final entityId = _effectiveEntityId(viewModel, device);
     if (entityId == null) return false;
 
     final state = viewModel.getEntityState(entityId);
@@ -303,9 +300,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
   ) {
     int count = 0;
     for (final d in devices) {
-      final deviceId = d['id']?.toString();
-      if (deviceId == null) continue;
-      final entityId = viewModel.getPrimaryEntityId(deviceId);
+      final entityId = _effectiveEntityId(viewModel, d);
       if (entityId == null) continue;
       final state = viewModel.getEntityState(entityId);
       final s = state?['state']?.toString();
@@ -314,6 +309,71 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       }
     }
     return count;
+  }
+
+  String _deviceKey(Map<String, dynamic> device) {
+    final lightEntityId = device['_light_entity_id']?.toString();
+    if (lightEntityId != null && lightEntityId.isNotEmpty) return lightEntityId;
+    return device['id']?.toString() ?? '';
+  }
+
+  String? _effectiveEntityId(
+    DashboardViewModel viewModel,
+    Map<String, dynamic> device,
+  ) {
+    final lightEntityId = device['_light_entity_id']?.toString();
+    if (lightEntityId != null && lightEntityId.isNotEmpty) {
+      return lightEntityId;
+    }
+    final deviceId = device['id']?.toString() ?? '';
+    if (deviceId.isEmpty) return null;
+    return viewModel.getPrimaryEntityId(deviceId);
+  }
+
+  List<Map<String, dynamic>> _expandVirtualLightDevices(
+    DashboardViewModel viewModel,
+    List<Map<String, dynamic>> devices,
+  ) {
+    final result = <Map<String, dynamic>>[];
+
+    for (final device in devices) {
+      final deviceId = device['id']?.toString() ?? '';
+      if (deviceId.isEmpty) continue;
+
+      // Keep climate devices as-is (thermostat section uses them).
+      if (viewModel.isClimateDevice(deviceId)) {
+        result.add(device);
+        continue;
+      }
+
+      final exposedEntities = viewModel.getExposedEntitiesForDevice(deviceId);
+      final lightEntities = exposedEntities.where((e) {
+        final eId = e['entity_id']?.toString() ?? '';
+        return eId.startsWith('light.');
+      }).toList();
+
+      // If device has multiple light entities, create virtual devices (Light 1/2/3)
+      // and do NOT include the parent device card (same as old/new dashboard logic).
+      if (lightEntities.length > 1) {
+        for (final lightEntity in lightEntities) {
+          final lightEntityId = lightEntity['entity_id']?.toString() ?? '';
+          if (lightEntityId.isEmpty) continue;
+          final lightEntityName =
+              lightEntity['name']?.toString() ?? device['name']?.toString() ?? 'Light';
+
+          final virtualDevice = Map<String, dynamic>.from(device);
+          virtualDevice['_is_virtual'] = true;
+          virtualDevice['_light_entity_id'] = lightEntityId;
+          virtualDevice['_light_entity_name'] = lightEntityName;
+          virtualDevice['name'] = lightEntityName;
+          result.add(virtualDevice);
+        }
+      } else {
+        result.add(device);
+      }
+    }
+
+    return result;
   }
 
   String _activeCountSubtitle(int activeCount) {
