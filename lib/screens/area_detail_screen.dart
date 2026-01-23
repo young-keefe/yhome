@@ -1222,17 +1222,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
 
     // Arc gradients (start -> end)
     final leftArcGradient = SweepGradient(
-      colors: [
-        leftArcBase.withValues(alpha: 0.11),
-        leftArcBase,
-      ],
+      colors: [leftArcBase.withValues(alpha: 0.11), leftArcBase],
       stops: const [0.0, 1.0],
     );
     final rightArcGradient = SweepGradient(
-      colors: [
-        rightArcBase,
-        rightArcBase.withValues(alpha: 0.1),
-      ],
+      colors: [rightArcBase.withValues(alpha: 0.1), rightArcBase],
       stops: const [0.0, 1.0],
     );
 
@@ -1360,7 +1354,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       borderWidth: 2,
                       markerOffset: 0,
                       offsetUnit: GaugeSizeUnit.logicalPixel,
-                      onValueChanged: (v) => setState(() => _localTargetTemp = v),
+                      onValueChanged: (v) =>
+                          setState(() => _localTargetTemp = v),
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
                         vm.callClimateService(entityId, 'set_temperature', {
@@ -1438,7 +1433,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       borderWidth: 2,
                       markerOffset: 0,
                       offsetUnit: GaugeSizeUnit.logicalPixel,
-                      onValueChanged: (v) => setState(() => _localTargetTemp = v),
+                      onValueChanged: (v) =>
+                          setState(() => _localTargetTemp = v),
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
                         vm.callClimateService(entityId, 'set_temperature', {
