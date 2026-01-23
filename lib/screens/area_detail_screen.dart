@@ -2424,20 +2424,20 @@ class _ToggleDeviceCard extends StatelessWidget {
             ),
           ),
           Flexible(
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.contain,
-                child: Text(
-                  name,
-                  style: AppTextStyles.bodyWithFontSize(
-                    color: AppTheme.createProfileTitleColor,
-                    fontSize: 12,
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
+            child: Align(
+              alignment: Alignment.center,
+              child: Text(
+                name,
+                style: AppTextStyles.bodyWithFontSize(
+                  color: AppTheme.createProfileTitleColor,
+                  fontSize: 12,
                 ),
+                // Keep it visually consistent even with system text scaling.
+                textScaler: const TextScaler.linear(1.0),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ),
