@@ -2568,14 +2568,28 @@ class _ThermostatModesBar extends StatelessWidget {
       alpha: 0.7,
     );
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        pad,
-        0,
-        pad,
-        ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFFFBFCFE),
+            Color(0xFFE0EEF8),
+            Color(0xFFFBFCFE),
+          ],
+          stops: [0.0, 0.5, 1.0],
+        ),
       ),
-      child: Container(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          pad,
+          0,
+          pad,
+          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+        ),
+        child: Container(
         padding: EdgeInsets.all(
           ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
         ),
@@ -2592,68 +2606,69 @@ class _ThermostatModesBar extends StatelessWidget {
             ),
           ],
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: _ThermostatModePill(
-                height: pillHeight,
-                radius: pillRadius,
-                iconSize: iconSize,
-                svgPath: 'assets/images/mode_auto.svg',
-                label: 'Auto',
-                selected: false,
-                selectedBg: selectedBg,
-                unselectedBorder: unselectedBorder,
-                unselectedText: unselectedText,
-                onTap: viewModel.rotateMode,
+          child: Row(
+            children: [
+              Expanded(
+                child: _ThermostatModePill(
+                  height: pillHeight,
+                  radius: pillRadius,
+                  iconSize: iconSize,
+                  svgPath: 'assets/images/mode_auto.svg',
+                  label: 'Auto',
+                  selected: false,
+                  selectedBg: selectedBg,
+                  unselectedBorder: unselectedBorder,
+                  unselectedText: unselectedText,
+                  onTap: viewModel.rotateMode,
+                ),
               ),
-            ),
-            SizedBox(width: gap),
-            Expanded(
-              child: _ThermostatModePill(
-                height: pillHeight,
-                radius: pillRadius,
-                iconSize: iconSize,
-                svgPath: 'assets/images/mode_fan.svg',
-                label: 'Fan',
-                selected: false,
-                selectedBg: selectedBg,
-                unselectedBorder: unselectedBorder,
-                unselectedText: unselectedText,
-                onTap: viewModel.rotateFanMode,
+              SizedBox(width: gap),
+              Expanded(
+                child: _ThermostatModePill(
+                  height: pillHeight,
+                  radius: pillRadius,
+                  iconSize: iconSize,
+                  svgPath: 'assets/images/mode_fan.svg',
+                  label: 'Fan',
+                  selected: false,
+                  selectedBg: selectedBg,
+                  unselectedBorder: unselectedBorder,
+                  unselectedText: unselectedText,
+                  onTap: viewModel.rotateFanMode,
+                ),
               ),
-            ),
-            SizedBox(width: gap),
-            Expanded(
-              child: _ThermostatModePill(
-                height: pillHeight,
-                radius: pillRadius,
-                iconSize: iconSize,
-                svgPath: 'assets/images/opmode_eco.svg',
-                label: 'Eco',
-                selected: true,
-                selectedBg: selectedBg,
-                unselectedBorder: unselectedBorder,
-                unselectedText: unselectedText,
-                onTap: viewModel.rotateOpMode,
+              SizedBox(width: gap),
+              Expanded(
+                child: _ThermostatModePill(
+                  height: pillHeight,
+                  radius: pillRadius,
+                  iconSize: iconSize,
+                  svgPath: 'assets/images/opmode_eco.svg',
+                  label: 'Eco',
+                  selected: true,
+                  selectedBg: selectedBg,
+                  unselectedBorder: unselectedBorder,
+                  unselectedText: unselectedText,
+                  onTap: viewModel.rotateOpMode,
+                ),
               ),
-            ),
-            SizedBox(width: gap),
-            Expanded(
-              child: _ThermostatModePill(
-                height: pillHeight,
-                radius: pillRadius,
-                iconSize: iconSize,
-                svgPath: 'assets/images/swingmode_on.svg',
-                label: 'Auto',
-                selected: false,
-                selectedBg: selectedBg,
-                unselectedBorder: unselectedBorder,
-                unselectedText: unselectedText,
-                onTap: viewModel.rotateSwingMode,
+              SizedBox(width: gap),
+              Expanded(
+                child: _ThermostatModePill(
+                  height: pillHeight,
+                  radius: pillRadius,
+                  iconSize: iconSize,
+                  svgPath: 'assets/images/swingmode_on.svg',
+                  label: 'Auto',
+                  selected: false,
+                  selectedBg: selectedBg,
+                  unselectedBorder: unselectedBorder,
+                  unselectedText: unselectedText,
+                  onTap: viewModel.rotateSwingMode,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
