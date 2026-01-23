@@ -200,7 +200,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               children: [
                 _Header(
                   title: widget.areaName,
-                      subtitle: _activeCountSubtitle(activeCount),
+                  subtitle: _activeCountSubtitle(activeCount),
                   onBack: () => Navigator.of(context).pop(),
                 ),
                 Expanded(
@@ -1107,12 +1107,6 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
         climateState?['attributes'] as Map<String, dynamic>? ?? {};
     final currentTemp = attributes['current_temperature']?.toDouble() ?? 22.0;
     final hvacMode = climateState?['state']?.toString().toLowerCase() ?? 'off';
-    // hvac_action shows what the system is currently doing (idle, heating, cooling)
-    // This is different from hvac_mode which is the user's setting
-    final hvacAction =
-        attributes['hvac_action']?.toString().toLowerCase() ?? 'idle';
-    final isOn = hvacMode != 'off' && hvacMode != 'unavailable';
-    final thermostatState = isOn ? 1 : 0;
 
     // Handle temperature based on HVAC mode
     // For heat_cool mode, use target_temp_high and target_temp_low
@@ -1211,103 +1205,85 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       targetTempHigh = null;
     }
 
-    // Get available HVAC modes
-    final hvacModes =
-        (attributes['hvac_modes'] as List<dynamic>?)
-            ?.map((e) => e.toString().toLowerCase())
-            .toList() ??
-        ['off', 'heat', 'cool', 'heat_cool'];
-
     // Get min and max temperature from attributes (default to reasonable values if not available)
     final minTemp = attributes['min_temp']?.toDouble() ?? 45.0;
     final maxTemp = attributes['max_temp']?.toDouble() ?? 95.0;
 
-    // Get temperature unit (default to Fahrenheit, but check if available)
-    // Home Assistant typically stores unit in entity attributes or uses system default
-    final tempUnit = '°F'; // Default to Fahrenheit, can be made configurable
+    // Desired UI:
+    // - Outer gauge arcs (ranges + draggable thumbs) sit OUTSIDE the inner circle shadow.
+    // - Inner circle has NO border, with a soft glow (~16px gap) and in-circle controls.
 
-    // Requested: white gauge background + black text inside the circle.
-    const dialBgColor = Colors.transparent;
-    const dialTextColor = Colors.black;
+    final gaugeSize = MediaQuery.of(context).size.height * 0.35;
+    final circleSize = MediaQuery.of(context).size.height * 0.28;
+    final gap16 = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16);
 
-    // Helper function to build temperature text with superscript unit (like registered trademark without circle)
-    Widget buildTemperatureText(
-      double temperature, {
-      required double fontSize,
-      required FontWeight fontWeight,
-      required Color color,
-    }) {
-      // Extract the unit letter (F or C) from tempUnit (e.g., "°F" -> "F")
-      final unitLetter = tempUnit.length > 1 ? tempUnit.substring(1) : tempUnit;
-      final degreeSymbol = tempUnit.length > 1 ? tempUnit.substring(0, 1) : '';
+    const redArc = Color(0xFFD9534F);
+    const blueArc = Color(0xFF2E8BC5);
 
-      return RichText(
-        textAlign: TextAlign.center,
-        text: TextSpan(
-          style: TextStyle(
-            color: color,
-            fontSize: fontSize,
-            fontWeight: fontWeight,
-          ),
-          children: [
-            TextSpan(text: '${temperature.toStringAsFixed(0)}'),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Transform.translate(
-                offset: Offset(
-                  0,
-                  -fontSize * 0.1,
-                ), // Move up for superscript effect
-                child: Text(
-                  degreeSymbol,
-                  style: TextStyle(
-                    fontSize: fontSize * 0.7, // Smaller degree symbol
-                    fontWeight: fontWeight,
-                    color: color,
-                  ),
-                ),
-              ),
-            ),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Transform.translate(
-                offset: Offset(
-                  0,
-                  -fontSize * 0.2,
-                ), // Move up for superscript effect (like registered trademark)
-                child: Text(
-                  unitLetter,
-                  style: TextStyle(
-                    fontSize: fontSize * 0.35, // Smaller than degree symbol
-                    fontWeight: fontWeight,
-                    color: color,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
+    String modeLabel(String mode) {
+      switch (mode) {
+        case 'heat_cool':
+          return 'Auto';
+        case 'heat':
+          return 'Heat';
+        case 'cool':
+          return 'Cool';
+        case 'off':
+          return 'Off';
+        default:
+          return mode.toUpperCase();
+      }
     }
 
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Container(
-          width: MediaQuery.of(context).size.height * 0.32,
-          height: MediaQuery.of(context).size.height * 0.32,
-          decoration: BoxDecoration(
-            color: dialBgColor,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: thermostatState < 1
-                  ? getThermoStateRadialColor()
-                  : AppTheme.thermostatRadialBorderColor,
-              width: MediaQuery.of(context).size.width * 0.005,
-            ),
-          ),
-          child: SfRadialGauge(
-            backgroundColor: dialBgColor,
+    final entityId = climateEntityId;
+    final vm = viewModel;
+
+    void togglePower() {
+      if (entityId == null || vm == null) return;
+      if (hvacMode == 'off') {
+        final modeToRestore = _lastHvacMode ?? 'heat_cool';
+        _tLog(
+          'thermostat:set hvac_mode (power on)',
+          data: {
+            'entityId': entityId,
+            'from': hvacMode,
+            'to': modeToRestore,
+            'source': 'powerButton',
+          },
+        );
+        vm.callClimateService(
+          entityId,
+          'set_hvac_mode',
+          {'hvac_mode': modeToRestore},
+        );
+      } else {
+        _lastHvacMode = hvacMode;
+        _tLog(
+          'thermostat:set hvac_mode (power off)',
+          data: {
+            'entityId': entityId,
+            'from': hvacMode,
+            'to': 'off',
+            'source': 'powerButton',
+          },
+        );
+        vm.callClimateService(
+          entityId,
+          'set_hvac_mode',
+          {'hvac_mode': 'off'},
+        );
+      }
+    }
+
+    return SizedBox(
+      width: gaugeSize,
+      height: gaugeSize,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Outer arcs + thumbs
+          SfRadialGauge(
+            backgroundColor: Colors.transparent,
             axes: <RadialAxis>[
               RadialAxis(
                 minimum: minTemp,
@@ -1316,553 +1292,261 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 endAngle: 60,
                 showTicks: false,
                 showLabels: false,
-                radiusFactor: 0.88,
-                axisLineStyle: AxisLineStyle(
-                  thickness: 5,
-                  cornerStyle: CornerStyle.bothFlat,
-                  color: thermostatState < 1
-                      ? getThemoStateOffColor()
-                      : AppTheme.thermostatDialColor,
-                ),
+                radiusFactor: 1.0,
+                axisLineStyle: const AxisLineStyle(thickness: 0),
                 ranges: [
-                  // For heat_cool mode, show range from target_temp_low to target_temp_high
                   if (hvacMode == 'heat_cool' &&
                       targetTempLow != null &&
                       targetTempHigh != null) ...[
                     GaugeRange(
                       startValue: minTemp,
-                      endValue: targetTempLow!,
-                      color: thermostatState < 1
-                          ? getThemoStateOffColor()
-                          : AppTheme.thermostatLeftSliderColor,
-                      startWidth: 12,
-                      endWidth: 12,
+                      endValue: targetTempLow,
+                      color: redArc,
+                      startWidth: 16,
+                      endWidth: 16,
                     ),
                     GaugeRange(
-                      startValue: targetTempHigh!,
+                      startValue: targetTempHigh,
                       endValue: maxTemp,
-                      color: thermostatState < 1
-                          ? getThemoStateOffColor()
-                          : AppTheme.thermostatRightSliderColor,
-                      startWidth: 12,
-                      endWidth: 12,
+                      color: blueArc,
+                      startWidth: 16,
+                      endWidth: 16,
                     ),
                   ] else if (hvacMode == 'heat') ...[
-                    // For heat mode, only show left side gauge (active), right side is hidden
                     GaugeRange(
                       startValue: minTemp,
                       endValue: targetTemp,
-                      color: thermostatState < 1
-                          ? getThemoStateOffColor()
-                          : AppTheme.thermostatLeftSliderColor,
-                      startWidth: 12,
-                      endWidth: 12,
+                      color: redArc,
+                      startWidth: 16,
+                      endWidth: 16,
                     ),
-                    // Right side range is hidden (not added to ranges)
                   ] else if (hvacMode == 'cool') ...[
-                    // For cool mode, only show right side gauge (active), left side is hidden
                     GaugeRange(
                       startValue: targetTemp,
                       endValue: maxTemp,
-                      color: thermostatState < 1
-                          ? getThemoStateOffColor()
-                          : AppTheme.thermostatRightSliderColor,
-                      startWidth: 12,
-                      endWidth: 12,
-                    ),
-                    // Left side range is hidden (not added to ranges)
-                  ] else ...[
-                    // For off mode or other modes, show both sides grayed out
-                    GaugeRange(
-                      startValue: minTemp,
-                      endValue: currentTemp,
-                      color: getThemoStateOffColor(),
-                      startWidth: 12,
-                      endWidth: 12,
-                    ),
-                    GaugeRange(
-                      startValue: targetTemp,
-                      endValue: maxTemp,
-                      color: getThemoStateOffColor(),
-                      startWidth: 12,
-                      endWidth: 12,
+                      color: blueArc,
+                      startWidth: 16,
+                      endWidth: 16,
                     ),
                   ],
                 ],
                 pointers: <GaugePointer>[
-                  // In "off" state, hide all pointers (no handles) to match web version
-                  if (hvacMode != 'off') ...[
-                    // Current temperature pointer (non-draggable) - only show when not off
+                  if (hvacMode == 'heat_cool' &&
+                      targetTempLow != null &&
+                      targetTempHigh != null) ...[
                     MarkerPointer(
-                      value: currentTemp,
-                      enableDragging: false,
+                      value: targetTempLow,
+                      enableDragging: true,
                       markerType: MarkerType.circle,
-                      markerWidth: 11,
-                      markerHeight: 11,
-                      color: thermostatState < 1
-                          ? getThemoStateOffColor()
-                          : AppTheme.thermostatLeftSliderColor,
+                      markerWidth: 34,
+                      markerHeight: 34,
+                      color: redArc,
+                      onValueChanged: (v) => setState(() => _localTargetTempLow = v),
+                      onValueChangeEnd: (v) {
+                        if (entityId == null || vm == null) return;
+                        final currentHigh = _localTargetTempHigh ??
+                            attributes['target_temp_high']?.toDouble() ??
+                            (v + 10);
+                        vm.callClimateService(
+                          entityId,
+                          'set_temperature',
+                          {'target_temp_low': v, 'target_temp_high': currentHigh},
+                        );
+                      },
                     ),
-                    // For heat_cool mode, show both low and high target pointers
-                    if (hvacMode == 'heat_cool' &&
-                        targetTempLow != null &&
-                        targetTempHigh != null) ...[
-                      MarkerPointer(
-                        value: targetTempLow!,
-                        enableDragging: true,
-                        markerType: MarkerType.circle,
-                        markerWidth: 26,
-                        markerHeight: 26,
-                        color: thermostatState < 1
-                            ? getThemoStateOffColor()
-                            : AppTheme.thermostatLeftSliderColor,
-                        onValueChanged: (v) {
-                          // Update local state only (UI update, no API call)
-                          setState(() {
-                            _localTargetTempLow = v;
-                          });
-                        },
-                        onValueChangeEnd: (v) {
-                          // Send API call only when dragging ends
-                          if (climateEntityId != null && viewModel != null) {
-                            // Get the current high value (may be local if also being dragged)
-                            final currentHigh =
-                                _localTargetTempHigh ??
-                                attributes['target_temp_high']?.toDouble() ??
-                                v + 10;
-                            viewModel.callClimateService(
-                              climateEntityId!,
-                              'set_temperature',
-                              {
-                                'target_temp_low': v,
-                                'target_temp_high': currentHigh,
-                              },
-                            );
-                            // Don't clear local state immediately - let it persist until Home Assistant confirms
-                            // The local state will be cleared when the real value matches (within tolerance)
-                          }
-                        },
-                      ),
-                      MarkerPointer(
-                        value: targetTempHigh!,
-                        enableDragging: true,
-                        markerType: MarkerType.circle,
-                        markerWidth: 26,
-                        markerHeight: 26,
-                        color: thermostatState < 1
-                            ? getThemoStateOffColor()
-                            : AppTheme.thermostatRightSliderColor,
-                        onValueChanged: (v) {
-                          // Update local state only (UI update, no API call)
-                          setState(() {
-                            _localTargetTempHigh = v;
-                          });
-                        },
-                        onValueChangeEnd: (v) {
-                          // Send API call only when dragging ends
-                          if (climateEntityId != null && viewModel != null) {
-                            // Get the current low value (may be local if also being dragged)
-                            final currentLow =
-                                _localTargetTempLow ??
-                                attributes['target_temp_low']?.toDouble() ??
-                                v - 10;
-                            viewModel.callClimateService(
-                              climateEntityId!,
-                              'set_temperature',
-                              {
-                                'target_temp_low': currentLow,
-                                'target_temp_high': v,
-                              },
-                            );
-                            // Don't clear local state immediately - let it persist until Home Assistant confirms
-                            // The local state will be cleared when the real value matches (within tolerance)
-                          }
-                        },
-                      ),
-                    ] else ...[
-                      // For other modes, show single target temp pointer
-                      MarkerPointer(
-                        value: targetTemp,
-                        enableDragging: true,
-                        markerType: MarkerType.circle,
-                        markerWidth: 26,
-                        markerHeight: 26,
-                        color: thermostatState < 1
-                            ? getThemoStateOffColor()
-                            : AppTheme.thermostatRightSliderColor,
-                        onValueChanged: (v) {
-                          // Update local state only (UI update, no API call)
-                          setState(() {
-                            _localTargetTemp = v;
-                          });
-                        },
-                        onValueChangeEnd: (v) {
-                          // Send API call only when dragging ends
-                          if (climateEntityId != null && viewModel != null) {
-                            viewModel.callClimateService(
-                              climateEntityId!,
-                              'set_temperature',
-                              {'temperature': v},
-                            );
-                            // Don't clear local state immediately - let it persist until Home Assistant confirms
-                            // The local state will be cleared when the real value matches (within tolerance)
-                          }
-                        },
-                      ),
-                    ],
-                  ],
-                ],
-                annotations: [
-                  // State 1: OFF mode - Show "Idle" at top, temperature in middle, "OFF" below (matching web)
-                  if (hvacMode == 'off') ...[
-                    // HVAC action (Idle) at the top
-                    GaugeAnnotation(
-                      angle: 270,
-                      positionFactor: 0.6,
-                      widget: Text(
-                        hvacAction.toUpperCase(),
-                        style: TextStyle(
-                          color: dialTextColor,
-                          fontSize: MediaQuery.of(context).size.height * 0.024,
-                          fontWeight: FontWeight.normal,
-                        ),
-                      ),
+                    MarkerPointer(
+                      value: targetTempHigh,
+                      enableDragging: true,
+                      markerType: MarkerType.circle,
+                      markerWidth: 34,
+                      markerHeight: 34,
+                      color: blueArc,
+                      onValueChanged: (v) => setState(() => _localTargetTempHigh = v),
+                      onValueChangeEnd: (v) {
+                        if (entityId == null || vm == null) return;
+                        final currentLow = _localTargetTempLow ??
+                            attributes['target_temp_low']?.toDouble() ??
+                            (v - 10);
+                        vm.callClimateService(
+                          entityId,
+                          'set_temperature',
+                          {'target_temp_low': currentLow, 'target_temp_high': v},
+                        );
+                      },
                     ),
-                    // Current temperature with thermometer icon in the middle (between IDLE and OFF)
-                    GaugeAnnotation(
-                      angle: 270,
-                      positionFactor: 0.25,
-                      widget: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.thermostat,
-                            color: dialTextColor,
-                            size: MediaQuery.of(context).size.height * 0.022,
-                          ),
-                          SizedBox(width: 6),
-                          buildTemperatureText(
-                            currentTemp,
-                            fontSize:
-                                MediaQuery.of(context).size.height * 0.025,
-                            fontWeight: FontWeight.bold,
-                            color: dialTextColor,
-                          ),
-                        ],
-                      ),
-                    ),
-                    // HVAC mode (OFF) below the temperature (moved up to prevent overlap)
-                    GaugeAnnotation(
-                      angle: 70, // Further left for centering
-                      positionFactor: 0.18,
-                      widget: Text(
-                        'OFF',
-                        style: TextStyle(
-                          color: dialTextColor,
-                          fontSize: MediaQuery.of(context).size.height * 0.052,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ]
-                  // State 2 & 3: HEAT or COOL mode - Show action at top, current temp in middle (same position), target temp at bottom
-                  else if (hvacMode == 'heat' || hvacMode == 'cool') ...[
-                    // HVAC action (Idle, Heating, Cooling) at the top (same position for all modes)
-                    GaugeAnnotation(
-                      angle: 270,
-                      positionFactor: 0.6,
-                      widget: Text(
-                        hvacAction.toUpperCase(),
-                        style: TextStyle(
-                          color: dialTextColor,
-                          fontSize: MediaQuery.of(context).size.height * 0.012,
-                          fontWeight: FontWeight.normal,
-                        ),
-                      ),
-                    ),
-                    // Current temperature with thermometer icon in the middle (same position for all modes)
-                    GaugeAnnotation(
-                      angle: 270,
-                      positionFactor: 0.25,
-                      widget: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.thermostat,
-                            color: dialTextColor,
-                            size: MediaQuery.of(context).size.height * 0.012,
-                          ),
-                          SizedBox(width: 6),
-                          buildTemperatureText(
-                            currentTemp,
-                            fontSize:
-                                MediaQuery.of(context).size.height * 0.022,
-                            fontWeight: FontWeight.normal,
-                            color: dialTextColor,
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Target temperature (large, prominent) at the bottom (mode-specific detail)
-                    GaugeAnnotation(
-                      angle: 70, // Further left for centering
-                      positionFactor: 0.18,
-                      widget: buildTemperatureText(
-                        targetTemp,
-                        fontSize: MediaQuery.of(context).size.height * 0.055,
-                        fontWeight: FontWeight.bold,
-                        color: dialTextColor,
-                      ),
-                    ),
-                  ]
-                  // State 4: AUTO/HEAT_COOL mode - Show action at top, current temp in middle, target range at bottom (matching off mode)
-                  else if (hvacMode == 'heat_cool') ...[
-                    // HVAC action (Idle) at the top
-                    GaugeAnnotation(
-                      angle: 270,
-                      positionFactor: 0.6,
-                      widget: Text(
-                        hvacAction.toUpperCase(),
-                        style: TextStyle(
-                          color: dialTextColor,
-                          fontSize: MediaQuery.of(context).size.height * 0.024,
-                          fontWeight: FontWeight.normal,
-                        ),
-                      ),
-                    ),
-                    // Current temperature in the middle
-                    GaugeAnnotation(
-                      angle: 270,
-                      positionFactor: 0.25,
-                      widget: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.thermostat,
-                            color: dialTextColor,
-                            size: MediaQuery.of(context).size.height * 0.022,
-                          ),
-                          SizedBox(width: 6),
-                          buildTemperatureText(
-                            currentTemp,
-                            fontSize:
-                                MediaQuery.of(context).size.height * 0.022,
-                            fontWeight: FontWeight.normal,
-                            color: dialTextColor,
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Two target temperatures side-by-side at the bottom (for heat_cool range)
-                    GaugeAnnotation(
-                      angle: 70, // Further left for centering
-                      positionFactor: 0.18,
-                      widget: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          // Low target temp
-                          buildTemperatureText(
-                            targetTempLow ?? currentTemp,
-                            fontSize:
-                                MediaQuery.of(context).size.height * 0.038,
-                            fontWeight: FontWeight.bold,
-                            color: dialTextColor,
-                          ),
-                          SizedBox(width: 12),
-                          // High target temp
-                          buildTemperatureText(
-                            targetTempHigh ?? currentTemp,
-                            fontSize:
-                                MediaQuery.of(context).size.height * 0.038,
-                            fontWeight: FontWeight.bold,
-                            color: dialTextColor,
-                          ),
-                        ],
-                      ),
+                  ] else if (hvacMode != 'off') ...[
+                    MarkerPointer(
+                      value: targetTemp,
+                      enableDragging: true,
+                      markerType: MarkerType.circle,
+                      markerWidth: 34,
+                      markerHeight: 34,
+                      color: hvacMode == 'heat' ? redArc : blueArc,
+                      onValueChanged: (v) => setState(() => _localTargetTemp = v),
+                      onValueChangeEnd: (v) {
+                        if (entityId == null || vm == null) return;
+                        vm.callClimateService(
+                          entityId,
+                          'set_temperature',
+                          {'temperature': v},
+                        );
+                      },
                     ),
                   ],
                 ],
               ),
             ],
           ),
-        ),
-        // Positioned buttons between gauge and vertical divider (hide in off state)
-        if (hvacMode != 'off') ...[
-          Positioned(
-            bottom:
-                MediaQuery.of(context).size.height * 0.013, // Center vertically
-            left:
-                ((MediaQuery.of(context).size.height /
-                        MediaQuery.of(context).size.width) *
-                    MediaQuery.of(context).size.width *
-                    0.15) -
-                MediaQuery.of(context).size.width *
-                    0.07, // Left of vertical divider within container
-            child: GestureDetector(
-              onTap: () {
-                _tLog(
-                  'thermostat:tap decrement',
-                  data: {
-                    'entityId': climateEntityId,
-                    'hvacMode': hvacMode,
-                    'target': targetTemp,
-                    'target_low': targetTempLow,
-                    'target_high': targetTempHigh,
-                  },
-                );
-                _decrement(
-                  climateEntityId: climateEntityId,
-                  viewModel: viewModel,
-                  hvacMode: hvacMode,
-                  currentTargetTemp: targetTemp,
-                  targetTempLow: targetTempLow,
-                  targetTempHigh: targetTempHigh,
-                  minTemp: minTemp,
-                  maxTemp: maxTemp,
-                );
-              },
-              child: Center(
-                child: Text(
-                  '-',
-                  style: TextStyle(
-                    color: thermostatState < 1
-                        ? getThemoStateOffColor()
-                        : AppTheme.thermostatDialColor,
-                    fontSize: MediaQuery.of(context).size.height * 0.035,
-                    fontWeight: FontWeight.bold,
-                  ),
+
+          // Inner glow container (gap ~16) + white circle content
+          Container(
+            width: circleSize,
+            height: circleSize,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFE2F0F9).withValues(alpha: 1.0),
+                  blurRadius: gap16,
+                  spreadRadius: 0,
+                  offset: const Offset(0, 0),
                 ),
-              ),
+              ],
             ),
-          ),
-          Positioned(
-            bottom:
-                MediaQuery.of(context).size.height * 0.011, // Center vertically
-            left:
-                ((MediaQuery.of(context).size.height /
-                        MediaQuery.of(context).size.width) *
-                    MediaQuery.of(context).size.width *
-                    0.15) +
-                MediaQuery.of(context).size.width *
-                    0.06, // Right of vertical divider within container
-            child: GestureDetector(
-              onTap: () {
-                _tLog(
-                  'thermostat:tap increment',
-                  data: {
-                    'entityId': climateEntityId,
-                    'hvacMode': hvacMode,
-                    'target': targetTemp,
-                    'target_low': targetTempLow,
-                    'target_high': targetTempHigh,
-                  },
-                );
-                _increment(
-                  climateEntityId: climateEntityId,
-                  viewModel: viewModel,
-                  hvacMode: hvacMode,
-                  currentTargetTemp: targetTemp,
-                  targetTempLow: targetTempLow,
-                  targetTempHigh: targetTempHigh,
-                  minTemp: minTemp,
-                  maxTemp: maxTemp,
-                );
-              },
-              child: Center(
-                child: Text(
-                  '+',
-                  style: TextStyle(
-                    color: thermostatState < 1
-                        ? getThemoStateOffColor()
-                        : AppTheme.thermostatDialColor,
-                    fontSize: MediaQuery.of(context).size.height * 0.035,
-                    fontWeight: FontWeight.bold,
+            child: Padding(
+              padding: EdgeInsets.all(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Top temps (range for auto, single for others)
+                  if (hvacMode == 'heat_cool') ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '${(targetTempLow ?? currentTemp).toStringAsFixed(0)}°F',
+                          style: TextStyle(
+                            fontSize: MediaQuery.of(context).size.height * 0.05,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.black87,
+                          ),
+                        ),
+                        SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24)),
+                        Text(
+                          '${(targetTempHigh ?? currentTemp).toStringAsFixed(0)}°F',
+                          style: TextStyle(
+                            fontSize: MediaQuery.of(context).size.height * 0.05,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else ...[
+                    Text(
+                      '${targetTemp.toStringAsFixed(0)}°F',
+                      style: TextStyle(
+                        fontSize: MediaQuery.of(context).size.height * 0.06,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ],
+                  SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                  Text(
+                    modeLabel(hvacMode),
+                    style: TextStyle(
+                      fontSize: MediaQuery.of(context).size.height * 0.028,
+                      fontWeight: FontWeight.w400,
+                      color: Colors.black54,
+                    ),
                   ),
-                ),
+                  SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20)),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      GestureDetector(
+                        onTap: hvacMode == 'off'
+                            ? null
+                            : () => _decrement(
+                                  climateEntityId: climateEntityId,
+                                  viewModel: viewModel,
+                                  hvacMode: hvacMode,
+                                  currentTargetTemp: targetTemp,
+                                  targetTempLow: targetTempLow,
+                                  targetTempHigh: targetTempHigh,
+                                  minTemp: minTemp,
+                                  maxTemp: maxTemp,
+                                ),
+                        child: Text(
+                          '−',
+                          style: TextStyle(
+                            fontSize: MediaQuery.of(context).size.height * 0.06,
+                            fontWeight: FontWeight.w600,
+                            color: hvacMode == 'off' ? Colors.black26 : Colors.black87,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s28)),
+                      GestureDetector(
+                        onTap: togglePower,
+                        child: Container(
+                          width: ResponsiveUtils.getResponsiveIconSize(context, AppSpacing.s64),
+                          height: ResponsiveUtils.getResponsiveIconSize(context, AppSpacing.s64),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFE2F0F9).withValues(alpha: 1.0),
+                                blurRadius: 30,
+                                offset: const Offset(0, 12),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            Icons.power_settings_new,
+                            size: ResponsiveUtils.getResponsiveIconSize(context, AppSpacing.s32),
+                            color: Colors.black54,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s28)),
+                      GestureDetector(
+                        onTap: hvacMode == 'off'
+                            ? null
+                            : () => _increment(
+                                  climateEntityId: climateEntityId,
+                                  viewModel: viewModel,
+                                  hvacMode: hvacMode,
+                                  currentTargetTemp: targetTemp,
+                                  targetTempLow: targetTempLow,
+                                  targetTempHigh: targetTempHigh,
+                                  minTemp: minTemp,
+                                  maxTemp: maxTemp,
+                                ),
+                        child: Text(
+                          '+',
+                          style: TextStyle(
+                            fontSize: MediaQuery.of(context).size.height * 0.06,
+                            fontWeight: FontWeight.w600,
+                            color: hvacMode == 'off' ? Colors.black26 : Colors.black87,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
         ],
-        // Power button at bottom center (show all the time, styled like web version)
-        Positioned(
-          bottom: MediaQuery.of(context).size.height * 0.05,
-          child: GestureDetector(
-            onTap: () {
-              if (climateEntityId != null && viewModel != null) {
-                if (hvacMode == 'off') {
-                  // Turning on - restore last mode or default to heat_cool
-                  final modeToRestore = _lastHvacMode ?? 'heat_cool';
-                  _tLog(
-                    'thermostat:set hvac_mode (power on)',
-                    data: {
-                      'entityId': climateEntityId,
-                      'from': hvacMode,
-                      'to': modeToRestore,
-                      'source': 'powerButton',
-                    },
-                  );
-                  viewModel.callClimateService(
-                    climateEntityId,
-                    'set_hvac_mode',
-                    {'hvac_mode': modeToRestore},
-                  );
-                } else {
-                  // Turning off - save current mode and set to off
-                  _lastHvacMode = hvacMode;
-                  _tLog(
-                    'thermostat:set hvac_mode (power off)',
-                    data: {
-                      'entityId': climateEntityId,
-                      'from': hvacMode,
-                      'to': 'off',
-                      'source': 'powerButton',
-                    },
-                  );
-                  viewModel.callClimateService(
-                    climateEntityId,
-                    'set_hvac_mode',
-                    {'hvac_mode': 'off'},
-                  );
-                }
-              }
-            },
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: _thermostatState == -1
-                    ? AppTheme.thermostatNAElementsColor
-                    : AppTheme.textColor.withOpacity(
-                        0.2,
-                      ), // Darker grey like web version
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: SvgPicture.asset(
-                  'assets/images/pwoer_light.svg',
-                  width: 40,
-                  height: 40,
-                  colorFilter: ColorFilter.mode(
-                    _thermostatState == -1
-                        ? AppTheme.thermostatOffColor
-                        : AppTheme.textColor.withOpacity(
-                            0.8,
-                          ), // Dark grey icon like web version
-                    BlendMode.srcIn,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
-
   // Widget _buildThermostatSection() {
   //   return Consumer<DashboardViewModel>(
   //     builder: (context, viewModel, child) {
