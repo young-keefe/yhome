@@ -2724,10 +2724,33 @@ class _ThermostatModesBar extends StatelessWidget {
                       data: {'pill': 'auto', 'entityId': entityId},
                     );
                     if (entityId == null) return;
+                    // Selecting HVAC Auto should also clear any forced fan override,
+                    // otherwise Fan will remain selected due to fan_mode staying "on".
+                    final fanModes =
+                        (attributes['fan_modes'] as List<dynamic>?)
+                                ?.map((e) => e.toString().toLowerCase())
+                                .toList() ??
+                            const <String>[];
+                    final clearFanTo =
+                        fanModes.contains('auto') ? 'auto' : 'off';
+
+                    _tLog(
+                      'thermostat:set from pill(auto)',
+                      data: {
+                        'entityId': entityId,
+                        'set_hvac_mode': 'heat_cool',
+                        'clear_fan_mode': clearFanTo,
+                      },
+                    );
                     viewModel.callClimateService(
                       entityId,
                       'set_hvac_mode',
                       {'hvac_mode': 'heat_cool'},
+                    );
+                    viewModel.callClimateService(
+                      entityId,
+                      'set_fan_mode',
+                      {'fan_mode': clearFanTo},
                     );
                   },
                 ),
@@ -2817,11 +2840,37 @@ class _ThermostatModesBar extends StatelessWidget {
                     if (!hasEco) return;
 
                     final next = (presetMode == 'eco') ? 'none' : 'eco';
+                    final turningOn = next == 'eco';
+
+                    // If we enable Eco, also clear forced fan so Eco can become the selected mode.
+                    final fanModes =
+                        (attributes['fan_modes'] as List<dynamic>?)
+                                ?.map((e) => e.toString().toLowerCase())
+                                .toList() ??
+                            const <String>[];
+                    final clearFanTo =
+                        fanModes.contains('auto') ? 'auto' : 'off';
+
+                    _tLog(
+                      'thermostat:set from pill(eco)',
+                      data: {
+                        'entityId': entityId,
+                        'set_preset_mode': next,
+                        if (turningOn) 'clear_fan_mode': clearFanTo,
+                      },
+                    );
                     viewModel.callClimateService(
                       entityId,
                       'set_preset_mode',
                       {'preset_mode': next},
                     );
+                    if (turningOn) {
+                      viewModel.callClimateService(
+                        entityId,
+                        'set_fan_mode',
+                        {'fan_mode': clearFanTo},
+                      );
+                    }
                   },
                 ),
               ),
@@ -2865,11 +2914,36 @@ class _ThermostatModesBar extends StatelessWidget {
                       next = swingModes.isNotEmpty ? swingModes.first : 'auto';
                     }
 
+                    final turningOn = next != 'off';
+                    // If we enable Swing, also clear forced fan so Swing can become the selected mode.
+                    final fanModes =
+                        (attributes['fan_modes'] as List<dynamic>?)
+                                ?.map((e) => e.toString().toLowerCase())
+                                .toList() ??
+                            const <String>[];
+                    final clearFanTo =
+                        fanModes.contains('auto') ? 'auto' : 'off';
+
+                    _tLog(
+                      'thermostat:set from pill(swing_auto)',
+                      data: {
+                        'entityId': entityId,
+                        'set_swing_mode': next,
+                        if (turningOn) 'clear_fan_mode': clearFanTo,
+                      },
+                    );
                     viewModel.callClimateService(
                       entityId,
                       'set_swing_mode',
                       {'swing_mode': next},
                     );
+                    if (turningOn) {
+                      viewModel.callClimateService(
+                        entityId,
+                        'set_fan_mode',
+                        {'fan_mode': clearFanTo},
+                      );
+                    }
                   },
                 ),
               ),
