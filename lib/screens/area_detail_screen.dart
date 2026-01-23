@@ -200,8 +200,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               children: [
                 _Header(
                   title: widget.areaName,
-                  subtitle:
-                      '$activeCount device${activeCount == 1 ? '' : 's'} are active now',
+                      subtitle: _activeCountSubtitle(activeCount),
                   onBack: () => Navigator.of(context).pop(),
                 ),
                 Expanded(
@@ -313,6 +312,61 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       }
     }
     return count;
+  }
+
+  String _activeCountSubtitle(int activeCount) {
+    if (activeCount == 0) return 'No devices are active now';
+    final word = _numberToWords(activeCount);
+    final plural = activeCount == 1 ? '' : 's';
+    final verb = activeCount == 1 ? 'is' : 'are';
+    return '$word device$plural $verb active now';
+  }
+
+  String _numberToWords(int n) {
+    const ones = <String>[
+      'Zero',
+      'One',
+      'Two',
+      'Three',
+      'Four',
+      'Five',
+      'Six',
+      'Seven',
+      'Eight',
+      'Nine',
+      'Ten',
+      'Eleven',
+      'Twelve',
+      'Thirteen',
+      'Fourteen',
+      'Fifteen',
+      'Sixteen',
+      'Seventeen',
+      'Eighteen',
+      'Nineteen',
+    ];
+    const tens = <String>[
+      '',
+      '',
+      'Twenty',
+      'Thirty',
+      'Forty',
+      'Fifty',
+      'Sixty',
+      'Seventy',
+      'Eighty',
+      'Ninety',
+    ];
+
+    if (n >= 0 && n < ones.length) return ones[n];
+    if (n < 100) {
+      final t = n ~/ 10;
+      final r = n % 10;
+      return r == 0 ? tens[t] : '${tens[t]}-${ones[r]}';
+    }
+
+    // Fallback for large counts.
+    return n.toString();
   }
 
   Widget _buildThermostatSection({
