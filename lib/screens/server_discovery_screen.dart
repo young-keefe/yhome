@@ -97,11 +97,12 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
 
     try {
       final loginViewModel = context.read<LoginViewModel>();
-      
+
       // First, check if there's a previous instance (last logged in server)
       final prefs = await SharedPreferences.getInstance();
       final lastServerIp = prefs.getString('last_logged_in_server_ip');
-      final hasPreviousInstance = lastServerIp != null && lastServerIp.isNotEmpty;
+      final hasPreviousInstance =
+          lastServerIp != null && lastServerIp.isNotEmpty;
 
       if (!hasPreviousInstance) {
         // No previous instance, proceed with discovery
@@ -704,9 +705,14 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
     } else if (viewModel.hasServers) {
       // Show server list as bottom sheet
       // Only show if bottom sheet is not already showing, manual entry dialog is not showing, and not navigating
-      if (!_isBottomSheetShowing && !_isManualEntryDialogShowing && !_isNavigating) {
+      if (!_isBottomSheetShowing &&
+          !_isManualEntryDialogShowing &&
+          !_isNavigating) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && viewModel.hasServers && !_isManualEntryDialogShowing && !_isNavigating) {
+          if (mounted &&
+              viewModel.hasServers &&
+              !_isManualEntryDialogShowing &&
+              !_isNavigating) {
             _showServerListBottomSheet(context, viewModel.discoveredServers);
           }
         });
@@ -1215,7 +1221,9 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                                     _selectedServer = null;
                                   });
                                   // Wait for bottom sheet to close
-                                  await Future.delayed(const Duration(milliseconds: 100));
+                                  await Future.delayed(
+                                    const Duration(milliseconds: 100),
+                                  );
                                   if (mounted) {
                                     _onServerSelected(server);
                                   }
@@ -1301,7 +1309,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
           ),
           Text(
             'Checking login status...',
-            style: AppTextStyles.body(color: AppTheme.textSecondary).copyWith(
+            style: AppTextStyles.body(color: AppTheme.textWhite).copyWith(
               fontSize: ResponsiveUtils.getResponsiveFontSize(context, 16),
             ),
           ),
@@ -1848,9 +1856,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
         // No valid token, go to CreateProfileScreen
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const CreateProfileScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const CreateProfileScreen()),
         );
       }
     }
@@ -1863,20 +1869,17 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
         final double buttonWidth = isMobile
             ? MediaQuery.of(context).size.width * 0.6
             : MediaQuery.of(context).size.width * 0.42;
-        final double borderRadius =
-            ResponsiveUtils.getResponsiveSpacing(
-              context,
-              AppSpacing.s12,
-            );
+        final double borderRadius = ResponsiveUtils.getResponsiveSpacing(
+          context,
+          AppSpacing.s12,
+        );
 
         return Center(
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: buttonWidth),
             child: Container(
               width: double.infinity,
-              height: ResponsiveUtils.getResponsiveButtonHeight(
-                context,
-              ),
+              height: ResponsiveUtils.getResponsiveButtonHeight(context),
               decoration: BoxDecoration(
                 color: AppTheme.splashButtonBackgroundColor,
                 borderRadius: BorderRadius.circular(borderRadius),
@@ -1907,28 +1910,24 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                       _isManualEntryDialogShowing = true;
                     });
                     // Small delay to ensure UI is ready
-                    Future.delayed(
-                      const Duration(milliseconds: 50),
-                      () {
-                        if (mounted) {
-                          _showManualEntryDialog(context);
-                        }
-                      },
-                    );
+                    Future.delayed(const Duration(milliseconds: 50), () {
+                      if (mounted) {
+                        _showManualEntryDialog(context);
+                      }
+                    });
                   },
                   borderRadius: BorderRadius.circular(borderRadius),
                   child: Center(
                     child: Text(
                       'Add Manually',
-                      style: AppTextStyles.button(
-                        color: AppTheme.textWhite,
-                      ).copyWith(
-                        fontSize: ResponsiveUtils.getResponsiveFontSize(
-                          context,
-                          AppTextStyles.button().fontSize ?? 16,
-                        ),
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: AppTextStyles.button(color: AppTheme.textWhite)
+                          .copyWith(
+                            fontSize: ResponsiveUtils.getResponsiveFontSize(
+                              context,
+                              AppTextStyles.button().fontSize ?? 16,
+                            ),
+                            fontWeight: FontWeight.bold,
+                          ),
                       overflow: TextOverflow.ellipsis,
                       maxLines: 1,
                     ),
@@ -2354,10 +2353,12 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                                   });
                                 }
                                 Navigator.of(context).pop();
-                                
+
                                 // Wait for dialog to close before navigating
-                                await Future.delayed(const Duration(milliseconds: 100));
-                                
+                                await Future.delayed(
+                                  const Duration(milliseconds: 100),
+                                );
+
                                 if (!mounted) return;
 
                                 if (isLastLoggedInServer) {
@@ -2373,14 +2374,16 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                                     Navigator.pushReplacement(
                                       this.context,
                                       MaterialPageRoute(
-                                        builder: (context) => NewDashboardScreen(),
+                                        builder: (context) =>
+                                            NewDashboardScreen(),
                                       ),
                                     );
                                   } else {
                                     Navigator.pushReplacement(
                                       this.context,
                                       MaterialPageRoute(
-                                        builder: (context) => const WelcomeScreen(),
+                                        builder: (context) =>
+                                            const WelcomeScreen(),
                                       ),
                                     );
                                   }
@@ -2396,7 +2399,8 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                                     Navigator.pushReplacement(
                                       this.context,
                                       MaterialPageRoute(
-                                        builder: (context) => NewDashboardScreen(),
+                                        builder: (context) =>
+                                            NewDashboardScreen(),
                                       ),
                                     );
                                   } else {
