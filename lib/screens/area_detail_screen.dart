@@ -126,19 +126,6 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                   }
                 }
 
-                final availableHvacModes = (() {
-                  final attrs =
-                      climateState?['attributes'] as Map<String, dynamic>? ?? {};
-                  final hvacModes =
-                      (attrs['hvac_modes'] as List<dynamic>?)
-                              ?.map((e) => e.toString().toLowerCase())
-                              .toList() ??
-                          <String>[];
-                  const ordered = ['off', 'heat', 'cool', 'heat_cool'];
-                  final filtered = ordered.where(hvacModes.contains).toList();
-                  return filtered.isNotEmpty ? filtered : ordered;
-                })();
-
                 // Split devices into:
                 // - sliderDevices: devices with a continuous value (brightness/position/volume/etc.)
                 // - toggleDevices: everything else (excluding climate, since thermostat is shown above)
@@ -228,17 +215,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         ),
                       ),
                     ),
-                    if (climateEntityId != null)
-                      _ThermostatModesBar(
-                        modes: availableHvacModes,
-                        buildButton: (mode) => _buildHVACCornerButton(
-                          climateState,
-                          climateEntityId!,
-                          viewModel,
-                          mode,
-                          'bar',
-                        ),
-                      ),
+                    if (climateEntityId != null) _ThermostatModesBar(viewModel: viewModel),
                     const BottomNavigationWidget(currentIndex: 0),
                   ],
                 );
@@ -2542,17 +2519,25 @@ class _AddCard extends StatelessWidget {
 }
 
 class _ThermostatModesBar extends StatelessWidget {
-  final List<String> modes;
-  final Widget Function(String mode) buildButton;
+  final DashboardViewModel viewModel;
 
-  const _ThermostatModesBar({
-    required this.modes,
-    required this.buildButton,
-  });
+  const _ThermostatModesBar({required this.viewModel});
 
   @override
   Widget build(BuildContext context) {
     final pad = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20);
+
+    // Exact layout: 4 equal pills in a rounded container.
+    final pillHeight = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s56);
+    final pillRadius = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16);
+    final iconSize = ResponsiveUtils.getResponsiveIconSize(context, AppSpacing.s20);
+    final gap = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16);
+
+    // Colors to match the provided design screenshot.
+    const selectedBg = Color(0xFF4AAFE4);
+    final unselectedBorder = AppTheme.createProfileHintColor.withValues(alpha: 0.25);
+    final unselectedText = AppTheme.createProfileTitleColor.withValues(alpha: 0.7);
+
     return Padding(
       padding: EdgeInsets.fromLTRB(
         pad,
@@ -2579,10 +2564,137 @@ class _ThermostatModesBar extends StatelessWidget {
         ),
         child: Row(
           children: [
-            for (int i = 0; i < modes.length; i++) ...[
-              Expanded(child: buildButton(modes[i])),
-              if (i != modes.length - 1) const SizedBox(width: 10),
-            ],
+            Expanded(
+              child: _ThermostatModePill(
+                height: pillHeight,
+                radius: pillRadius,
+                iconSize: iconSize,
+                svgPath: 'assets/images/mode_auto.svg',
+                label: 'Auto',
+                selected: true,
+                selectedBg: selectedBg,
+                unselectedBorder: unselectedBorder,
+                unselectedText: unselectedText,
+                onTap: viewModel.rotateMode,
+              ),
+            ),
+            SizedBox(width: gap),
+            Expanded(
+              child: _ThermostatModePill(
+                height: pillHeight,
+                radius: pillRadius,
+                iconSize: iconSize,
+                svgPath: 'assets/images/mode_fan.svg',
+                label: 'Fan',
+                selected: false,
+                selectedBg: selectedBg,
+                unselectedBorder: unselectedBorder,
+                unselectedText: unselectedText,
+                onTap: viewModel.rotateFanMode,
+              ),
+            ),
+            SizedBox(width: gap),
+            Expanded(
+              child: _ThermostatModePill(
+                height: pillHeight,
+                radius: pillRadius,
+                iconSize: iconSize,
+                svgPath: 'assets/images/opmode_eco.svg',
+                label: 'Eco',
+                selected: true,
+                selectedBg: selectedBg,
+                unselectedBorder: unselectedBorder,
+                unselectedText: unselectedText,
+                onTap: viewModel.rotateOpMode,
+              ),
+            ),
+            SizedBox(width: gap),
+            Expanded(
+              child: _ThermostatModePill(
+                height: pillHeight,
+                radius: pillRadius,
+                iconSize: iconSize,
+                svgPath: 'assets/images/swingmode_on.svg',
+                label: 'Auto',
+                selected: false,
+                selectedBg: selectedBg,
+                unselectedBorder: unselectedBorder,
+                unselectedText: unselectedText,
+                onTap: viewModel.rotateSwingMode,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ThermostatModePill extends StatelessWidget {
+  final double height;
+  final double radius;
+  final double iconSize;
+  final String svgPath;
+  final String label;
+  final bool selected;
+  final Color selectedBg;
+  final Color unselectedBorder;
+  final Color unselectedText;
+  final VoidCallback onTap;
+
+  const _ThermostatModePill({
+    required this.height,
+    required this.radius,
+    required this.iconSize,
+    required this.svgPath,
+    required this.label,
+    required this.selected,
+    required this.selectedBg,
+    required this.unselectedBorder,
+    required this.unselectedText,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = selected ? selectedBg : AppTheme.backgroundWhite;
+    final fg = selected ? AppTheme.textWhite : unselectedText;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(
+            color: selected ? Colors.transparent : unselectedBorder,
+          ),
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SvgPicture.asset(
+              svgPath,
+              width: iconSize,
+              height: iconSize,
+              colorFilter: ColorFilter.mode(fg, BlendMode.srcIn),
+            ),
+            SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                softWrap: false,
+                style: AppTextStyles.bodySmall(color: fg).copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           ],
         ),
       ),
