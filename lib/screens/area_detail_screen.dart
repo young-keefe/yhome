@@ -1231,25 +1231,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       stops: const [0.0, 1.0],
     );
 
-    // What to show as the center label in the thermostat circle.
-    // If the user forces fan on, show "Fan" even if hvac_mode remains heat_cool.
-    final fanMode = attributes['fan_mode']?.toString().toLowerCase();
-    final presetMode = attributes['preset_mode']?.toString().toLowerCase();
-    final swingMode = attributes['swing_mode']?.toString().toLowerCase();
-
+    // What to show as the center label in the thermostat circle (HVAC only).
     String centerModeLabel() {
-      final fanForced =
-          fanMode != null && fanMode != 'off' && fanMode != 'auto';
-      if (fanForced) return 'Fan';
-      if (presetMode == 'eco') return 'Eco';
-      if (swingMode != null &&
-          swingMode != 'off' &&
-          swingMode != 'unknown') {
-        return 'Auto';
-      }
-
       switch (hvacMode) {
         case 'heat_cool':
+        case 'auto':
           return 'Auto';
         case 'heat':
           return 'Heat';
@@ -2537,18 +2523,12 @@ class _ThermostatModesBar extends StatefulWidget {
 class _PendingModeChange {
   final String pill;
   final String? expectedHvacMode;
-  final String? expectedFanMode;
-  final String? expectedPresetMode;
-  final String? expectedSwingMode;
   final DateTime startedAt;
 
   const _PendingModeChange({
     required this.pill,
     required this.startedAt,
     this.expectedHvacMode,
-    this.expectedFanMode,
-    this.expectedPresetMode,
-    this.expectedSwingMode,
   });
 }
 
@@ -2596,57 +2576,50 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
       alpha: 0.7,
     );
 
-    final attributes =
-        climateState?['attributes'] as Map<String, dynamic>? ?? {};
-    final hvacMode = climateState?['state']?.toString().toLowerCase() ?? 'off';
-    final presetMode = attributes['preset_mode']?.toString().toLowerCase();
-    final fanMode = attributes['fan_mode']?.toString().toLowerCase();
-    final swingMode = attributes['swing_mode']?.toString().toLowerCase();
+    final attributes = climateState?['attributes'] as Map<String, dynamic>? ?? {};
+    final hvacModeRaw = climateState?['state']?.toString().toLowerCase() ?? 'off';
 
-    // Single-select behavior: only ONE pill should be selected at a time.
-    // We still track backend flags, but we choose a single "primary" pill to highlight.
-    final hvacAutoReasonHeatCool = hvacMode == 'heat_cool';
-    final hvacAutoReasonAuto = hvacMode == 'auto';
-    final hvacAutoFlag = hvacAutoReasonHeatCool || hvacAutoReasonAuto;
+    final hvacModesRaw = (attributes['hvac_modes'] as List<dynamic>?)
+            ?.map((e) => e.toString().toLowerCase())
+            .toList() ??
+        const <String>['off', 'heat', 'cool', 'heat_cool'];
 
-    // Fan is treated as "selected" only when user forced fan on (fan_mode == on/high/low/etc).
-    // fan_mode == auto is default behavior and should not highlight Fan.
-    final fanReasonHvacFanOnly = hvacMode == 'fan_only';
-    final fanReasonFanModeNonOffAuto =
-        (fanMode != null && fanMode != 'off' && fanMode != 'auto');
-    final fanFlag = fanReasonHvacFanOnly || fanReasonFanModeNonOffAuto;
+    bool isAutoLike(String mode) => mode == 'heat_cool' || mode == 'auto';
 
-    final ecoFlag = presetMode == 'eco';
-    final swingFlag =
-        swingMode != null && swingMode != 'off' && swingMode != 'unknown';
+    // Prefer heat_cool for "Auto" if available; fall back to "auto".
+    final autoModeValue =
+        hvacModesRaw.contains('heat_cool') ? 'heat_cool' : 'auto';
 
-    String primaryPill() {
-      // Precedence: explicit overrides first.
-      if (fanFlag) return 'fan';
-      if (ecoFlag) return 'eco';
-      if (swingFlag) return 'swing_auto';
-      if (hvacAutoFlag) return 'auto';
-      return 'auto';
+    // Display exactly like old dashboard: Off / Heat / Cool / Auto (but only if supported).
+    final preferredOrder = <String>['off', 'heat', 'cool', autoModeValue];
+    final supported = <String>[
+      for (final m in preferredOrder)
+        if (hvacModesRaw.contains(m)) m,
+    ];
+
+    // Backend-selected mode (normalized to our displayed options).
+    String backendSelectedMode() {
+      if (hvacModeRaw == 'off') return 'off';
+      if (hvacModeRaw == 'heat') return 'heat';
+      if (hvacModeRaw == 'cool') return 'cool';
+      if (isAutoLike(hvacModeRaw)) return autoModeValue;
+      // Fallback to off if unsupported.
+      return supported.contains('off') ? 'off' : (supported.isNotEmpty ? supported.first : 'off');
     }
 
-    final backendSelectedPill = primaryPill();
-    final selectedPill = _pending?.pill ?? backendSelectedPill;
-    final isHvacAutoSelected = selectedPill == 'auto';
-    final isFanSelected = selectedPill == 'fan';
-    final isEcoSelected = selectedPill == 'eco';
-    final isSwingSelected = selectedPill == 'swing_auto';
+    final backendSelected = backendSelectedMode();
+    final selectedMode = _pending?.expectedHvacMode ?? backendSelected;
     final isBusy = _pending != null;
 
     bool pendingSatisfiedLocal() {
       final p = _pending;
       if (p == null) return true;
       bool ok = true;
-      if (p.expectedHvacMode != null) ok = ok && hvacMode == p.expectedHvacMode;
-      if (p.expectedFanMode != null) ok = ok && fanMode == p.expectedFanMode;
-      if (p.expectedPresetMode != null) {
-        ok = ok && presetMode == p.expectedPresetMode;
+      if (p.expectedHvacMode != null) {
+        final expected = p.expectedHvacMode!;
+        ok = ok && (hvacModeRaw == expected ||
+            (isAutoLike(hvacModeRaw) && isAutoLike(expected)));
       }
-      if (p.expectedSwingMode != null) ok = ok && swingMode == p.expectedSwingMode;
       return ok;
     }
 
@@ -2666,15 +2639,9 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
               'pendingPill': _pending!.pill,
               'expected': {
                 'hvacMode': _pending!.expectedHvacMode,
-                'fanMode': _pending!.expectedFanMode,
-                'presetMode': _pending!.expectedPresetMode,
-                'swingMode': _pending!.expectedSwingMode,
               },
               'actual': {
-                'hvacMode': hvacMode,
-                'fanMode': fanMode,
-                'presetMode': presetMode,
-                'swingMode': swingMode,
+                'hvacMode': hvacModeRaw,
               },
               'elapsedMs': elapsed.inMilliseconds,
             },
@@ -2688,64 +2655,19 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
       'thermostat:modes selection',
       data: {
         'entityId': climateEntityId,
-        'entity_state': hvacMode,
-        'preset_mode': presetMode,
-        'fan_mode': fanMode,
-        'swing_mode': swingMode,
-        'flags': {
-          'hvacAuto': hvacAutoFlag,
-          'fan': fanFlag,
-          'eco': ecoFlag,
-          'swing_auto': swingFlag,
-        },
-        'primary_selected': selectedPill,
+        'entity_state': hvacModeRaw,
+        'hvac_modes': hvacModesRaw,
+        'supported_displayed': supported,
+        'selected': selectedMode,
         if (_pending != null)
           'pending': {
             'pill': _pending!.pill,
             'expected': {
               'hvacMode': _pending!.expectedHvacMode,
-              'fanMode': _pending!.expectedFanMode,
-              'presetMode': _pending!.expectedPresetMode,
-              'swingMode': _pending!.expectedSwingMode,
             },
           },
-        'reasons': {
-          'auto': {
-            'hvacMode==heat_cool': hvacAutoReasonHeatCool,
-            'hvacMode==auto': hvacAutoReasonAuto,
-          },
-          'fan': {
-            'hvacMode==fan_only': fanReasonHvacFanOnly,
-            'fanMode!=null && fanMode!=off && fanMode!=auto':
-                fanReasonFanModeNonOffAuto,
-          },
-        },
-        'selected': {
-          'auto': isHvacAutoSelected,
-          'fan': isFanSelected,
-          'eco': isEcoSelected,
-          'swing_auto': isSwingSelected,
-        },
       },
     );
-
-    if (hvacAutoFlag && fanFlag) {
-      // This is a valid backend combination (HVAC Auto + forced fan on).
-      // We still single-select in UI (Fan wins), but log it for debugging.
-      _tLog(
-        'thermostat:modes note hvacAuto+fanFlag true (single-select fan)',
-        data: {
-          'entityId': climateEntityId,
-          'entity_state': hvacMode,
-          'fan_mode': fanMode,
-          'primary_selected': selectedPill,
-          'rawAttributes': {
-            'fan_modes': attributes['fan_modes'],
-            'hvac_modes': attributes['hvac_modes'],
-          },
-        },
-      );
-    }
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -2794,414 +2716,101 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
           ),
           child: Row(
             children: [
-              Expanded(
-                child: _ThermostatModePill(
-                  height: pillHeight,
-                  radius: pillRadius,
-                  iconSize: iconSize,
-                  svgPath: 'assets/images/mode_auto.svg',
-                  label: 'Auto',
-                  selected: isHvacAutoSelected,
-                  isLoading: _pending?.pill == 'auto',
-                  enabled: !isBusy,
-                  selectedBg: selectedBg,
-                  unselectedBorder: unselectedBorder,
-                  unselectedText: unselectedText,
-                  onTap: () {
-                    final entityId = climateEntityId;
-                    if (_pending != null) {
-                      _tLog(
-                        'thermostat:tap pill blocked (pending)',
-                        data: {'pill': 'auto', 'pending': _pending!.pill},
-                      );
-                      return;
-                    }
-                    _tLog(
-                      'thermostat:tap pill',
-                      data: {'pill': 'auto', 'entityId': entityId},
-                    );
-                    if (entityId == null) return;
-                    // Selecting HVAC Auto should also clear any forced fan override,
-                    // otherwise Fan will remain selected due to fan_mode staying "on".
-                    final fanModes =
-                        (attributes['fan_modes'] as List<dynamic>?)
-                                ?.map((e) => e.toString().toLowerCase())
-                                .toList() ??
-                            const <String>[];
-                    final clearFanTo =
-                        fanModes.contains('auto') ? 'auto' : 'off';
-
-                    _tLog(
-                      'thermostat:set from pill(auto)',
-                      data: {
-                        'entityId': entityId,
-                        'set_hvac_mode': 'heat_cool',
-                        'clear_fan_mode': clearFanTo,
-                      },
-                    );
-                    setState(() {
-                      _pending = _PendingModeChange(
-                        pill: 'auto',
-                        startedAt: DateTime.now(),
-                        expectedHvacMode: 'heat_cool',
-                        expectedFanMode: clearFanTo,
-                      );
-                    });
-                    () async {
-                      final ok1 = await viewModel.callClimateService(
-                        entityId,
-                        'set_hvac_mode',
-                        {'hvac_mode': 'heat_cool'},
-                      );
-                      _tLog(
-                        'thermostat:service result',
-                        data: {
-                          'pill': 'auto',
-                          'service': 'set_hvac_mode',
-                          'ok': ok1,
-                          'hvac_mode': 'heat_cool',
-                        },
-                      );
-                      final ok2 = await viewModel.callClimateService(
-                        entityId,
-                        'set_fan_mode',
-                        {'fan_mode': clearFanTo},
-                      );
-                      _tLog(
-                        'thermostat:service result',
-                        data: {
-                          'pill': 'auto',
-                          'service': 'set_fan_mode',
-                          'ok': ok2,
-                          'fan_mode': clearFanTo,
-                        },
-                      );
-                    }();
-                  },
-                ),
-              ),
-              SizedBox(width: gap),
-              Expanded(
-                child: _ThermostatModePill(
-                  height: pillHeight,
-                  radius: pillRadius,
-                  iconSize: iconSize,
-                  svgPath: 'assets/images/mode_fan.svg',
-                  label: 'Fan',
-                  selected: isFanSelected,
-                  isLoading: _pending?.pill == 'fan',
-                  enabled: !isBusy,
-                  selectedBg: selectedBg,
-                  unselectedBorder: unselectedBorder,
-                  unselectedText: unselectedText,
-                  onTap: () {
-                    final entityId = climateEntityId;
-                    if (_pending != null) {
-                      _tLog(
-                        'thermostat:tap pill blocked (pending)',
-                        data: {'pill': 'fan', 'pending': _pending!.pill},
-                      );
-                      return;
-                    }
-                    _tLog(
-                      'thermostat:tap pill',
-                      data: {
-                        'pill': 'fan',
-                        'entityId': entityId,
-                        'from': fanMode,
-                      },
-                    );
-                    if (entityId == null) return;
-
-                    final fanModes =
-                        (attributes['fan_modes'] as List<dynamic>?)
-                                ?.map((e) => e.toString().toLowerCase())
-                                .toList() ??
-                            const <String>[];
-                    final current = fanMode ?? 'auto';
-                    // Toggle: auto <-> on (or first non-auto option)
-                    String next;
-                    if (current == 'auto' || current == 'off') {
-                      if (fanModes.contains('on')) {
-                        next = 'on';
-                      } else {
-                        next = fanModes.firstWhere(
-                          (m) => m != 'auto' && m != 'off',
-                          orElse: () => 'on',
-                        );
+              for (int i = 0; i < supported.length; i++) ...[
+                Expanded(
+                  child: _ThermostatModePill(
+                    height: pillHeight,
+                    radius: pillRadius,
+                    iconSize: iconSize,
+                    svgPath: () {
+                      switch (supported[i]) {
+                        case 'off':
+                          return 'assets/images/pwoer_light.svg';
+                        case 'heat':
+                          return 'assets/images/mode_heat.svg';
+                        case 'cool':
+                          return 'assets/images/mode_ac.svg';
+                        case 'heat_cool':
+                        case 'auto':
+                        default:
+                          return 'assets/images/mode_heat_cool.svg';
                       }
-                    } else {
-                      next = 'auto';
-                    }
-                    setState(() {
-                      _pending = _PendingModeChange(
-                        pill: 'fan',
-                        startedAt: DateTime.now(),
-                        expectedFanMode: next,
-                      );
-                    });
-                    () async {
-                      final ok = await viewModel.callClimateService(
-                        entityId,
-                        'set_fan_mode',
-                        {'fan_mode': next},
-                      );
-                      _tLog(
-                        'thermostat:service result',
-                        data: {
-                          'pill': 'fan',
-                          'service': 'set_fan_mode',
-                          'ok': ok,
-                          'fan_mode': next,
-                          'fan_modes': attributes['fan_modes'],
-                        },
-                      );
-                    }();
-                  },
-                ),
-              ),
-              SizedBox(width: gap),
-              Expanded(
-                child: _ThermostatModePill(
-                  height: pillHeight,
-                  radius: pillRadius,
-                  iconSize: iconSize,
-                  svgPath: 'assets/images/opmode_eco.svg',
-                  label: 'Eco',
-                  selected: isEcoSelected,
-                  isLoading: _pending?.pill == 'eco',
-                  enabled: !isBusy,
-                  selectedBg: selectedBg,
-                  unselectedBorder: unselectedBorder,
-                  unselectedText: unselectedText,
-                  onTap: () {
-                    final entityId = climateEntityId;
-                    if (_pending != null) {
-                      _tLog(
-                        'thermostat:tap pill blocked (pending)',
-                        data: {'pill': 'eco', 'pending': _pending!.pill},
-                      );
-                      return;
-                    }
-                    _tLog(
-                      'thermostat:tap pill',
-                      data: {
-                        'pill': 'eco',
-                        'entityId': entityId,
-                        'from': presetMode,
-                      },
-                    );
-                    if (entityId == null) return;
-
-                    final presetModes =
-                        (attributes['preset_modes'] as List<dynamic>?)
-                            ?.map((e) => e.toString().toLowerCase())
-                            .toList();
-                    final hasEco = presetModes?.contains('eco') ?? false;
-                    _tLog(
-                      'thermostat:eco support',
-                      data: {
-                        'entityId': entityId,
-                        'preset_modes': attributes['preset_modes'],
-                        'hasEco': hasEco,
-                      },
-                    );
-                    if (!hasEco) {
-                      _tLog(
-                        'thermostat:eco unsupported (skip)',
-                        data: {
-                          'entityId': entityId,
-                          'preset_modes': attributes['preset_modes'],
-                        },
-                      );
-                      return;
-                    }
-
-                    final next = (presetMode == 'eco') ? 'none' : 'eco';
-                    final turningOn = next == 'eco';
-
-                    // If we enable Eco, also clear forced fan so Eco can become the selected mode.
-                    final fanModes =
-                        (attributes['fan_modes'] as List<dynamic>?)
-                                ?.map((e) => e.toString().toLowerCase())
-                                .toList() ??
-                            const <String>[];
-                    final clearFanTo =
-                        fanModes.contains('auto') ? 'auto' : 'off';
-
-                    _tLog(
-                      'thermostat:set from pill(eco)',
-                      data: {
-                        'entityId': entityId,
-                        'set_preset_mode': next,
-                        if (turningOn) 'clear_fan_mode': clearFanTo,
-                      },
-                    );
-                    setState(() {
-                      _pending = _PendingModeChange(
-                        pill: 'eco',
-                        startedAt: DateTime.now(),
-                        expectedPresetMode: turningOn ? 'eco' : null,
-                        expectedFanMode: turningOn ? clearFanTo : null,
-                      );
-                    });
-                    () async {
-                      final ok1 = await viewModel.callClimateService(
-                        entityId,
-                        'set_preset_mode',
-                        {'preset_mode': next},
-                      );
-                      _tLog(
-                        'thermostat:service result',
-                        data: {
-                          'pill': 'eco',
-                          'service': 'set_preset_mode',
-                          'ok': ok1,
-                          'preset_mode': next,
-                        },
-                      );
-                      if (!ok1 && mounted) {
+                    }(),
+                    label: () {
+                      switch (supported[i]) {
+                        case 'off':
+                          return 'Off';
+                        case 'heat':
+                          return 'Heat';
+                        case 'cool':
+                          return 'Cool';
+                        case 'heat_cool':
+                        case 'auto':
+                        default:
+                          return 'Auto';
+                      }
+                    }(),
+                    selected: selectedMode == supported[i] ||
+                        (isAutoLike(selectedMode) && isAutoLike(supported[i])),
+                    isLoading: _pending?.pill == supported[i],
+                    enabled: !isBusy,
+                    selectedBg: selectedBg,
+                    unselectedBorder: unselectedBorder,
+                    unselectedText: unselectedText,
+                    onTap: () {
+                      final entityId = climateEntityId;
+                      if (_pending != null) {
                         _tLog(
-                          'thermostat:pending abort (eco set_preset_mode failed)',
-                          data: {
-                            'entityId': entityId,
-                            'preset_mode': next,
-                          },
+                          'thermostat:tap pill blocked (pending)',
+                          data: {'pill': supported[i], 'pending': _pending!.pill},
                         );
-                        setState(() => _pending = null);
                         return;
                       }
-                      if (turningOn) {
-                        final ok2 = await viewModel.callClimateService(
-                          entityId,
-                          'set_fan_mode',
-                          {'fan_mode': clearFanTo},
-                        );
-                        _tLog(
-                          'thermostat:service result',
-                          data: {
-                            'pill': 'eco',
-                            'service': 'set_fan_mode',
-                            'ok': ok2,
-                            'fan_mode': clearFanTo,
-                          },
-                        );
-                      }
-                    }();
-                  },
-                ),
-              ),
-              SizedBox(width: gap),
-              Expanded(
-                child: _ThermostatModePill(
-                  height: pillHeight,
-                  radius: pillRadius,
-                  iconSize: iconSize,
-                  svgPath: 'assets/images/swingmode_on.svg',
-                  label: 'Auto',
-                  selected: isSwingSelected,
-                  isLoading: _pending?.pill == 'swing_auto',
-                  enabled: !isBusy,
-                  selectedBg: selectedBg,
-                  unselectedBorder: unselectedBorder,
-                  unselectedText: unselectedText,
-                  onTap: () {
-                    final entityId = climateEntityId;
-                    if (_pending != null) {
+                      if (entityId == null) return;
+
+                      final modeToSet = supported[i];
                       _tLog(
-                        'thermostat:tap pill blocked (pending)',
-                        data: {'pill': 'swing_auto', 'pending': _pending!.pill},
-                      );
-                      return;
-                    }
-                    _tLog(
-                      'thermostat:tap pill',
-                      data: {
-                        'pill': 'swing_auto',
-                        'entityId': entityId,
-                        'from': swingMode,
-                      },
-                    );
-                    if (entityId == null) return;
-
-                    final swingModes =
-                        (attributes['swing_modes'] as List<dynamic>?)
-                                ?.map((e) => e.toString().toLowerCase())
-                                .toList() ??
-                            const <String>[];
-                    final current = swingMode ?? 'off';
-                    // Toggle: off <-> auto (fallback to first available)
-                    String next;
-                    if (current == 'auto') {
-                      next = 'off';
-                    } else if (swingModes.contains('auto')) {
-                      next = 'auto';
-                    } else {
-                      next = swingModes.isNotEmpty ? swingModes.first : 'auto';
-                    }
-
-                    final turningOn = next != 'off';
-                    // If we enable Swing, also clear forced fan so Swing can become the selected mode.
-                    final fanModes =
-                        (attributes['fan_modes'] as List<dynamic>?)
-                                ?.map((e) => e.toString().toLowerCase())
-                                .toList() ??
-                            const <String>[];
-                    final clearFanTo =
-                        fanModes.contains('auto') ? 'auto' : 'off';
-
-                    _tLog(
-                      'thermostat:set from pill(swing_auto)',
-                      data: {
-                        'entityId': entityId,
-                        'set_swing_mode': next,
-                        if (turningOn) 'clear_fan_mode': clearFanTo,
-                      },
-                    );
-                    setState(() {
-                      _pending = _PendingModeChange(
-                        pill: 'swing_auto',
-                        startedAt: DateTime.now(),
-                        expectedSwingMode: next,
-                        expectedFanMode: turningOn ? clearFanTo : null,
-                      );
-                    });
-                    () async {
-                      final ok1 = await viewModel.callClimateService(
-                        entityId,
-                        'set_swing_mode',
-                        {'swing_mode': next},
-                      );
-                      _tLog(
-                        'thermostat:service result',
+                        'thermostat:tap hvac pill',
                         data: {
-                          'pill': 'swing_auto',
-                          'service': 'set_swing_mode',
-                          'ok': ok1,
-                          'swing_mode': next,
-                          'swing_modes': attributes['swing_modes'],
+                          'entityId': entityId,
+                          'from': hvacModeRaw,
+                          'to': modeToSet,
+                          'hvac_modes': hvacModesRaw,
                         },
                       );
-                      if (turningOn) {
-                        final ok2 = await viewModel.callClimateService(
+
+                      setState(() {
+                        _pending = _PendingModeChange(
+                          pill: modeToSet,
+                          startedAt: DateTime.now(),
+                          expectedHvacMode: modeToSet,
+                        );
+                      });
+
+                      () async {
+                        final ok = await viewModel.callClimateService(
                           entityId,
-                          'set_fan_mode',
-                          {'fan_mode': clearFanTo},
+                          'set_hvac_mode',
+                          {'hvac_mode': modeToSet},
                         );
                         _tLog(
                           'thermostat:service result',
                           data: {
-                            'pill': 'swing_auto',
-                            'service': 'set_fan_mode',
-                            'ok': ok2,
-                            'fan_mode': clearFanTo,
+                            'pill': modeToSet,
+                            'service': 'set_hvac_mode',
+                            'ok': ok,
+                            'hvac_mode': modeToSet,
                           },
                         );
-                      }
-                    }();
-                  },
+                        if (!ok && mounted) {
+                          setState(() => _pending = null);
+                        }
+                      }();
+                    },
+                  ),
                 ),
-              ),
+                if (i != supported.length - 1) SizedBox(width: gap),
+              ],
             ],
           ),
         ),
