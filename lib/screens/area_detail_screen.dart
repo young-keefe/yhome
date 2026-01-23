@@ -111,8 +111,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                     .where((d) => _isSliderDevice(viewModel, d))
                     .toList();
 
-                final sliderDeviceIds =
-                    sliderDevices.map((d) => d['id']?.toString()).toSet();
+                final sliderDeviceIds = sliderDevices
+                    .map((d) => d['id']?.toString())
+                    .toSet();
 
                 final toggleDevices = devices.where((d) {
                   final deviceId = d['id']?.toString() ?? '';
@@ -161,9 +162,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                                 AppSpacing.s16,
                               ),
                             ),
-                            _DevicesGridHeader(
-                              onAdd: onAdd,
-                            ),
+                            _DevicesGridHeader(onAdd: onAdd),
                             SizedBox(
                               height: ResponsiveUtils.getResponsiveSpacing(
                                 context,
@@ -171,9 +170,15 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                               ),
                             ),
                             if (toggleDevices.length > 1)
-                              _ToggleDevicesGrid(devices: toggleDevices, onAdd: onAdd)
+                              _ToggleDevicesGrid(
+                                devices: toggleDevices,
+                                onAdd: onAdd,
+                              )
                             else
-                              _ToggleDevicesRow(devices: toggleDevices, onAdd: onAdd),
+                              _ToggleDevicesRow(
+                                devices: toggleDevices,
+                                onAdd: onAdd,
+                              ),
                             SizedBox(
                               height: ResponsiveUtils.getResponsiveSpacing(
                                 context,
@@ -196,7 +201,10 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     );
   }
 
-  bool _isSliderDevice(DashboardViewModel viewModel, Map<String, dynamic> device) {
+  bool _isSliderDevice(
+    DashboardViewModel viewModel,
+    Map<String, dynamic> device,
+  ) {
     final deviceId = device['id']?.toString() ?? '';
     if (deviceId.isEmpty) return false;
 
@@ -235,10 +243,12 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     return Consumer<DashboardViewModel>(
       builder: (context, viewModel, child) {
         // Get first climate device (thermostat) for this area
-        final climateDevices = viewModel.getDevicesForArea(widget.areaId).where((device) {
-          final deviceId = device['id']?.toString() ?? '';
-          return viewModel.isClimateDevice(deviceId);
-        }).toList();
+        final climateDevices = viewModel.getDevicesForArea(widget.areaId).where(
+          (device) {
+            final deviceId = device['id']?.toString() ?? '';
+            return viewModel.isClimateDevice(deviceId);
+          },
+        ).toList();
 
         // Get climate entity state if available
         Map<String, dynamic>? climateState;
@@ -2224,8 +2234,14 @@ class _SliderDevicesGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return GridView.count(
       crossAxisCount: 2,
-      crossAxisSpacing: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
-      mainAxisSpacing: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+      crossAxisSpacing: ResponsiveUtils.getResponsiveSpacing(
+        context,
+        AppSpacing.s16,
+      ),
+      mainAxisSpacing: ResponsiveUtils.getResponsiveSpacing(
+        context,
+        AppSpacing.s16,
+      ),
       childAspectRatio: 1.55,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -2350,7 +2366,9 @@ class _ToggleDevicesRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _ToggleDeviceCard(name: AreaDetailScreen._deviceName(devices.first)),
+          child: _ToggleDeviceCard(
+            name: AreaDetailScreen._deviceName(devices.first),
+          ),
         ),
         SizedBox(width: gap),
         Expanded(child: _AddCard(onTap: onAdd)),
@@ -2407,10 +2425,12 @@ class _ToggleDeviceCard extends StatelessWidget {
           ),
           Text(
             name,
-            style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
+            style: AppTextStyles.bodyWithFontSize(
+              color: AppTheme.createProfileTitleColor,
+              fontSize: 12,
+            ),
             textAlign: TextAlign.center,
             maxLines: 1,
-            fontSize: 12,
             overflow: TextOverflow.ellipsis,
           ),
           SizedBox(
