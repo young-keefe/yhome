@@ -2194,9 +2194,16 @@ class _Header extends StatelessWidget {
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 20,
+            color: const Color(0xFFE2F0F9).withValues(alpha: 0.9),
+            blurRadius: 24,
+            spreadRadius: 0,
             offset: const Offset(0, 10),
+          ),
+          BoxShadow(
+            color: const Color(0xFFE2F0F9).withValues(alpha: 0.55),
+            blurRadius: 56,
+            spreadRadius: 6,
+            offset: const Offset(0, 18),
           ),
         ],
       ),
@@ -2328,9 +2335,16 @@ class _SliderDevicesGrid extends StatelessWidget {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    blurRadius: 18,
+                    color: const Color(0xFFE2F0F9).withValues(alpha: 0.9),
+                    blurRadius: 24,
+                    spreadRadius: 0,
                     offset: const Offset(0, 10),
+                  ),
+                  BoxShadow(
+                    color: const Color(0xFFE2F0F9).withValues(alpha: 0.5),
+                    blurRadius: 50,
+                    spreadRadius: 6,
+                    offset: const Offset(0, 18),
                   ),
                 ],
               ),
@@ -2460,9 +2474,16 @@ class _ToggleDeviceCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 18,
+            color: const Color(0xFFE2F0F9).withValues(alpha: 0.9),
+            blurRadius: 24,
+            spreadRadius: 0,
             offset: const Offset(0, 10),
+          ),
+          BoxShadow(
+            color: const Color(0xFFE2F0F9).withValues(alpha: 0.5),
+            blurRadius: 50,
+            spreadRadius: 6,
+            offset: const Offset(0, 18),
           ),
         ],
         border: Border.all(
@@ -2588,9 +2609,16 @@ class _AddCard extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 18,
+              color: const Color(0xFFE2F0F9).withValues(alpha: 0.9),
+              blurRadius: 24,
+              spreadRadius: 0,
               offset: const Offset(0, 10),
+            ),
+            BoxShadow(
+              color: const Color(0xFFE2F0F9).withValues(alpha: 0.5),
+              blurRadius: 50,
+              spreadRadius: 6,
+              offset: const Offset(0, 18),
             ),
           ],
         ),
@@ -2704,6 +2732,20 @@ class _ThermostatModesBar extends StatelessWidget {
             ),
           ),
           color: const Color(0xFFF5FBFB),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFE2F0F9).withValues(alpha: 0.9),
+              blurRadius: 28,
+              spreadRadius: 0,
+              offset: const Offset(0, 10),
+            ),
+            BoxShadow(
+              color: const Color(0xFFE2F0F9).withValues(alpha: 0.55),
+              blurRadius: 60,
+              spreadRadius: 6,
+              offset: const Offset(0, 18),
+            ),
+          ],
         ),
         clipBehavior: Clip.antiAlias,
         child: Padding(
