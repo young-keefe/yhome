@@ -2547,7 +2547,7 @@ class _ThermostatModesBar extends StatelessWidget {
     // Exact layout: 4 equal pills in a rounded container.
     final pillHeight = ResponsiveUtils.getResponsiveSpacing(
       context,
-      AppSpacing.s44,
+      AppSpacing.s36,
     );
     final pillRadius = ResponsiveUtils.getResponsiveSpacing(
       context,
