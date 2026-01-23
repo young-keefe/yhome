@@ -1210,14 +1210,31 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       context,
       AppSpacing.s12,
     );
-    const arcThickness = 3.5;
-    const thumbDiameter = 21.0;
+    const arcThickness = 6.0;
+    const thumbDiameter = 15.0;
     final gaugeSize =
         circleSize +
         ((gapAfterShadow + arcThickness + (thumbDiameter / 2)) * 2);
 
-    const redArc = Color(0xFFD9534F);
-    const blueArc = Color(0xFF2E8BC5);
+    // Arc base colors (requested)
+    const leftArcBase = Color(0xFFCA4C4E);
+    const rightArcBase = Color(0xFF308CC5);
+
+    // Arc gradients (start -> end)
+    final leftArcGradient = SweepGradient(
+      colors: [
+        leftArcBase.withValues(alpha: 0.25),
+        leftArcBase,
+      ],
+      stops: const [0.0, 1.0],
+    );
+    final rightArcGradient = SweepGradient(
+      colors: [
+        rightArcBase.withValues(alpha: 0.25),
+        rightArcBase,
+      ],
+      stops: const [0.0, 1.0],
+    );
 
     String modeLabel(String mode) {
       switch (mode) {
@@ -1294,31 +1311,35 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                     GaugeRange(
                       startValue: minTemp,
                       endValue: targetTempLow,
-                      color: redArc,
+                      color: leftArcBase,
+                      gradient: leftArcGradient,
                       startWidth: arcThickness,
-                      endWidth: arcThickness * 3.0,
+                      endWidth: arcThickness,
                     ),
                     GaugeRange(
                       startValue: targetTempHigh,
                       endValue: maxTemp,
-                      color: blueArc,
-                      startWidth: arcThickness * 3.0,
+                      color: rightArcBase,
+                      gradient: rightArcGradient,
+                      startWidth: arcThickness,
                       endWidth: arcThickness,
                     ),
                   ] else if (hvacMode == 'heat') ...[
                     GaugeRange(
                       startValue: minTemp,
                       endValue: targetTemp,
-                      color: redArc,
+                      color: leftArcBase,
+                      gradient: leftArcGradient,
                       startWidth: arcThickness,
-                      endWidth: arcThickness * 3.0,
+                      endWidth: arcThickness,
                     ),
                   ] else if (hvacMode == 'cool') ...[
                     GaugeRange(
                       startValue: targetTemp,
                       endValue: maxTemp,
-                      color: blueArc,
-                      startWidth: arcThickness * 3.0,
+                      color: rightArcBase,
+                      gradient: rightArcGradient,
+                      startWidth: arcThickness,
                       endWidth: arcThickness,
                     ),
                   ],
@@ -1333,7 +1354,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
                       markerHeight: thumbDiameter,
-                      color: redArc,
+                      color: leftArcBase,
                       onValueChanged: (v) =>
                           setState(() => _localTargetTempLow = v),
                       onValueChangeEnd: (v) {
@@ -1354,7 +1375,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
                       markerHeight: thumbDiameter,
-                      color: blueArc,
+                      color: rightArcBase,
                       onValueChanged: (v) =>
                           setState(() => _localTargetTempHigh = v),
                       onValueChangeEnd: (v) {
@@ -1376,7 +1397,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
                       markerHeight: thumbDiameter,
-                      color: hvacMode == 'heat' ? redArc : blueArc,
+                      color: hvacMode == 'heat' ? leftArcBase : rightArcBase,
                       onValueChanged: (v) =>
                           setState(() => _localTargetTemp = v),
                       onValueChangeEnd: (v) {
