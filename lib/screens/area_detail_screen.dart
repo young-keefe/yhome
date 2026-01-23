@@ -1214,7 +1214,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     // - Inner circle has NO border, with a soft glow (~16px gap) and in-circle controls.
 
     final gaugeSize = MediaQuery.of(context).size.height * 0.35;
-    final circleSize = MediaQuery.of(context).size.height * 0.28;
+    final circleSize = MediaQuery.of(context).size.height * 0.32;
     final gap16 = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16);
 
     const redArc = Color(0xFFD9534F);
@@ -1251,11 +1251,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
             'source': 'powerButton',
           },
         );
-        vm.callClimateService(
-          entityId,
-          'set_hvac_mode',
-          {'hvac_mode': modeToRestore},
-        );
+        vm.callClimateService(entityId, 'set_hvac_mode', {
+          'hvac_mode': modeToRestore,
+        });
       } else {
         _lastHvacMode = hvacMode;
         _tLog(
@@ -1267,11 +1265,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
             'source': 'powerButton',
           },
         );
-        vm.callClimateService(
-          entityId,
-          'set_hvac_mode',
-          {'hvac_mode': 'off'},
-        );
+        vm.callClimateService(entityId, 'set_hvac_mode', {'hvac_mode': 'off'});
       }
     }
 
@@ -1341,17 +1335,18 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerWidth: 34,
                       markerHeight: 34,
                       color: redArc,
-                      onValueChanged: (v) => setState(() => _localTargetTempLow = v),
+                      onValueChanged: (v) =>
+                          setState(() => _localTargetTempLow = v),
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
-                        final currentHigh = _localTargetTempHigh ??
+                        final currentHigh =
+                            _localTargetTempHigh ??
                             attributes['target_temp_high']?.toDouble() ??
                             (v + 10);
-                        vm.callClimateService(
-                          entityId,
-                          'set_temperature',
-                          {'target_temp_low': v, 'target_temp_high': currentHigh},
-                        );
+                        vm.callClimateService(entityId, 'set_temperature', {
+                          'target_temp_low': v,
+                          'target_temp_high': currentHigh,
+                        });
                       },
                     ),
                     MarkerPointer(
@@ -1361,17 +1356,18 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerWidth: 34,
                       markerHeight: 34,
                       color: blueArc,
-                      onValueChanged: (v) => setState(() => _localTargetTempHigh = v),
+                      onValueChanged: (v) =>
+                          setState(() => _localTargetTempHigh = v),
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
-                        final currentLow = _localTargetTempLow ??
+                        final currentLow =
+                            _localTargetTempLow ??
                             attributes['target_temp_low']?.toDouble() ??
                             (v - 10);
-                        vm.callClimateService(
-                          entityId,
-                          'set_temperature',
-                          {'target_temp_low': currentLow, 'target_temp_high': v},
-                        );
+                        vm.callClimateService(entityId, 'set_temperature', {
+                          'target_temp_low': currentLow,
+                          'target_temp_high': v,
+                        });
                       },
                     ),
                   ] else if (hvacMode != 'off') ...[
@@ -1382,14 +1378,13 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerWidth: 34,
                       markerHeight: 34,
                       color: hvacMode == 'heat' ? redArc : blueArc,
-                      onValueChanged: (v) => setState(() => _localTargetTemp = v),
+                      onValueChanged: (v) =>
+                          setState(() => _localTargetTemp = v),
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
-                        vm.callClimateService(
-                          entityId,
-                          'set_temperature',
-                          {'temperature': v},
-                        );
+                        vm.callClimateService(entityId, 'set_temperature', {
+                          'temperature': v,
+                        });
                       },
                     ),
                   ],
@@ -1512,15 +1507,15 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                                   onTap: hvacMode == 'off'
                                       ? null
                                       : () => _decrement(
-                                            climateEntityId: climateEntityId,
-                                            viewModel: viewModel,
-                                            hvacMode: hvacMode,
-                                            currentTargetTemp: targetTemp,
-                                            targetTempLow: targetTempLow,
-                                            targetTempHigh: targetTempHigh,
-                                            minTemp: minTemp,
-                                            maxTemp: maxTemp,
-                                          ),
+                                          climateEntityId: climateEntityId,
+                                          viewModel: viewModel,
+                                          hvacMode: hvacMode,
+                                          currentTargetTemp: targetTemp,
+                                          targetTempLow: targetTempLow,
+                                          targetTempHigh: targetTempHigh,
+                                          minTemp: minTemp,
+                                          maxTemp: maxTemp,
+                                        ),
                                   child: Text(
                                     '−',
                                     style: TextStyle(
@@ -1543,8 +1538,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                                       shape: BoxShape.circle,
                                       boxShadow: [
                                         BoxShadow(
-                                          color: const Color(0xFFE2F0F9)
-                                              .withValues(alpha: 1.0),
+                                          color: const Color(
+                                            0xFFE2F0F9,
+                                          ).withValues(alpha: 1.0),
                                           blurRadius: s * 0.15,
                                           offset: Offset(0, s * 0.05),
                                         ),
@@ -1562,15 +1558,15 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                                   onTap: hvacMode == 'off'
                                       ? null
                                       : () => _increment(
-                                            climateEntityId: climateEntityId,
-                                            viewModel: viewModel,
-                                            hvacMode: hvacMode,
-                                            currentTargetTemp: targetTemp,
-                                            targetTempLow: targetTempLow,
-                                            targetTempHigh: targetTempHigh,
-                                            minTemp: minTemp,
-                                            maxTemp: maxTemp,
-                                          ),
+                                          climateEntityId: climateEntityId,
+                                          viewModel: viewModel,
+                                          hvacMode: hvacMode,
+                                          currentTargetTemp: targetTemp,
+                                          targetTempLow: targetTempLow,
+                                          targetTempHigh: targetTempHigh,
+                                          minTemp: minTemp,
+                                          maxTemp: maxTemp,
+                                        ),
                                   child: Text(
                                     '+',
                                     style: TextStyle(
