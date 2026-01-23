@@ -1295,6 +1295,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           SfRadialGauge(
             backgroundColor: Colors.transparent,
             axes: <RadialAxis>[
+              // Left arc (min -> value). Rounded start/end caps via RangePointer.cornerStyle.
               RadialAxis(
                 minimum: minTemp,
                 maximum: maxTemp,
@@ -1304,88 +1305,16 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 showLabels: false,
                 radiusFactor: 1.0,
                 axisLineStyle: const AxisLineStyle(thickness: 0),
-                ranges: [
-                  if (hvacMode == 'heat_cool' &&
-                      targetTempLow != null &&
-                      targetTempHigh != null) ...[
-                    GaugeRange(
-                      startValue: minTemp,
-                      endValue: targetTempLow,
-                      color: leftArcBase,
-                      gradient: leftArcGradient,
-                      startWidth: arcThickness,
-                      endWidth: arcThickness,
-                    ),
-                    GaugeRange(
-                      startValue: targetTempHigh,
-                      endValue: maxTemp,
-                      color: rightArcBase,
-                      gradient: rightArcGradient,
-                      startWidth: arcThickness,
-                      endWidth: arcThickness,
-                    ),
-                  ] else if (hvacMode == 'heat') ...[
-                    GaugeRange(
-                      startValue: minTemp,
-                      endValue: targetTemp,
-                      color: leftArcBase,
-                      gradient: leftArcGradient,
-                      startWidth: arcThickness,
-                      endWidth: arcThickness,
-                    ),
-                  ] else if (hvacMode == 'cool') ...[
-                    GaugeRange(
-                      startValue: targetTemp,
-                      endValue: maxTemp,
-                      color: rightArcBase,
-                      gradient: rightArcGradient,
-                      startWidth: arcThickness,
-                      endWidth: arcThickness,
-                    ),
-                  ],
-                ],
                 pointers: <GaugePointer>[
-                  // Rounded caps for GaugeRange ends (visual "border radius" effect).
-                  // We add small non-draggable end-caps at the start/end of each visible arc.
-                  if (hvacMode == 'heat_cool') ...[
-                    MarkerPointer(
-                      value: minTemp,
-                      enableDragging: false,
-                      markerType: MarkerType.circle,
-                      markerWidth: arcThickness,
-                      markerHeight: arcThickness,
+                  if (hvacMode == 'heat_cool' && targetTempLow != null) ...[
+                    RangePointer(
+                      value: targetTempLow,
+                      width: arcThickness,
+                      sizeUnit: GaugeSizeUnit.logicalPixel,
                       color: leftArcBase,
+                      gradient: leftArcGradient,
+                      cornerStyle: CornerStyle.bothCurve,
                     ),
-                    MarkerPointer(
-                      value: maxTemp,
-                      enableDragging: false,
-                      markerType: MarkerType.circle,
-                      markerWidth: arcThickness,
-                      markerHeight: arcThickness,
-                      color: rightArcBase,
-                    ),
-                  ] else if (hvacMode == 'heat') ...[
-                    MarkerPointer(
-                      value: minTemp,
-                      enableDragging: false,
-                      markerType: MarkerType.circle,
-                      markerWidth: arcThickness,
-                      markerHeight: arcThickness,
-                      color: leftArcBase,
-                    ),
-                  ] else if (hvacMode == 'cool') ...[
-                    MarkerPointer(
-                      value: maxTemp,
-                      enableDragging: false,
-                      markerType: MarkerType.circle,
-                      markerWidth: arcThickness,
-                      markerHeight: arcThickness,
-                      color: rightArcBase,
-                    ),
-                  ],
-                  if (hvacMode == 'heat_cool' &&
-                      targetTempLow != null &&
-                      targetTempHigh != null) ...[
                     MarkerPointer(
                       value: targetTempLow,
                       enableDragging: true,
@@ -1393,6 +1322,10 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerWidth: thumbDiameter,
                       markerHeight: thumbDiameter,
                       color: leftArcBase,
+                      borderColor: Colors.white,
+                      borderWidth: 2,
+                      markerOffset: 0,
+                      offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) =>
                           setState(() => _localTargetTempLow = v),
                       onValueChangeEnd: (v) {
@@ -1407,6 +1340,59 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         });
                       },
                     ),
+                  ] else if (hvacMode == 'heat') ...[
+                    RangePointer(
+                      value: targetTemp,
+                      width: arcThickness,
+                      sizeUnit: GaugeSizeUnit.logicalPixel,
+                      color: leftArcBase,
+                      gradient: leftArcGradient,
+                      cornerStyle: CornerStyle.bothCurve,
+                    ),
+                    MarkerPointer(
+                      value: targetTemp,
+                      enableDragging: true,
+                      markerType: MarkerType.circle,
+                      markerWidth: thumbDiameter,
+                      markerHeight: thumbDiameter,
+                      color: leftArcBase,
+                      borderColor: Colors.white,
+                      borderWidth: 2,
+                      markerOffset: 0,
+                      offsetUnit: GaugeSizeUnit.logicalPixel,
+                      onValueChanged: (v) => setState(() => _localTargetTemp = v),
+                      onValueChangeEnd: (v) {
+                        if (entityId == null || vm == null) return;
+                        vm.callClimateService(entityId, 'set_temperature', {
+                          'temperature': v,
+                        });
+                      },
+                    ),
+                  ],
+                ],
+              ),
+
+              // Right arc (max -> value) using inverted axis.
+              RadialAxis(
+                minimum: minTemp,
+                maximum: maxTemp,
+                startAngle: 110,
+                endAngle: 80,
+                isInversed: true,
+                showTicks: false,
+                showLabels: false,
+                radiusFactor: 1.0,
+                axisLineStyle: const AxisLineStyle(thickness: 0),
+                pointers: <GaugePointer>[
+                  if (hvacMode == 'heat_cool' && targetTempHigh != null) ...[
+                    RangePointer(
+                      value: targetTempHigh,
+                      width: arcThickness,
+                      sizeUnit: GaugeSizeUnit.logicalPixel,
+                      color: rightArcBase,
+                      gradient: rightArcGradient,
+                      cornerStyle: CornerStyle.bothCurve,
+                    ),
                     MarkerPointer(
                       value: targetTempHigh,
                       enableDragging: true,
@@ -1414,6 +1400,10 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerWidth: thumbDiameter,
                       markerHeight: thumbDiameter,
                       color: rightArcBase,
+                      borderColor: Colors.white,
+                      borderWidth: 2,
+                      markerOffset: 0,
+                      offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) =>
                           setState(() => _localTargetTempHigh = v),
                       onValueChangeEnd: (v) {
@@ -1428,16 +1418,27 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         });
                       },
                     ),
-                  ] else if (hvacMode != 'off') ...[
+                  ] else if (hvacMode == 'cool') ...[
+                    RangePointer(
+                      value: targetTemp,
+                      width: arcThickness,
+                      sizeUnit: GaugeSizeUnit.logicalPixel,
+                      color: rightArcBase,
+                      gradient: rightArcGradient,
+                      cornerStyle: CornerStyle.bothCurve,
+                    ),
                     MarkerPointer(
                       value: targetTemp,
                       enableDragging: true,
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
                       markerHeight: thumbDiameter,
-                      color: hvacMode == 'heat' ? leftArcBase : rightArcBase,
-                      onValueChanged: (v) =>
-                          setState(() => _localTargetTemp = v),
+                      color: rightArcBase,
+                      borderColor: Colors.white,
+                      borderWidth: 2,
+                      markerOffset: 0,
+                      offsetUnit: GaugeSizeUnit.logicalPixel,
+                      onValueChanged: (v) => setState(() => _localTargetTemp = v),
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
                         vm.callClimateService(entityId, 'set_temperature', {
