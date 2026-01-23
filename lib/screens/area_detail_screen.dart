@@ -1208,7 +1208,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     // gaugeSize is computed from circleSize + (shadow gap + arc thickness + thumb radius) * 2.
     final gapAfterShadow =
         ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12);
-    const arcThickness = 6.0;
+    const arcThickness = 3.0;
     const thumbDiameter = 16.0;
     final gaugeSize =
         circleSize + ((gapAfterShadow + arcThickness + (thumbDiameter / 2)) * 2);
@@ -1292,31 +1292,31 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       startValue: minTemp,
                       endValue: targetTempLow,
                       color: redArc,
-                      startWidth: 16,
-                      endWidth: 16,
+                      startWidth: arcThickness,
+                      endWidth: arcThickness * 3.0,
                     ),
                     GaugeRange(
                       startValue: targetTempHigh,
                       endValue: maxTemp,
                       color: blueArc,
-                      startWidth: 16,
-                      endWidth: 16,
+                      startWidth: arcThickness,
+                      endWidth: arcThickness * 3.0,
                     ),
                   ] else if (hvacMode == 'heat') ...[
                     GaugeRange(
                       startValue: minTemp,
                       endValue: targetTemp,
                       color: redArc,
-                      startWidth: 16,
-                      endWidth: 16,
+                      startWidth: arcThickness,
+                      endWidth: arcThickness * 3.0,
                     ),
                   ] else if (hvacMode == 'cool') ...[
                     GaugeRange(
                       startValue: targetTemp,
                       endValue: maxTemp,
                       color: blueArc,
-                      startWidth: 16,
-                      endWidth: 16,
+                      startWidth: arcThickness,
+                      endWidth: arcThickness * 3.0,
                     ),
                   ],
                 ],
@@ -1328,8 +1328,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       value: targetTempLow,
                       enableDragging: true,
                       markerType: MarkerType.circle,
-                      markerWidth: 34,
-                      markerHeight: 34,
+                      markerWidth: thumbDiameter,
+                      markerHeight: thumbDiameter,
                       color: redArc,
                       onValueChanged: (v) =>
                           setState(() => _localTargetTempLow = v),
@@ -1349,8 +1349,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       value: targetTempHigh,
                       enableDragging: true,
                       markerType: MarkerType.circle,
-                      markerWidth: 34,
-                      markerHeight: 34,
+                      markerWidth: thumbDiameter,
+                      markerHeight: thumbDiameter,
                       color: blueArc,
                       onValueChanged: (v) =>
                           setState(() => _localTargetTempHigh = v),
@@ -1371,8 +1371,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       value: targetTemp,
                       enableDragging: true,
                       markerType: MarkerType.circle,
-                      markerWidth: 34,
-                      markerHeight: 34,
+                      markerWidth: thumbDiameter,
+                      markerHeight: thumbDiameter,
                       color: hvacMode == 'heat' ? redArc : blueArc,
                       onValueChanged: (v) =>
                           setState(() => _localTargetTemp = v),
