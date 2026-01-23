@@ -1418,8 +1418,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               builder: (context, constraints) {
                 final s = constraints.maxWidth;
                 final pad = s * 0.12;
-                final topTempFont = s * 0.20;
-                final singleTempFont = s * 0.12;
+                final topTempFont = s * 0.16;
+                final singleTempFont = s * 0.08;
                 final modeFont = s * 0.08;
                 final pmFont = s * 0.22;
                 final gapH = s * 0.08;
