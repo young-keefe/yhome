@@ -327,12 +327,18 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
         left: MediaQuery.of(context).size.width * 0.04, // 2% margin on left
         right: MediaQuery.of(context).size.width * 0.04, // 2% margin on right
       ),
-      width: MediaQuery.of(context).size.width * 0.92, // 92% of screen width
-      height: MediaQuery.of(context).size.height * 0.4, // 40% of screen height
+      width: MediaQuery.of(context).size.width * 0.90, // 92% of screen width
+      height: MediaQuery.of(context).size.height * 0.34, // 40% of screen height
       decoration: BoxDecoration(
-        color: AppTheme.backgroundWhite,
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFBFCFE), Color(0xFFE0EEF8), Color(0xFFFBFCFE)],
+          stops: [0.0, 0.5, 1.0],
+        ),
         borderRadius: BorderRadius.circular(AppSpacing.s24),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
           // Center Circular Thermostat Control
