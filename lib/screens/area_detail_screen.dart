@@ -2573,7 +2573,7 @@ class _ThermostatModesBar extends StatelessWidget {
         pad,
         0,
         pad,
-        ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+        ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4),
       ),
       child: Container(
         decoration: BoxDecoration(
