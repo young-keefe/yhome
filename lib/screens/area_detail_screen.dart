@@ -1417,7 +1417,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final s = constraints.maxWidth;
-                final pad = s * 0.12;
+                final pad = s * 0.10;
                 final topTempFont = s * 0.16;
                 final singleTempFont = s * 0.08;
                 final modeFont = s * 0.08;
