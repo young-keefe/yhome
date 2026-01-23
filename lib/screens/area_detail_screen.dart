@@ -2528,10 +2528,10 @@ class _ThermostatModesBar extends StatelessWidget {
     final pad = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20);
 
     // Exact layout: 4 equal pills in a rounded container.
-    final pillHeight = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s56);
-    final pillRadius = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16);
-    final iconSize = ResponsiveUtils.getResponsiveIconSize(context, AppSpacing.s20);
-    final gap = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16);
+    final pillHeight = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48);
+    final pillRadius = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12);
+    final iconSize = ResponsiveUtils.getResponsiveIconSize(context, AppSpacing.s16);
+    final gap = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8);
 
     // Colors to match the provided design screenshot.
     const selectedBg = Color(0xFF4AAFE4);
@@ -2683,7 +2683,7 @@ class _ThermostatModePill extends StatelessWidget {
               height: iconSize,
               colorFilter: ColorFilter.mode(fg, BlendMode.srcIn),
             ),
-            SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)),
+            SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s2)),
             Flexible(
               child: Text(
                 label,
