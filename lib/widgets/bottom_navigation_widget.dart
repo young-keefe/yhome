@@ -49,7 +49,7 @@ class BottomNavigationWidget extends StatelessWidget {
       child: Container(
         margin: EdgeInsets.fromLTRB(
           AppSpacing.s12,
-          AppSpacing.s4,
+          0,
           AppSpacing.s12,
           AppSpacing.s12,
         ),
