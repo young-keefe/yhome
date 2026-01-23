@@ -109,7 +109,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 Map<String, dynamic>? climateState;
                 final climateDevices = devices.where((d) {
                   final deviceId = d['id']?.toString() ?? '';
-                  return deviceId.isNotEmpty && viewModel.isClimateDevice(deviceId);
+                  return deviceId.isNotEmpty &&
+                      viewModel.isClimateDevice(deviceId);
                 }).toList();
                 if (climateDevices.isNotEmpty) {
                   final deviceId = climateDevices.first['id']?.toString() ?? '';
@@ -117,7 +118,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                   if (climateEntityId != null) {
                     final s = viewModel.getEntityState(climateEntityId);
                     if (s != null) {
-                      final attrs = s['attributes'] as Map<String, dynamic>? ?? {};
+                      final attrs =
+                          s['attributes'] as Map<String, dynamic>? ?? {};
                       if (attrs.containsKey('current_temperature') ||
                           attrs.containsKey('temperature')) {
                         climateState = s;
@@ -215,7 +217,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         ),
                       ),
                     ),
-                    if (climateEntityId != null) _ThermostatModesBar(viewModel: viewModel),
+                    if (climateEntityId != null)
+                      _ThermostatModesBar(viewModel: viewModel),
                     const BottomNavigationWidget(currentIndex: 0),
                   ],
                 );
@@ -276,79 +279,76 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final currentThermostatState = isOn ? 1 : 0;
 
     return Container(
-          margin: EdgeInsets.only(
-            top: MediaQuery.of(context).size.height * 0.02, // 2% margin on top
-            left: MediaQuery.of(context).size.width * 0.04, // 2% margin on left
-            right:
-                MediaQuery.of(context).size.width * 0.04, // 2% margin on right
+      margin: EdgeInsets.only(
+        top: MediaQuery.of(context).size.height * 0.02, // 2% margin on top
+        left: MediaQuery.of(context).size.width * 0.04, // 2% margin on left
+        right: MediaQuery.of(context).size.width * 0.04, // 2% margin on right
+      ),
+      width: MediaQuery.of(context).size.width * 0.92, // 92% of screen width
+      height: MediaQuery.of(context).size.height * 0.4, // 40% of screen height
+      decoration: BoxDecoration(
+        color: currentThermostatState < 1
+            ? getThemoStateOffBGColor()
+            : AppTheme.thermostatBgColor,
+        borderRadius: BorderRadius.circular(AppSpacing.s24),
+      ),
+      child: Stack(
+        children: [
+          // Horizontal divider line (middle)
+          Positioned(
+            top: MediaQuery.of(context).size.height * 0.21, // Half of 40%
+            left: 0,
+            right: 0,
+            child: Container(
+              height: 1,
+              color: currentThermostatState < 1
+                  ? AppTheme.thermostatNAElementsColor
+                  : AppTheme.isDarkMode
+                  ? AppTheme.textColor.withOpacity(0.2)
+                  : AppTheme.textFieldBorderColor.withOpacity(0.3),
+            ),
           ),
-          width:
-              MediaQuery.of(context).size.width * 0.92, // 92% of screen width
-          height:
-              MediaQuery.of(context).size.height * 0.4, // 40% of screen height
-          decoration: BoxDecoration(
-            color: currentThermostatState < 1
-                ? getThemoStateOffBGColor()
-                : AppTheme.thermostatBgColor,
-            borderRadius: BorderRadius.circular(AppSpacing.s24),
-          ),
-          child: Stack(
-            children: [
-              // Horizontal divider line (middle)
-              Positioned(
-                top: MediaQuery.of(context).size.height * 0.21, // Half of 40%
-                left: 0,
-                right: 0,
-                child: Container(
-                  height: 1,
-                  color: currentThermostatState < 1
-                      ? AppTheme.thermostatNAElementsColor
-                      : AppTheme.isDarkMode
-                      ? AppTheme.textColor.withOpacity(0.2)
-                      : AppTheme.textFieldBorderColor.withOpacity(0.3),
-                ),
-              ),
 
-              // Vertical divider line (middle)
-              Positioned(
-                left: MediaQuery.of(context).size.width * 0.46,
-                top: 0,
-                bottom: 0,
-                child: Container(
-                  width: 1,
-                  color: currentThermostatState < 1
-                      ? AppTheme.thermostatNAElementsColor
-                      : AppTheme.isDarkMode
-                      ? AppTheme.textColor.withOpacity(0.2)
-                      : AppTheme.textFieldBorderColor.withOpacity(0.3),
-                ),
-              ),
-
-              // Center Circular Thermostat Control
-              Positioned(
-                top:
-                    MediaQuery.of(context).size.height *
-                    0.20, // Center vertically (half of 40%)
-                left:
-                    MediaQuery.of(context).size.width *
-                    0.48, // Center horizontally (half of 100%)
-                child: Transform.translate(
-                  offset: Offset(
-                    -MediaQuery.of(context).size.height *
-                        0.17, // Half of circle diameter
-                    -MediaQuery.of(context).size.height *
-                        0.16, // Half of circle diameter
-                  ),
-                  child: _buildCircularThermostatControl(
-                    climateState,
-                    climateEntityId,
-                    viewModel,
-                  ),
-                ),
-              ),
-            ],
+          // Vertical divider line (middle)
+          Positioned(
+            left: MediaQuery.of(context).size.width * 0.46,
+            top: 0,
+            bottom: 0,
+            child: Container(
+              width: 1,
+              color: currentThermostatState < 1
+                  ? AppTheme.thermostatNAElementsColor
+                  : AppTheme.isDarkMode
+                  ? AppTheme.textColor.withOpacity(0.2)
+                  : AppTheme.textFieldBorderColor.withOpacity(0.3),
+            ),
           ),
-        );
+
+          // Center Circular Thermostat Control
+          Positioned(
+            top:
+                MediaQuery.of(context).size.height *
+                0.20, // Center vertically (half of 40%)
+            left:
+                MediaQuery.of(context).size.width *
+                0.48, // Center horizontally (half of 100%)
+            child: Transform.translate(
+              offset: Offset(
+                -MediaQuery.of(context).size.height *
+                    0.17, // Half of circle diameter
+                -MediaQuery.of(context).size.height *
+                    0.16, // Half of circle diameter
+              ),
+              child: _buildCircularThermostatControl(
+                climateState,
+                climateEntityId,
+                viewModel,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildAutoModeButton(DashboardViewModel viewModel) {
@@ -643,11 +643,21 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
 
     Widget buttonChild;
     if (position == 'bar') {
-      final pillHeight = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s44);
-      final radius = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16);
-      final iconSize = ResponsiveUtils.getResponsiveIconSize(context, AppSpacing.s20);
-      final contentColor =
-          isActive ? AppTheme.textWhite : AppTheme.createProfileTitleColor;
+      final pillHeight = ResponsiveUtils.getResponsiveSpacing(
+        context,
+        AppSpacing.s44,
+      );
+      final radius = ResponsiveUtils.getResponsiveSpacing(
+        context,
+        AppSpacing.s16,
+      );
+      final iconSize = ResponsiveUtils.getResponsiveIconSize(
+        context,
+        AppSpacing.s20,
+      );
+      final contentColor = isActive
+          ? AppTheme.textWhite
+          : AppTheme.createProfileTitleColor;
 
       buttonChild = Container(
         height: pillHeight,
@@ -666,11 +676,17 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(getModeIcon(mode), size: iconSize, color: contentColor),
-            SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s6)),
+            SizedBox(
+              width: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s6,
+              ),
+            ),
             Text(
               getModeDisplayName(mode),
-              style: AppTextStyles.bodySmall(color: contentColor)
-                  .copyWith(fontWeight: FontWeight.w600),
+              style: AppTextStyles.bodySmall(
+                color: contentColor,
+              ).copyWith(fontWeight: FontWeight.w600),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               softWrap: false,
@@ -694,14 +710,15 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           SizedBox(height: MediaQuery.of(context).size.height * 0.005),
           Text(
             getModeDisplayName(mode),
-            style: AppTextStyles.bodySmall(
-              color: isActive
-                  ? getModeColor(mode, true)
-                  : AppTheme.textColor.withOpacity(0.7),
-            ).copyWith(
-              fontSize: MediaQuery.of(context).size.width * 0.028,
-              fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-            ),
+            style:
+                AppTextStyles.bodySmall(
+                  color: isActive
+                      ? getModeColor(mode, true)
+                      : AppTheme.textColor.withOpacity(0.7),
+                ).copyWith(
+                  fontSize: MediaQuery.of(context).size.width * 0.028,
+                  fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+                ),
           ),
         ],
       );
@@ -2528,15 +2545,28 @@ class _ThermostatModesBar extends StatelessWidget {
     final pad = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20);
 
     // Exact layout: 4 equal pills in a rounded container.
-    final pillHeight = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48);
-    final pillRadius = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12);
-    final iconSize = ResponsiveUtils.getResponsiveIconSize(context, AppSpacing.s16);
+    final pillHeight = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s44,
+    );
+    final pillRadius = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s12,
+    );
+    final iconSize = ResponsiveUtils.getResponsiveIconSize(
+      context,
+      AppSpacing.s20,
+    );
     final gap = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8);
 
     // Colors to match the provided design screenshot.
     const selectedBg = Color(0xFF4AAFE4);
-    final unselectedBorder = AppTheme.createProfileHintColor.withValues(alpha: 0.25);
-    final unselectedText = AppTheme.createProfileTitleColor.withValues(alpha: 0.7);
+    final unselectedBorder = AppTheme.createProfileHintColor.withValues(
+      alpha: 0.25,
+    );
+    final unselectedText = AppTheme.createProfileTitleColor.withValues(
+      alpha: 0.7,
+    );
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -2672,7 +2702,10 @@ class _ThermostatModePill extends StatelessWidget {
           ),
         ),
         padding: EdgeInsets.symmetric(
-          horizontal: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+          horizontal: ResponsiveUtils.getResponsiveSpacing(
+            context,
+            AppSpacing.s6,
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -2683,16 +2716,21 @@ class _ThermostatModePill extends StatelessWidget {
               height: iconSize,
               colorFilter: ColorFilter.mode(fg, BlendMode.srcIn),
             ),
-            SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s2)),
+            SizedBox(
+              width: ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s2,
+              ),
+            ),
             Flexible(
               child: Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 softWrap: false,
-                style: AppTextStyles.bodySmall(color: fg).copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: AppTextStyles.bodySmall(
+                  color: fg,
+                ).copyWith(fontWeight: FontWeight.w600),
               ),
             ),
           ],
