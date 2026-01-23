@@ -1313,7 +1313,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       endValue: targetTempLow,
                       color: leftArcBase,
                       gradient: leftArcGradient,
-                      startWidth: arcThickness,
+                      startWidth: arcThickness - 2,
                       endWidth: arcThickness,
                     ),
                     GaugeRange(
@@ -1322,7 +1322,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       color: rightArcBase,
                       gradient: rightArcGradient,
                       startWidth: arcThickness,
-                      endWidth: arcThickness,
+                      endWidth: arcThickness - 2,
                     ),
                   ] else if (hvacMode == 'heat') ...[
                     GaugeRange(
@@ -1330,7 +1330,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       endValue: targetTemp,
                       color: leftArcBase,
                       gradient: leftArcGradient,
-                      startWidth: arcThickness,
+                      startWidth: arcThickness - 2,
                       endWidth: arcThickness,
                     ),
                   ] else if (hvacMode == 'cool') ...[
@@ -1340,7 +1340,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       color: rightArcBase,
                       gradient: rightArcGradient,
                       startWidth: arcThickness,
-                      endWidth: arcThickness,
+                      endWidth: arcThickness - 2,
                     ),
                   ],
                 ],
