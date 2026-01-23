@@ -1210,8 +1210,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       context,
       AppSpacing.s12,
     );
-    const arcThickness = 8.0;
-    const thumbDiameter = 16.0;
+    const arcThickness = 7.0;
+    const thumbDiameter = 21.0;
     final gaugeSize =
         circleSize +
         ((gapAfterShadow + arcThickness + (thumbDiameter / 2)) * 2);
@@ -1400,7 +1400,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       color: rightArcBase,
                       borderColor: Colors.white,
                       borderWidth: 2,
-                      markerOffset: -(arcThickness / 2),
+                      markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) =>
                           setState(() => _localTargetTempHigh = v),
@@ -1434,7 +1434,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       color: rightArcBase,
                       borderColor: Colors.white,
                       borderWidth: 2,
-                      markerOffset: -(arcThickness / 2),
+                      markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) =>
                           setState(() => _localTargetTemp = v),
