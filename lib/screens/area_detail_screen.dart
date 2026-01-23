@@ -1210,8 +1210,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       context,
       AppSpacing.s12,
     );
-    const arcThickness = 6.0;
-    const thumbDiameter = 15.0;
+    const arcThickness = 8.0;
+    const thumbDiameter = 16.0;
     final gaugeSize =
         circleSize +
         ((gapAfterShadow + arcThickness + (thumbDiameter / 2)) * 2);
@@ -1223,7 +1223,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     // Arc gradients (start -> end)
     final leftArcGradient = SweepGradient(
       colors: [
-        leftArcBase.withValues(alpha: 0.25),
+        leftArcBase.withValues(alpha: 0.11),
         leftArcBase,
       ],
       stops: const [0.0, 1.0],
@@ -1231,7 +1231,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final rightArcGradient = SweepGradient(
       colors: [
         rightArcBase,
-        rightArcBase.withValues(alpha: 0.25),
+        rightArcBase.withValues(alpha: 0.1),
       ],
       stops: const [0.0, 1.0],
     );
