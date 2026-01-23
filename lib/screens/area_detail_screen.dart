@@ -2414,35 +2414,43 @@ class _ToggleDeviceCard extends StatelessWidget {
             color: AppTheme.createProfileIconColor,
             size: ResponsiveUtils.getResponsiveIconSize(
               context,
-              AppSpacing.s32,
+              AppSpacing.s28,
             ),
           ),
           SizedBox(
             height: ResponsiveUtils.getResponsiveSpacing(
               context,
-              AppSpacing.s8,
+              AppSpacing.s4,
             ),
           ),
-          Text(
-            name,
-            style: AppTextStyles.bodyWithFontSize(
-              color: AppTheme.createProfileTitleColor,
-              fontSize: 12,
+          Flexible(
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  name,
+                  style: AppTextStyles.bodyWithFontSize(
+                    color: AppTheme.createProfileTitleColor,
+                    fontSize: 12,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
           SizedBox(
             height: ResponsiveUtils.getResponsiveSpacing(
               context,
-              AppSpacing.s8,
+              AppSpacing.s4,
             ),
           ),
           Container(
             height: ResponsiveUtils.getResponsiveSpacing(
               context,
-              AppSpacing.s28,
+              AppSpacing.s24,
             ),
             decoration: BoxDecoration(
               color: AppTheme.backgroundWhite,
