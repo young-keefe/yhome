@@ -90,6 +90,19 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     super.initState();
     // Keep status bar styling consistent with LoginScreen.
     AppTheme.updateStatusBarStyle();
+
+    // Ensure devices + states are loaded/refreshed when entering this screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final vm = context.read<DashboardViewModel>();
+
+      // Devices can be empty briefly during initial websocket bootstrap.
+      // Refresh once so this screen doesn't render stale/empty states.
+      if (vm.devices.isEmpty) {
+        await vm.refreshDevices();
+      }
+      await vm.refreshStates();
+    });
   }
 
   @override
@@ -286,11 +299,13 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                           _ToggleDevicesGrid(
                             devices: toggleDevices,
                             onAdd: onAdd,
+                            viewModel: viewModel,
                           )
                         else
                           _ToggleDevicesRow(
                             devices: toggleDevices,
                             onAdd: onAdd,
+                            viewModel: viewModel,
                           ),
                         SizedBox(
                           height: ResponsiveUtils.getResponsiveSpacing(
@@ -360,40 +375,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     DashboardViewModel viewModel,
     Map<String, dynamic> device,
   ) {
-    final lightEntityId = device['_light_entity_id']?.toString();
-    if (lightEntityId != null && lightEntityId.isNotEmpty) {
-      return lightEntityId;
-    }
-    final deviceId = device['id']?.toString() ?? '';
-    if (deviceId.isEmpty) return null;
-
-    // Match old dashboard behavior: determine a controllable "effective" entity id.
-    // Prefer exposed switch/light/lock entities, then fall back to primaryEntityId
-    // only if it's switch/light/lock.
-    String? effectiveEntityId;
-    final exposedEntities = viewModel.getExposedEntitiesForDevice(deviceId);
-    for (final entity in exposedEntities) {
-      final entityId = entity['entity_id']?.toString();
-      if (entityId == null) continue;
-      if (entityId.startsWith('switch.') ||
-          entityId.startsWith('light.') ||
-          entityId.startsWith('lock.')) {
-        effectiveEntityId = entityId;
-        break;
-      }
-    }
-
-    if (effectiveEntityId != null) return effectiveEntityId;
-
-    final primaryEntityId = viewModel.getPrimaryEntityId(deviceId);
-    if (primaryEntityId != null &&
-        (primaryEntityId.startsWith('switch.') ||
-            primaryEntityId.startsWith('light.') ||
-            primaryEntityId.startsWith('lock.'))) {
-      return primaryEntityId;
-    }
-
-    return null;
+    return _controlEntityIdForDevice(viewModel, device);
   }
 
   List<Map<String, dynamic>> _expandVirtualLightDevices(
@@ -2406,14 +2388,19 @@ class _DevicesGridHeader extends StatelessWidget {
 class _ToggleDevicesGrid extends StatelessWidget {
   final List<Map<String, dynamic>> devices;
   final VoidCallback onAdd;
+  final DashboardViewModel viewModel;
 
-  const _ToggleDevicesGrid({required this.devices, required this.onAdd});
+  const _ToggleDevicesGrid({
+    required this.devices,
+    required this.onAdd,
+    required this.viewModel,
+  });
 
   @override
   Widget build(BuildContext context) {
     final items = <Widget>[
       ...devices.map(
-        (d) => _ToggleDeviceCard(name: AreaDetailScreen._deviceName(d)),
+        (d) => _ToggleDeviceCard(device: d, viewModel: viewModel),
       ),
       _AddCard(onTap: onAdd),
     ];
@@ -2438,8 +2425,13 @@ class _ToggleDevicesGrid extends StatelessWidget {
 class _ToggleDevicesRow extends StatelessWidget {
   final List<Map<String, dynamic>> devices;
   final VoidCallback onAdd;
+  final DashboardViewModel viewModel;
 
-  const _ToggleDevicesRow({required this.devices, required this.onAdd});
+  const _ToggleDevicesRow({
+    required this.devices,
+    required this.onAdd,
+    required this.viewModel,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2453,9 +2445,7 @@ class _ToggleDevicesRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _ToggleDeviceCard(
-            name: AreaDetailScreen._deviceName(devices.first),
-          ),
+          child: _ToggleDeviceCard(device: devices.first, viewModel: viewModel),
         ),
         SizedBox(width: gap),
         Expanded(child: _AddCard(onTap: onAdd)),
@@ -2465,8 +2455,9 @@ class _ToggleDevicesRow extends StatelessWidget {
 }
 
 class _ToggleDeviceCard extends StatelessWidget {
-  final String name;
-  const _ToggleDeviceCard({required this.name});
+  final Map<String, dynamic> device;
+  final DashboardViewModel viewModel;
+  const _ToggleDeviceCard({required this.device, required this.viewModel});
 
   @override
   Widget build(BuildContext context) {
@@ -2474,120 +2465,189 @@ class _ToggleDeviceCard extends StatelessWidget {
       context,
       AppSpacing.s24,
     );
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
+    final name = AreaDetailScreen._deviceName(device);
+    final entityId = _displayEntityIdForDevice(viewModel, device);
+    final entityState =
+        entityId != null ? viewModel.getEntityState(entityId) : null;
+    final state = entityState?['state']?.toString();
+
+    final domain = entityId?.split('.').first;
+    final isOn = state == 'on';
+    final isLocked = state == 'locked';
+    final isUnlocked = state == 'unlocked';
+
+    final canToggle = domain == 'light' || domain == 'switch' || domain == 'lock';
+    final statusText = () {
+      if (domain == 'lock') {
+        if (isLocked) return 'Locked';
+        if (isUnlocked) return 'Unlocked';
+        return state ?? '--';
+      }
+      if (domain == 'light' || domain == 'switch') {
+        return isOn ? 'On' : 'Off';
+      }
+      return state ?? '--';
+    }();
+
+    final dotColor = () {
+      if (domain == 'lock') {
+        if (isLocked) return AppTheme.splashButtonBackgroundColor;
+        if (isUnlocked) return AppTheme.createProfileHintColor;
+        return AppTheme.createProfileHintColor.withValues(alpha: 0.6);
+      }
+      if (domain == 'light' || domain == 'switch') {
+        return isOn
+            ? AppTheme.splashButtonBackgroundColor
+            : AppTheme.createProfileHintColor.withValues(alpha: 0.6);
+      }
+      return AppTheme.createProfileHintColor.withValues(alpha: 0.6);
+    }();
+
+    final icon = () {
+      if (domain == 'lock') return Icons.lock_outline;
+      if (domain == 'camera') return Icons.videocam_outlined;
+      if (domain == 'binary_sensor' || domain == 'sensor') return Icons.sensors;
+      return Icons.lightbulb_outline;
+    }();
+
+    Future<void> handleTap() async {
+      if (entityId == null || !canToggle) return;
+      if (domain == 'light') {
+        await viewModel.callLightService(entityId, isOn ? 'turn_off' : 'turn_on');
+        return;
+      }
+      if (domain == 'switch') {
+        await viewModel.callSwitchService(entityId, isOn ? 'turn_off' : 'turn_on');
+        return;
+      }
+      if (domain == 'lock') {
+        await viewModel.callLockService(entityId, isLocked ? 'unlock' : 'lock');
+      }
+    }
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: canToggle ? handleTap : null,
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFE2F0F9).withValues(alpha: 0.9),
-            blurRadius: 24,
-            spreadRadius: 0,
-            offset: const Offset(0, 10),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(radius),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFE2F0F9).withValues(alpha: 0.9),
+                blurRadius: 24,
+                spreadRadius: 0,
+                offset: const Offset(0, 10),
+              ),
+              BoxShadow(
+                color: const Color(0xFFE2F0F9).withValues(alpha: 0.5),
+                blurRadius: 50,
+                spreadRadius: 6,
+                offset: const Offset(0, 18),
+              ),
+            ],
+            border: Border.all(
+              color: AppTheme.createProfileHintColor.withValues(alpha: 0.2),
+              width: 1,
+            ),
           ),
-          BoxShadow(
-            color: const Color(0xFFE2F0F9).withValues(alpha: 0.5),
-            blurRadius: 50,
-            spreadRadius: 6,
-            offset: const Offset(0, 18),
+          padding: EdgeInsets.all(
+            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
           ),
-        ],
-        border: Border.all(
-          color: AppTheme.createProfileHintColor.withValues(alpha: 0.2),
-          width: 1,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                color: AppTheme.createProfileIconColor,
+                size: ResponsiveUtils.getResponsiveIconSize(
+                  context,
+                  AppSpacing.s28,
+                ),
+              ),
+              SizedBox(
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s4,
+                ),
+              ),
+              Flexible(
+                child: Align(
+                  alignment: Alignment.center,
+                  child: Text(
+                    name,
+                    style: AppTextStyles.bodyWithFontSize(
+                      color: AppTheme.createProfileTitleColor,
+                      fontSize: 12,
+                    ),
+                    // Keep it visually consistent even with system text scaling.
+                    textScaler: const TextScaler.linear(1.0),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s4,
+                ),
+              ),
+              Container(
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s24,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.backgroundWhite,
+                  borderRadius: BorderRadius.circular(
+                    ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+                  ),
+                  border: Border.all(
+                    color: AppTheme.createProfileHintColor.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      statusText,
+                      style: AppTextStyles.bodySmall(
+                        color: AppTheme.createProfileHintColor,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    SizedBox(
+                      width: ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s8,
+                      ),
+                    ),
+                    Container(
+                      width: ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s16,
+                      ),
+                      height: ResponsiveUtils.getResponsiveSpacing(
+                        context,
+                        AppSpacing.s16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: dotColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-      padding: EdgeInsets.all(
-        ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.lightbulb_outline,
-            color: AppTheme.createProfileIconColor,
-            size: ResponsiveUtils.getResponsiveIconSize(
-              context,
-              AppSpacing.s28,
-            ),
-          ),
-          SizedBox(
-            height: ResponsiveUtils.getResponsiveSpacing(
-              context,
-              AppSpacing.s4,
-            ),
-          ),
-          Flexible(
-            child: Align(
-              alignment: Alignment.center,
-              child: Text(
-                name,
-                style: AppTextStyles.bodyWithFontSize(
-                  color: AppTheme.createProfileTitleColor,
-                  fontSize: 12,
-                ),
-                // Keep it visually consistent even with system text scaling.
-                textScaler: const TextScaler.linear(1.0),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ),
-          SizedBox(
-            height: ResponsiveUtils.getResponsiveSpacing(
-              context,
-              AppSpacing.s4,
-            ),
-          ),
-          Container(
-            height: ResponsiveUtils.getResponsiveSpacing(
-              context,
-              AppSpacing.s24,
-            ),
-            decoration: BoxDecoration(
-              color: AppTheme.backgroundWhite,
-              borderRadius: BorderRadius.circular(
-                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
-              ),
-              border: Border.all(
-                color: AppTheme.createProfileHintColor.withValues(alpha: 0.25),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'On',
-                  style: AppTextStyles.bodySmall(
-                    color: AppTheme.createProfileHintColor,
-                  ),
-                ),
-                SizedBox(
-                  width: ResponsiveUtils.getResponsiveSpacing(
-                    context,
-                    AppSpacing.s8,
-                  ),
-                ),
-                Container(
-                  width: ResponsiveUtils.getResponsiveSpacing(
-                    context,
-                    AppSpacing.s16,
-                  ),
-                  height: ResponsiveUtils.getResponsiveSpacing(
-                    context,
-                    AppSpacing.s16,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.splashButtonBackgroundColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -2641,6 +2701,84 @@ class _AddCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String? _controlEntityIdForDevice(
+  DashboardViewModel viewModel,
+  Map<String, dynamic> device,
+) {
+  // Virtual light devices: use the attached light entity id directly.
+  final lightEntityId = device['_light_entity_id']?.toString();
+  if (lightEntityId != null && lightEntityId.isNotEmpty) {
+    return lightEntityId;
+  }
+
+  final deviceId = device['id']?.toString() ?? '';
+  if (deviceId.isEmpty) return null;
+
+  // Climate devices: show the first climate entity (thermostat section uses this too).
+  if (viewModel.isClimateDevice(deviceId)) {
+    final climateId = viewModel.getFirstClimateEntityId(deviceId);
+    if (climateId != null && climateId.isNotEmpty) return climateId;
+  }
+
+  // Prefer exposed controllable entities.
+  final exposedEntities = viewModel.getExposedEntitiesForDevice(deviceId);
+  for (final entity in exposedEntities) {
+    final entityId = entity['entity_id']?.toString();
+    if (entityId == null) continue;
+    if (entityId.startsWith('switch.') ||
+        entityId.startsWith('light.') ||
+        entityId.startsWith('lock.') ||
+        entityId.startsWith('climate.')) {
+      return entityId;
+    }
+  }
+
+  // Fallback: use primaryEntityId only if it's a known domain.
+  final primaryEntityId = viewModel.getPrimaryEntityId(deviceId);
+  if (primaryEntityId != null &&
+      (primaryEntityId.startsWith('switch.') ||
+          primaryEntityId.startsWith('light.') ||
+          primaryEntityId.startsWith('lock.') ||
+          primaryEntityId.startsWith('climate.'))) {
+    return primaryEntityId;
+  }
+
+  return null;
+}
+
+String? _displayEntityIdForDevice(
+  DashboardViewModel viewModel,
+  Map<String, dynamic> device,
+) {
+  final control = _controlEntityIdForDevice(viewModel, device);
+  if (control != null) return control;
+
+  final deviceId = device['id']?.toString() ?? '';
+  if (deviceId.isEmpty) return null;
+
+  final exposed = viewModel.getExposedEntitiesForDevice(deviceId);
+  if (exposed.isEmpty) return null;
+
+  const preferredPrefixes = <String>[
+    'binary_sensor.',
+    'sensor.',
+    'camera.',
+    'siren.',
+    'select.',
+    'media_player.',
+    'button.',
+  ];
+
+  for (final prefix in preferredPrefixes) {
+    for (final e in exposed) {
+      final eId = e['entity_id']?.toString();
+      if (eId != null && eId.startsWith(prefix)) return eId;
+    }
+  }
+
+  return exposed.first['entity_id']?.toString();
 }
 
 class _ThermostatModesBar extends StatefulWidget {
