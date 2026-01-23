@@ -366,7 +366,34 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     }
     final deviceId = device['id']?.toString() ?? '';
     if (deviceId.isEmpty) return null;
-    return viewModel.getPrimaryEntityId(deviceId);
+
+    // Match old dashboard behavior: determine a controllable "effective" entity id.
+    // Prefer exposed switch/light/lock entities, then fall back to primaryEntityId
+    // only if it's switch/light/lock.
+    String? effectiveEntityId;
+    final exposedEntities = viewModel.getExposedEntitiesForDevice(deviceId);
+    for (final entity in exposedEntities) {
+      final entityId = entity['entity_id']?.toString();
+      if (entityId == null) continue;
+      if (entityId.startsWith('switch.') ||
+          entityId.startsWith('light.') ||
+          entityId.startsWith('lock.')) {
+        effectiveEntityId = entityId;
+        break;
+      }
+    }
+
+    if (effectiveEntityId != null) return effectiveEntityId;
+
+    final primaryEntityId = viewModel.getPrimaryEntityId(deviceId);
+    if (primaryEntityId != null &&
+        (primaryEntityId.startsWith('switch.') ||
+            primaryEntityId.startsWith('light.') ||
+            primaryEntityId.startsWith('lock.'))) {
+      return primaryEntityId;
+    }
+
+    return null;
   }
 
   List<Map<String, dynamic>> _expandVirtualLightDevices(

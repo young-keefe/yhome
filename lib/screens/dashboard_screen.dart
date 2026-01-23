@@ -3011,11 +3011,35 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                   final key = (lightEntityId != null && lightEntityId.isNotEmpty)
                       ? lightEntityId
                       : deviceId;
-                  final entityId = (lightEntityId != null && lightEntityId.isNotEmpty)
-                      ? lightEntityId
-                      : viewModel.getPrimaryEntityId(deviceId);
-                  final entityState =
-                      entityId != null ? viewModel.getEntityState(entityId) : null;
+                  String? effectiveEntityId;
+                  if (lightEntityId != null && lightEntityId.isNotEmpty) {
+                    effectiveEntityId = lightEntityId;
+                  } else {
+                    final exposed = viewModel.getExposedEntitiesForDevice(deviceId);
+                    for (final e in exposed) {
+                      final eId = e['entity_id']?.toString();
+                      if (eId == null) continue;
+                      if (eId.startsWith('switch.') ||
+                          eId.startsWith('light.') ||
+                          eId.startsWith('lock.')) {
+                        effectiveEntityId = eId;
+                        break;
+                      }
+                    }
+                    if (effectiveEntityId == null) {
+                      final primary = viewModel.getPrimaryEntityId(deviceId);
+                      if (primary != null &&
+                          (primary.startsWith('switch.') ||
+                              primary.startsWith('light.') ||
+                              primary.startsWith('lock.'))) {
+                        effectiveEntityId = primary;
+                      }
+                    }
+                  }
+
+                  final entityState = effectiveEntityId != null
+                      ? viewModel.getEntityState(effectiveEntityId)
+                      : null;
                   final state = entityState != null
                       ? entityState['state']?.toString()
                       : null;
@@ -3028,7 +3052,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                     'area_id': d['area_id'],
                     'is_virtual': d['_is_virtual'] == true,
                     'light_entity_id': lightEntityId,
-                    'entityId': entityId,
+                    'entityId': effectiveEntityId,
                     'state': state,
                   };
                 }).toList(),
@@ -3038,11 +3062,35 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                   final key = (lightEntityId != null && lightEntityId.isNotEmpty)
                       ? lightEntityId
                       : deviceId;
-                  final entityId = (lightEntityId != null && lightEntityId.isNotEmpty)
-                      ? lightEntityId
-                      : viewModel.getPrimaryEntityId(deviceId);
-                  final entityState =
-                      entityId != null ? viewModel.getEntityState(entityId) : null;
+                  String? effectiveEntityId;
+                  if (lightEntityId != null && lightEntityId.isNotEmpty) {
+                    effectiveEntityId = lightEntityId;
+                  } else {
+                    final exposed = viewModel.getExposedEntitiesForDevice(deviceId);
+                    for (final e in exposed) {
+                      final eId = e['entity_id']?.toString();
+                      if (eId == null) continue;
+                      if (eId.startsWith('switch.') ||
+                          eId.startsWith('light.') ||
+                          eId.startsWith('lock.')) {
+                        effectiveEntityId = eId;
+                        break;
+                      }
+                    }
+                    if (effectiveEntityId == null) {
+                      final primary = viewModel.getPrimaryEntityId(deviceId);
+                      if (primary != null &&
+                          (primary.startsWith('switch.') ||
+                              primary.startsWith('light.') ||
+                              primary.startsWith('lock.'))) {
+                        effectiveEntityId = primary;
+                      }
+                    }
+                  }
+
+                  final entityState = effectiveEntityId != null
+                      ? viewModel.getEntityState(effectiveEntityId)
+                      : null;
                   final state = entityState != null
                       ? entityState['state']?.toString()
                       : null;
@@ -3055,7 +3103,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                     'area_id': d['area_id'],
                     'is_virtual': d['_is_virtual'] == true,
                     'light_entity_id': lightEntityId,
-                    'entityId': entityId,
+                    'entityId': effectiveEntityId,
                     'state': state,
                   };
                 }).toList(),
