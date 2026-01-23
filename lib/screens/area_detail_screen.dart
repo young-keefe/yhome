@@ -1210,8 +1210,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       context,
       AppSpacing.s12,
     );
-    const arcThickness = 4.0;
-    const thumbDiameter = 16.0;
+    const arcThickness = 3.5;
+    const thumbDiameter = 21.0;
     final gaugeSize =
         circleSize +
         ((gapAfterShadow + arcThickness + (thumbDiameter / 2)) * 2);
