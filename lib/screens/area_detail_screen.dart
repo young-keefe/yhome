@@ -2701,12 +2701,6 @@ class _ThermostatModePill extends StatelessWidget {
             color: selected ? Colors.transparent : unselectedBorder,
           ),
         ),
-        padding: EdgeInsets.symmetric(
-          horizontal: ResponsiveUtils.getResponsiveSpacing(
-            context,
-            AppSpacing.s2,
-          ),
-        ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
