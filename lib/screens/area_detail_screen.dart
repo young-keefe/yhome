@@ -2559,11 +2559,15 @@ class _ThermostatModesBar extends StatelessWidget {
     final swingMode = attributes['swing_mode']?.toString().toLowerCase();
 
     // Highlight pills based on backend state (REST/WebSocket entity updates).
-    final isHvacAutoSelected = hvacMode == 'heat_cool' || hvacMode == 'auto';
+    final hvacAutoReasonHeatCool = hvacMode == 'heat_cool';
+    final hvacAutoReasonAuto = hvacMode == 'auto';
+    final isHvacAutoSelected = hvacAutoReasonHeatCool || hvacAutoReasonAuto;
     // IMPORTANT: fan_mode == 'auto' is the default for many thermostats and should NOT
     // render the Fan pill as selected (this was causing Auto+Fan to appear selected).
-    final isFanSelected = hvacMode == 'fan_only' ||
+    final fanReasonHvacFanOnly = hvacMode == 'fan_only';
+    final fanReasonFanModeNonOffAuto =
         (fanMode != null && fanMode != 'off' && fanMode != 'auto');
+    final isFanSelected = fanReasonHvacFanOnly || fanReasonFanModeNonOffAuto;
     final isEcoSelected = presetMode == 'eco';
     final isSwingSelected =
         swingMode != null && swingMode != 'off' && swingMode != 'unknown';
@@ -2571,10 +2575,22 @@ class _ThermostatModesBar extends StatelessWidget {
     _tLog(
       'thermostat:modes selection',
       data: {
+        'entityId': climateEntityId,
         'entity_state': hvacMode,
         'preset_mode': presetMode,
         'fan_mode': fanMode,
         'swing_mode': swingMode,
+        'reasons': {
+          'auto': {
+            'hvacMode==heat_cool': hvacAutoReasonHeatCool,
+            'hvacMode==auto': hvacAutoReasonAuto,
+          },
+          'fan': {
+            'hvacMode==fan_only': fanReasonHvacFanOnly,
+            'fanMode!=null && fanMode!=off && fanMode!=auto':
+                fanReasonFanModeNonOffAuto,
+          },
+        },
         'selected': {
           'auto': isHvacAutoSelected,
           'fan': isFanSelected,
@@ -2583,6 +2599,30 @@ class _ThermostatModesBar extends StatelessWidget {
         },
       },
     );
+
+    if (isHvacAutoSelected && isFanSelected) {
+      _tLog(
+        'thermostat:modes WARNING multiple selected (auto+fan)',
+        data: {
+          'entityId': climateEntityId,
+          'entity_state': hvacMode,
+          'fan_mode': fanMode,
+          'autoReasons': {
+            'hvacMode==heat_cool': hvacAutoReasonHeatCool,
+            'hvacMode==auto': hvacAutoReasonAuto,
+          },
+          'fanReasons': {
+            'hvacMode==fan_only': fanReasonHvacFanOnly,
+            'fanMode!=null && fanMode!=off && fanMode!=auto':
+                fanReasonFanModeNonOffAuto,
+          },
+          'rawAttributes': {
+            'fan_modes': attributes['fan_modes'],
+            'hvac_modes': attributes['hvac_modes'],
+          },
+        },
+      );
+    }
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
