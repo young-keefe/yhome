@@ -76,7 +76,7 @@ dependencies:
   google_fonts: ^6.3.2
   
   # UI Components for sliders and controls
-  syncfusion_flutter_gauges: ^31.2.2
+  syncfusion_flutter_gauges: ^32.1.24
   
   # Material Design Icons (MDI) for Home Assistant icons
   flutter_material_design_icons: ^1.1.7447

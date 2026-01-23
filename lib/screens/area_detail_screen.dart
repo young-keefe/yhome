@@ -1315,7 +1315,6 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       gradient: leftArcGradient,
                       startWidth: arcThickness,
                       endWidth: arcThickness,
-                      cornerStyle: CornerStyle.bothCurve,
                     ),
                     GaugeRange(
                       startValue: targetTempHigh,
@@ -1324,7 +1323,6 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       gradient: rightArcGradient,
                       startWidth: arcThickness,
                       endWidth: arcThickness,
-                      cornerStyle: CornerStyle.bothCurve,
                     ),
                   ] else if (hvacMode == 'heat') ...[
                     GaugeRange(
@@ -1334,7 +1332,6 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       gradient: leftArcGradient,
                       startWidth: arcThickness,
                       endWidth: arcThickness,
-                      cornerStyle: CornerStyle.bothCurve,
                     ),
                   ] else if (hvacMode == 'cool') ...[
                     GaugeRange(
@@ -1344,11 +1341,48 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       gradient: rightArcGradient,
                       startWidth: arcThickness,
                       endWidth: arcThickness,
-                      cornerStyle: CornerStyle.bothCurve,
                     ),
                   ],
                 ],
                 pointers: <GaugePointer>[
+                  // Rounded caps for GaugeRange ends (visual "border radius" effect).
+                  // We add small non-draggable end-caps at the start/end of each visible arc.
+                  if (hvacMode == 'heat_cool') ...[
+                    MarkerPointer(
+                      value: minTemp,
+                      enableDragging: false,
+                      markerType: MarkerType.circle,
+                      markerWidth: arcThickness,
+                      markerHeight: arcThickness,
+                      color: leftArcBase,
+                    ),
+                    MarkerPointer(
+                      value: maxTemp,
+                      enableDragging: false,
+                      markerType: MarkerType.circle,
+                      markerWidth: arcThickness,
+                      markerHeight: arcThickness,
+                      color: rightArcBase,
+                    ),
+                  ] else if (hvacMode == 'heat') ...[
+                    MarkerPointer(
+                      value: minTemp,
+                      enableDragging: false,
+                      markerType: MarkerType.circle,
+                      markerWidth: arcThickness,
+                      markerHeight: arcThickness,
+                      color: leftArcBase,
+                    ),
+                  ] else if (hvacMode == 'cool') ...[
+                    MarkerPointer(
+                      value: maxTemp,
+                      enableDragging: false,
+                      markerType: MarkerType.circle,
+                      markerWidth: arcThickness,
+                      markerHeight: arcThickness,
+                      color: rightArcBase,
+                    ),
+                  ],
                   if (hvacMode == 'heat_cool' &&
                       targetTempLow != null &&
                       targetTempHigh != null) ...[
