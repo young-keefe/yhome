@@ -2576,8 +2576,11 @@ class _ThermostatModesBar extends StatelessWidget {
         ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
       ),
       child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(
+            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+          ),
+          gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
@@ -2588,9 +2591,11 @@ class _ThermostatModesBar extends StatelessWidget {
             stops: [0.0, 0.5, 1.0],
           ),
         ),
+        clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: EdgeInsets.all(
-            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+          padding: EdgeInsets.symmetric(
+            horizontal: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+            vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
           ),
           child: Row(
             children: [
