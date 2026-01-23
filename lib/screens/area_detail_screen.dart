@@ -2335,11 +2335,11 @@ class _ToggleDevicesGrid extends StatelessWidget {
       crossAxisCount: 3,
       crossAxisSpacing: ResponsiveUtils.getResponsiveSpacing(
         context,
-        AppSpacing.s16,
+        AppSpacing.s8,
       ),
       mainAxisSpacing: ResponsiveUtils.getResponsiveSpacing(
         context,
-        AppSpacing.s16,
+        AppSpacing.s8,
       ),
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
