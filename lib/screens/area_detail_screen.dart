@@ -1418,14 +1418,14 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               builder: (context, constraints) {
                 final s = constraints.maxWidth;
                 final pad = s * 0.12;
-                final topTempFont = s * 0.22;
-                final singleTempFont = s * 0.26;
-                final modeFont = s * 0.12;
+                final topTempFont = s * 0.20;
+                final singleTempFont = s * 0.12;
+                final modeFont = s * 0.08;
                 final pmFont = s * 0.22;
                 final gapH = s * 0.08;
                 final gapV1 = s * 0.04;
                 final gapV2 = s * 0.07;
-                final powerSize = s * 0.30;
+                final powerSize = s * 0.28;
 
                 Widget temps() {
                   if (hvacMode == 'heat_cool') {
@@ -1542,11 +1542,19 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                                       color: Colors.white,
                                       shape: BoxShape.circle,
                                       boxShadow: [
+                                        // Match inner-circle glow: CCE7F1 -> DCF2F6, outer spread (width) 6
                                         BoxShadow(
-                                          color: const Color(
-                                            0xFFE2F0F9,
-                                          ).withValues(alpha: 1.0),
-                                          blurRadius: s * 0.15,
+                                          color: const Color(0xFFCCE7F1)
+                                              .withValues(alpha: 0.95),
+                                          blurRadius: s * 0.10,
+                                          spreadRadius: 2,
+                                          offset: Offset(0, s * 0.03),
+                                        ),
+                                        BoxShadow(
+                                          color: const Color(0xFFDCF2F6)
+                                              .withValues(alpha: 0.85),
+                                          blurRadius: s * 0.14,
+                                          spreadRadius: 6,
                                           offset: Offset(0, s * 0.05),
                                         ),
                                       ],
