@@ -98,179 +98,179 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       body: SafeArea(
         child: Consumer<DashboardViewModel>(
           builder: (context, viewModel, child) {
-                final devices = viewModel.getDevicesForArea(widget.areaId);
-                final activeCount = _countActiveDevices(viewModel, devices);
-                final onAdd = () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const SelectDeviceTypeScreen(),
-                    ),
-                  );
-                };
+            final devices = viewModel.getDevicesForArea(widget.areaId);
+            final activeCount = _countActiveDevices(viewModel, devices);
+            final onAdd = () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const SelectDeviceTypeScreen(),
+                ),
+              );
+            };
 
-                // Thermostat (climate) entity for this area
-                String? climateEntityId;
-                Map<String, dynamic>? climateState;
-                final climateDevices = devices.where((d) {
-                  final deviceId = d['id']?.toString() ?? '';
-                  return deviceId.isNotEmpty &&
-                      viewModel.isClimateDevice(deviceId);
-                }).toList();
+            // Thermostat (climate) entity for this area
+            String? climateEntityId;
+            Map<String, dynamic>? climateState;
+            final climateDevices = devices.where((d) {
+              final deviceId = d['id']?.toString() ?? '';
+              return deviceId.isNotEmpty && viewModel.isClimateDevice(deviceId);
+            }).toList();
 
-                _tLog(
-                  'thermostat:get start',
-                  data: {
-                    'areaId': widget.areaId,
-                    'areaName': widget.areaName,
-                    'devicesInArea': devices.length,
-                    'climateDevicesInArea': climateDevices.length,
-                  },
-                );
+            _tLog(
+              'thermostat:get start',
+              data: {
+                'areaId': widget.areaId,
+                'areaName': widget.areaName,
+                'devicesInArea': devices.length,
+                'climateDevicesInArea': climateDevices.length,
+              },
+            );
 
-                if (climateDevices.isNotEmpty) {
-                  final deviceId = climateDevices.first['id']?.toString() ?? '';
-                  climateEntityId = viewModel.getFirstClimateEntityId(deviceId);
-                  if (climateEntityId != null) {
-                    final s = viewModel.getEntityState(climateEntityId);
-                    if (s != null) {
-                      final attrs =
-                          s['attributes'] as Map<String, dynamic>? ?? {};
-                      if (attrs.containsKey('current_temperature') ||
-                          attrs.containsKey('temperature')) {
-                        climateState = s;
-                        _tLog(
-                          'thermostat:get ok',
-                          data: {
-                            'deviceId': deviceId,
-                            'entityId': climateEntityId,
-                            'state': s['state'],
-                            'preset_mode': attrs['preset_mode'],
-                            'fan_mode': attrs['fan_mode'],
-                            'swing_mode': attrs['swing_mode'],
-                            'hvac_action': attrs['hvac_action'],
-                            'temperature': attrs['temperature'],
-                            'target_temp_low': attrs['target_temp_low'],
-                            'target_temp_high': attrs['target_temp_high'],
-                            'current_temperature': attrs['current_temperature'],
-                            'hvac_modes': attrs['hvac_modes'],
-                          },
-                        );
-                      } else {
-                        _tLog(
-                          'thermostat:get missing temperature attributes',
-                          data: {
-                            'entityId': climateEntityId,
-                            'state': s['state'],
-                            'attributeKeys': attrs.keys.toList(),
-                          },
-                        );
-                      }
-                    } else {
-                      _tLog(
-                        'thermostat:get entity state null',
-                        data: {'entityId': climateEntityId},
-                      );
-                    }
+            if (climateDevices.isNotEmpty) {
+              final deviceId = climateDevices.first['id']?.toString() ?? '';
+              climateEntityId = viewModel.getFirstClimateEntityId(deviceId);
+              if (climateEntityId != null) {
+                final s = viewModel.getEntityState(climateEntityId);
+                if (s != null) {
+                  final attrs = s['attributes'] as Map<String, dynamic>? ?? {};
+                  if (attrs.containsKey('current_temperature') ||
+                      attrs.containsKey('temperature')) {
+                    climateState = s;
+                    _tLog(
+                      'thermostat:get ok',
+                      data: {
+                        'deviceId': deviceId,
+                        'entityId': climateEntityId,
+                        'state': s['state'],
+                        'preset_mode': attrs['preset_mode'],
+                        'fan_mode': attrs['fan_mode'],
+                        'swing_mode': attrs['swing_mode'],
+                        'hvac_action': attrs['hvac_action'],
+                        'temperature': attrs['temperature'],
+                        'target_temp_low': attrs['target_temp_low'],
+                        'target_temp_high': attrs['target_temp_high'],
+                        'current_temperature': attrs['current_temperature'],
+                        'hvac_modes': attrs['hvac_modes'],
+                      },
+                    );
                   } else {
                     _tLog(
-                      'thermostat:get climateEntityId null',
-                      data: {'deviceId': deviceId},
+                      'thermostat:get missing temperature attributes',
+                      data: {
+                        'entityId': climateEntityId,
+                        'state': s['state'],
+                        'attributeKeys': attrs.keys.toList(),
+                      },
                     );
                   }
+                } else {
+                  _tLog(
+                    'thermostat:get entity state null',
+                    data: {'entityId': climateEntityId},
+                  );
                 }
-
-                // Split devices into:
-                // - sliderDevices: devices with a continuous value (brightness/position/volume/etc.)
-                // - toggleDevices: everything else (excluding climate, since thermostat is shown above)
-                final sliderDevices = devices
-                    .where((d) => _isSliderDevice(viewModel, d))
-                    .toList();
-
-                final sliderDeviceIds = sliderDevices
-                    .map((d) => d['id']?.toString())
-                    .toSet();
-
-                final toggleDevices = devices.where((d) {
-                  final deviceId = d['id']?.toString() ?? '';
-                  if (deviceId.isEmpty) return false;
-                  if (sliderDeviceIds.contains(deviceId)) return false;
-                  if (viewModel.isClimateDevice(deviceId)) return false;
-                  return true;
-                }).toList();
-
-                return Column(
-                  children: [
-                    _Header(
-                      title: widget.areaName,
-                      subtitle:
-                          '$activeCount device${activeCount == 1 ? '' : 's'} are active now',
-                      onBack: () => Navigator.of(context).pop(),
-                    ),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: ResponsiveUtils.getResponsiveHorizontalPadding(context),
-                        child: Column(
-                          children: [
-                            SizedBox(
-                              height: ResponsiveUtils.getResponsiveSpacing(
-                                context,
-                                AppSpacing.s12,
-                              ),
-                            ),
-                            _buildThermostatSection(
-                              viewModel: viewModel,
-                              climateState: climateState,
-                              climateEntityId: climateEntityId,
-                            ),
-                            SizedBox(
-                              height: ResponsiveUtils.getResponsiveSpacing(
-                                context,
-                                AppSpacing.s12,
-                              ),
-                            ),
-                            if (sliderDevices.isNotEmpty)
-                              _SliderDevicesGrid(devices: sliderDevices),
-                            SizedBox(
-                              height: ResponsiveUtils.getResponsiveSpacing(
-                                context,
-                                AppSpacing.s16,
-                              ),
-                            ),
-                            _DevicesGridHeader(onAdd: onAdd),
-                            SizedBox(
-                              height: ResponsiveUtils.getResponsiveSpacing(
-                                context,
-                                AppSpacing.s12,
-                              ),
-                            ),
-                            if (toggleDevices.length > 1)
-                              _ToggleDevicesGrid(
-                                devices: toggleDevices,
-                                onAdd: onAdd,
-                              )
-                            else
-                              _ToggleDevicesRow(
-                                devices: toggleDevices,
-                                onAdd: onAdd,
-                              ),
-                            SizedBox(
-                              height: ResponsiveUtils.getResponsiveSpacing(
-                                context,
-                                AppSpacing.s8,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (climateEntityId != null)
-                      _ThermostatModesBar(
-                        viewModel: viewModel,
-                        climateState: climateState,
-                      ),
-                    const BottomNavigationWidget(currentIndex: 0),
-                  ],
+              } else {
+                _tLog(
+                  'thermostat:get climateEntityId null',
+                  data: {'deviceId': deviceId},
                 );
+              }
+            }
+
+            // Split devices into:
+            // - sliderDevices: devices with a continuous value (brightness/position/volume/etc.)
+            // - toggleDevices: everything else (excluding climate, since thermostat is shown above)
+            final sliderDevices = devices
+                .where((d) => _isSliderDevice(viewModel, d))
+                .toList();
+
+            final sliderDeviceIds = sliderDevices
+                .map((d) => d['id']?.toString())
+                .toSet();
+
+            final toggleDevices = devices.where((d) {
+              final deviceId = d['id']?.toString() ?? '';
+              if (deviceId.isEmpty) return false;
+              if (sliderDeviceIds.contains(deviceId)) return false;
+              if (viewModel.isClimateDevice(deviceId)) return false;
+              return true;
+            }).toList();
+
+            return Column(
+              children: [
+                _Header(
+                  title: widget.areaName,
+                  subtitle:
+                      '$activeCount device${activeCount == 1 ? '' : 's'} are active now',
+                  onBack: () => Navigator.of(context).pop(),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: ResponsiveUtils.getResponsiveHorizontalPadding(
+                      context,
+                    ),
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s12,
+                          ),
+                        ),
+                        _buildThermostatSection(
+                          viewModel: viewModel,
+                          climateState: climateState,
+                          climateEntityId: climateEntityId,
+                        ),
+                        SizedBox(
+                          height: ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s12,
+                          ),
+                        ),
+                        if (sliderDevices.isNotEmpty)
+                          _SliderDevicesGrid(devices: sliderDevices),
+                        SizedBox(
+                          height: ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s16,
+                          ),
+                        ),
+                        _DevicesGridHeader(onAdd: onAdd),
+                        SizedBox(
+                          height: ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s12,
+                          ),
+                        ),
+                        if (toggleDevices.length > 1)
+                          _ToggleDevicesGrid(
+                            devices: toggleDevices,
+                            onAdd: onAdd,
+                          )
+                        else
+                          _ToggleDevicesRow(
+                            devices: toggleDevices,
+                            onAdd: onAdd,
+                          ),
+                        SizedBox(
+                          height: ResponsiveUtils.getResponsiveSpacing(
+                            context,
+                            AppSpacing.s8,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (climateEntityId != null)
+                  _ThermostatModesBar(
+                    viewModel: viewModel,
+                    climateState: climateState,
+                  ),
+                const BottomNavigationWidget(currentIndex: 0),
+              ],
+            );
           },
         ),
       ),
@@ -1178,7 +1178,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final tempUnit = '°F'; // Default to Fahrenheit, can be made configurable
 
     // Requested: white gauge background + black text inside the circle.
-    const dialBgColor = Colors.white;
+    const dialBgColor = Colors.transparent;
     const dialTextColor = Colors.black;
 
     // Helper function to build temperature text with superscript unit (like registered trademark without circle)
@@ -2660,7 +2660,8 @@ class _ThermostatModesBar extends StatelessWidget {
       alpha: 0.7,
     );
 
-    final attributes = climateState?['attributes'] as Map<String, dynamic>? ?? {};
+    final attributes =
+        climateState?['attributes'] as Map<String, dynamic>? ?? {};
     final hvacMode = climateState?['state']?.toString().toLowerCase() ?? 'off';
     final presetMode = attributes['preset_mode']?.toString().toLowerCase();
     final fanMode = attributes['fan_mode']?.toString().toLowerCase();
