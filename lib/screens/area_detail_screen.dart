@@ -2704,7 +2704,7 @@ class _ThermostatModePill extends StatelessWidget {
         padding: EdgeInsets.symmetric(
           horizontal: ResponsiveUtils.getResponsiveSpacing(
             context,
-            AppSpacing.s6,
+            AppSpacing.s2,
           ),
         ),
         child: Row(
