@@ -2635,8 +2635,9 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
     final isFanSelected = selectedPill == 'fan';
     final isEcoSelected = selectedPill == 'eco';
     final isSwingSelected = selectedPill == 'swing_auto';
+    final isBusy = _pending != null;
 
-    bool _pendingSatisfied() {
+    bool pendingSatisfiedLocal() {
       final p = _pending;
       if (p == null) return true;
       bool ok = true;
@@ -2651,7 +2652,7 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
 
     if (_pending != null) {
       final elapsed = DateTime.now().difference(_pending!.startedAt);
-      final done = _pendingSatisfied();
+      final done = pendingSatisfiedLocal();
       final timedOut = elapsed > const Duration(seconds: 8);
       if (done || timedOut) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -2802,11 +2803,19 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
                   label: 'Auto',
                   selected: isHvacAutoSelected,
                   isLoading: _pending?.pill == 'auto',
+                  enabled: !isBusy,
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
                   onTap: () {
                     final entityId = climateEntityId;
+                    if (_pending != null) {
+                      _tLog(
+                        'thermostat:tap pill blocked (pending)',
+                        data: {'pill': 'auto', 'pending': _pending!.pill},
+                      );
+                      return;
+                    }
                     _tLog(
                       'thermostat:tap pill',
                       data: {'pill': 'auto', 'entityId': entityId},
@@ -2838,16 +2847,36 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
                         expectedFanMode: clearFanTo,
                       );
                     });
-                    viewModel.callClimateService(
-                      entityId,
-                      'set_hvac_mode',
-                      {'hvac_mode': 'heat_cool'},
-                    );
-                    viewModel.callClimateService(
-                      entityId,
-                      'set_fan_mode',
-                      {'fan_mode': clearFanTo},
-                    );
+                    () async {
+                      final ok1 = await viewModel.callClimateService(
+                        entityId,
+                        'set_hvac_mode',
+                        {'hvac_mode': 'heat_cool'},
+                      );
+                      _tLog(
+                        'thermostat:service result',
+                        data: {
+                          'pill': 'auto',
+                          'service': 'set_hvac_mode',
+                          'ok': ok1,
+                          'hvac_mode': 'heat_cool',
+                        },
+                      );
+                      final ok2 = await viewModel.callClimateService(
+                        entityId,
+                        'set_fan_mode',
+                        {'fan_mode': clearFanTo},
+                      );
+                      _tLog(
+                        'thermostat:service result',
+                        data: {
+                          'pill': 'auto',
+                          'service': 'set_fan_mode',
+                          'ok': ok2,
+                          'fan_mode': clearFanTo,
+                        },
+                      );
+                    }();
                   },
                 ),
               ),
@@ -2861,11 +2890,19 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
                   label: 'Fan',
                   selected: isFanSelected,
                   isLoading: _pending?.pill == 'fan',
+                  enabled: !isBusy,
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
                   onTap: () {
                     final entityId = climateEntityId;
+                    if (_pending != null) {
+                      _tLog(
+                        'thermostat:tap pill blocked (pending)',
+                        data: {'pill': 'fan', 'pending': _pending!.pill},
+                      );
+                      return;
+                    }
                     _tLog(
                       'thermostat:tap pill',
                       data: {
@@ -2896,11 +2933,6 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
                     } else {
                       next = 'auto';
                     }
-                    viewModel.callClimateService(
-                      entityId,
-                      'set_fan_mode',
-                      {'fan_mode': next},
-                    );
                     setState(() {
                       _pending = _PendingModeChange(
                         pill: 'fan',
@@ -2908,6 +2940,23 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
                         expectedFanMode: next,
                       );
                     });
+                    () async {
+                      final ok = await viewModel.callClimateService(
+                        entityId,
+                        'set_fan_mode',
+                        {'fan_mode': next},
+                      );
+                      _tLog(
+                        'thermostat:service result',
+                        data: {
+                          'pill': 'fan',
+                          'service': 'set_fan_mode',
+                          'ok': ok,
+                          'fan_mode': next,
+                          'fan_modes': attributes['fan_modes'],
+                        },
+                      );
+                    }();
                   },
                 ),
               ),
@@ -2921,11 +2970,19 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
                   label: 'Eco',
                   selected: isEcoSelected,
                   isLoading: _pending?.pill == 'eco',
+                  enabled: !isBusy,
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
                   onTap: () {
                     final entityId = climateEntityId;
+                    if (_pending != null) {
+                      _tLog(
+                        'thermostat:tap pill blocked (pending)',
+                        data: {'pill': 'eco', 'pending': _pending!.pill},
+                      );
+                      return;
+                    }
                     _tLog(
                       'thermostat:tap pill',
                       data: {
@@ -2942,6 +2999,14 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
                                 .toList() ??
                             const <String>[];
                     final hasEco = presetModes.contains('eco') || presetModes.isEmpty;
+                    _tLog(
+                      'thermostat:eco support',
+                      data: {
+                        'entityId': entityId,
+                        'preset_modes': attributes['preset_modes'],
+                        'hasEco': hasEco,
+                      },
+                    );
                     if (!hasEco) return;
 
                     final next = (presetMode == 'eco') ? 'none' : 'eco';
@@ -2972,18 +3037,38 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
                         expectedFanMode: turningOn ? clearFanTo : null,
                       );
                     });
-                    viewModel.callClimateService(
-                      entityId,
-                      'set_preset_mode',
-                      {'preset_mode': next},
-                    );
-                    if (turningOn) {
-                      viewModel.callClimateService(
+                    () async {
+                      final ok1 = await viewModel.callClimateService(
                         entityId,
-                        'set_fan_mode',
-                        {'fan_mode': clearFanTo},
+                        'set_preset_mode',
+                        {'preset_mode': next},
                       );
-                    }
+                      _tLog(
+                        'thermostat:service result',
+                        data: {
+                          'pill': 'eco',
+                          'service': 'set_preset_mode',
+                          'ok': ok1,
+                          'preset_mode': next,
+                        },
+                      );
+                      if (turningOn) {
+                        final ok2 = await viewModel.callClimateService(
+                          entityId,
+                          'set_fan_mode',
+                          {'fan_mode': clearFanTo},
+                        );
+                        _tLog(
+                          'thermostat:service result',
+                          data: {
+                            'pill': 'eco',
+                            'service': 'set_fan_mode',
+                            'ok': ok2,
+                            'fan_mode': clearFanTo,
+                          },
+                        );
+                      }
+                    }();
                   },
                 ),
               ),
@@ -2997,11 +3082,19 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
                   label: 'Auto',
                   selected: isSwingSelected,
                   isLoading: _pending?.pill == 'swing_auto',
+                  enabled: !isBusy,
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
                   onTap: () {
                     final entityId = climateEntityId;
+                    if (_pending != null) {
+                      _tLog(
+                        'thermostat:tap pill blocked (pending)',
+                        data: {'pill': 'swing_auto', 'pending': _pending!.pill},
+                      );
+                      return;
+                    }
                     _tLog(
                       'thermostat:tap pill',
                       data: {
@@ -3054,18 +3147,39 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
                         expectedFanMode: turningOn ? clearFanTo : null,
                       );
                     });
-                    viewModel.callClimateService(
-                      entityId,
-                      'set_swing_mode',
-                      {'swing_mode': next},
-                    );
-                    if (turningOn) {
-                      viewModel.callClimateService(
+                    () async {
+                      final ok1 = await viewModel.callClimateService(
                         entityId,
-                        'set_fan_mode',
-                        {'fan_mode': clearFanTo},
+                        'set_swing_mode',
+                        {'swing_mode': next},
                       );
-                    }
+                      _tLog(
+                        'thermostat:service result',
+                        data: {
+                          'pill': 'swing_auto',
+                          'service': 'set_swing_mode',
+                          'ok': ok1,
+                          'swing_mode': next,
+                          'swing_modes': attributes['swing_modes'],
+                        },
+                      );
+                      if (turningOn) {
+                        final ok2 = await viewModel.callClimateService(
+                          entityId,
+                          'set_fan_mode',
+                          {'fan_mode': clearFanTo},
+                        );
+                        _tLog(
+                          'thermostat:service result',
+                          data: {
+                            'pill': 'swing_auto',
+                            'service': 'set_fan_mode',
+                            'ok': ok2,
+                            'fan_mode': clearFanTo,
+                          },
+                        );
+                      }
+                    }();
                   },
                 ),
               ),
@@ -3085,6 +3199,7 @@ class _ThermostatModePill extends StatelessWidget {
   final String label;
   final bool selected;
   final bool isLoading;
+  final bool enabled;
   final Color selectedBg;
   final Color unselectedBorder;
   final Color unselectedText;
@@ -3098,6 +3213,7 @@ class _ThermostatModePill extends StatelessWidget {
     required this.label,
     required this.selected,
     this.isLoading = false,
+    this.enabled = true,
     required this.selectedBg,
     required this.unselectedBorder,
     required this.unselectedText,
@@ -3109,9 +3225,11 @@ class _ThermostatModePill extends StatelessWidget {
     final bg = selected ? selectedBg : AppTheme.backgroundWhite;
     final fg = selected ? AppTheme.textWhite : unselectedText;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
+    return Opacity(
+      opacity: enabled ? 1.0 : 0.6,
+      child: GestureDetector(
+        onTap: enabled ? onTap : null,
+        child: Container(
         height: height,
         decoration: BoxDecoration(
           color: bg,
@@ -3163,6 +3281,7 @@ class _ThermostatModePill extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );
