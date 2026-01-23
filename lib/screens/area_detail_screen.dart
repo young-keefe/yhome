@@ -327,8 +327,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
         left: MediaQuery.of(context).size.width * 0.04, // 2% margin on left
         right: MediaQuery.of(context).size.width * 0.04, // 2% margin on right
       ),
-      width: MediaQuery.of(context).size.width * 0.90, // 92% of screen width
-      height: MediaQuery.of(context).size.height * 0.34, // 40% of screen height
+      width: MediaQuery.of(context).size.width * 0.98, // 98% of screen width
+      height: MediaQuery.of(context).size.height * 0.3, // 40% of screen height
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
@@ -1177,6 +1177,10 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     // Home Assistant typically stores unit in entity attributes or uses system default
     final tempUnit = '°F'; // Default to Fahrenheit, can be made configurable
 
+    // Requested: white gauge background + black text inside the circle.
+    const dialBgColor = Colors.white;
+    const dialTextColor = Colors.black;
+
     // Helper function to build temperature text with superscript unit (like registered trademark without circle)
     Widget buildTemperatureText(
       double temperature, {
@@ -1244,9 +1248,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           width: MediaQuery.of(context).size.height * 0.32,
           height: MediaQuery.of(context).size.height * 0.32,
           decoration: BoxDecoration(
-            color: thermostatState < 1
-                ? getThemoStateDialOFFBGColor()
-                : AppTheme.thermostatRadialBGColor,
+            color: dialBgColor,
             shape: BoxShape.circle,
             border: Border.all(
               color: thermostatState < 1
@@ -1256,6 +1258,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
             ),
           ),
           child: SfRadialGauge(
+            backgroundColor: dialBgColor,
             axes: <RadialAxis>[
               RadialAxis(
                 minimum: minTemp,
@@ -1470,9 +1473,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       widget: Text(
                         hvacAction.toUpperCase(),
                         style: TextStyle(
-                          color: thermostatState < 1
-                              ? getThemoStateOffColor()
-                              : AppTheme.thermostatDialColor,
+                          color: dialTextColor,
                           fontSize: MediaQuery.of(context).size.height * 0.024,
                           fontWeight: FontWeight.normal,
                         ),
@@ -1488,9 +1489,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         children: [
                           Icon(
                             Icons.thermostat,
-                            color: thermostatState < 1
-                                ? getThemoStateOffColor()
-                                : AppTheme.thermostatDialColor,
+                            color: dialTextColor,
                             size: MediaQuery.of(context).size.height * 0.022,
                           ),
                           SizedBox(width: 6),
@@ -1499,9 +1498,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                             fontSize:
                                 MediaQuery.of(context).size.height * 0.025,
                             fontWeight: FontWeight.bold,
-                            color: thermostatState < 1
-                                ? getThemoStateOffColor()
-                                : AppTheme.thermostatDialColor,
+                            color: dialTextColor,
                           ),
                         ],
                       ),
@@ -1513,9 +1510,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       widget: Text(
                         'OFF',
                         style: TextStyle(
-                          color: thermostatState < 1
-                              ? getThemoStateOffColor()
-                              : AppTheme.thermostatDialColor,
+                          color: dialTextColor,
                           fontSize: MediaQuery.of(context).size.height * 0.052,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1531,10 +1526,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       widget: Text(
                         hvacAction.toUpperCase(),
                         style: TextStyle(
-                          color: thermostatState < 1
-                              ? getThemoStateOffColor()
-                              : AppTheme.thermostatDialColor,
-                          fontSize: MediaQuery.of(context).size.height * 0.024,
+                          color: dialTextColor,
+                          fontSize: MediaQuery.of(context).size.height * 0.012,
                           fontWeight: FontWeight.normal,
                         ),
                       ),
@@ -1549,10 +1542,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         children: [
                           Icon(
                             Icons.thermostat,
-                            color: thermostatState < 1
-                                ? getThemoStateOffColor()
-                                : AppTheme.thermostatDialColor,
-                            size: MediaQuery.of(context).size.height * 0.022,
+                            color: dialTextColor,
+                            size: MediaQuery.of(context).size.height * 0.012,
                           ),
                           SizedBox(width: 6),
                           buildTemperatureText(
@@ -1560,9 +1551,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                             fontSize:
                                 MediaQuery.of(context).size.height * 0.022,
                             fontWeight: FontWeight.normal,
-                            color: thermostatState < 1
-                                ? getThemoStateOffColor()
-                                : AppTheme.thermostatDialColor,
+                            color: dialTextColor,
                           ),
                         ],
                       ),
@@ -1575,9 +1564,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         targetTemp,
                         fontSize: MediaQuery.of(context).size.height * 0.055,
                         fontWeight: FontWeight.bold,
-                        color: thermostatState < 1
-                            ? getThemoStateOffColor()
-                            : AppTheme.thermostatDialColor,
+                        color: dialTextColor,
                       ),
                     ),
                   ]
@@ -1590,9 +1577,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       widget: Text(
                         hvacAction.toUpperCase(),
                         style: TextStyle(
-                          color: thermostatState < 1
-                              ? getThemoStateOffColor()
-                              : AppTheme.thermostatDialColor,
+                          color: dialTextColor,
                           fontSize: MediaQuery.of(context).size.height * 0.024,
                           fontWeight: FontWeight.normal,
                         ),
@@ -1608,9 +1593,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         children: [
                           Icon(
                             Icons.thermostat,
-                            color: thermostatState < 1
-                                ? getThemoStateOffColor()
-                                : AppTheme.thermostatDialColor,
+                            color: dialTextColor,
                             size: MediaQuery.of(context).size.height * 0.022,
                           ),
                           SizedBox(width: 6),
@@ -1619,9 +1602,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                             fontSize:
                                 MediaQuery.of(context).size.height * 0.022,
                             fontWeight: FontWeight.normal,
-                            color: thermostatState < 1
-                                ? getThemoStateOffColor()
-                                : AppTheme.thermostatDialColor,
+                            color: dialTextColor,
                           ),
                         ],
                       ),
@@ -1640,9 +1621,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                             fontSize:
                                 MediaQuery.of(context).size.height * 0.038,
                             fontWeight: FontWeight.bold,
-                            color: thermostatState < 1
-                                ? getThemoStateOffColor()
-                                : AppTheme.thermostatDialColor,
+                            color: dialTextColor,
                           ),
                           SizedBox(width: 12),
                           // High target temp
@@ -1651,9 +1630,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                             fontSize:
                                 MediaQuery.of(context).size.height * 0.038,
                             fontWeight: FontWeight.bold,
-                            color: thermostatState < 1
-                                ? getThemoStateOffColor()
-                                : AppTheme.thermostatDialColor.withOpacity(0.7),
+                            color: dialTextColor,
                           ),
                         ],
                       ),
