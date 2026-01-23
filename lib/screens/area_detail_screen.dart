@@ -99,9 +99,37 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       body: SafeArea(
         child: Consumer<DashboardViewModel>(
           builder: (context, viewModel, child) {
-            final devices = _expandVirtualLightDevices(
-              viewModel,
-              viewModel.getDevicesForArea(widget.areaId),
+            final rawDevices = viewModel.getDevicesForArea(widget.areaId);
+            final devices = _expandVirtualLightDevices(viewModel, rawDevices);
+
+            _tLog(
+              'devices:list (area_detail)',
+              data: {
+                'areaId': widget.areaId,
+                'areaName': widget.areaName,
+                'rawCount': rawDevices.length,
+                'expandedCount': devices.length,
+                'expanded': devices.take(30).map((d) {
+                  final deviceId = d['id']?.toString() ?? '';
+                  final key = _deviceKey(d);
+                  final entityId = _effectiveEntityId(viewModel, d);
+                  final entityState =
+                      entityId != null ? viewModel.getEntityState(entityId) : null;
+                  final state = entityState != null
+                      ? entityState['state']?.toString()
+                      : null;
+                  return {
+                    'key': key,
+                    'id': deviceId,
+                    'name': AreaDetailScreen._deviceName(d),
+                    'area_id': d['area_id'],
+                    'is_virtual': d['_is_virtual'] == true,
+                    'light_entity_id': d['_light_entity_id'],
+                    'entityId': entityId,
+                    'state': state,
+                  };
+                }).toList(),
+              },
             );
             final activeCount = _countActiveDevices(viewModel, devices);
             final onAdd = () {
@@ -196,6 +224,17 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               if (viewModel.isClimateDevice(deviceId)) return false;
               return true;
             }).toList();
+
+            _tLog(
+              'devices:split (area_detail)',
+              data: {
+                'areaId': widget.areaId,
+                'sliderCount': sliderDevices.length,
+                'toggleCount': toggleDevices.length,
+                'sliderKeys': sliderDevices.take(30).map(_deviceKey).toList(),
+                'toggleKeys': toggleDevices.take(30).map(_deviceKey).toList(),
+              },
+            );
 
             return Column(
               children: [

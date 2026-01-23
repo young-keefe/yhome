@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
@@ -39,6 +41,14 @@ class _DashboardScreenContent extends StatefulWidget {
 
 class _DashboardScreenContentState extends State<_DashboardScreenContent>
     with WidgetsBindingObserver {
+  void _dLog(String message, {Map<String, Object?>? data}) {
+    if (!kDebugMode) return;
+    developer.log(
+      data == null ? message : '$message | $data',
+      name: 'Dashboard/Devices',
+    );
+  }
+
   double _lowTemp = 17;
   double _highTemp = 29;
   String _activePointer = 'low'; // 'low' or 'high'
@@ -2983,6 +2993,74 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 }
               }
             }
+
+            // Debug: log the final device list (including virtual lights) so we can compare
+            // with AreaDetailScreen.
+            _dLog(
+              'devices:list (old_dashboard)',
+              data: {
+                'selectedAreaIds': selectedAreaIds,
+                'allDevicesCount': allDevicesList.length,
+                'filteredDevicesCount': devices.length,
+                'virtualDevicesCount': virtualDevices.length,
+                'nonSwitchCount': nonSwitchDevices.length,
+                'switchCount': switchDevices.length,
+                'nonSwitch': nonSwitchDevices.take(30).map((d) {
+                  final deviceId = d['id']?.toString() ?? '';
+                  final lightEntityId = d['_light_entity_id']?.toString();
+                  final key = (lightEntityId != null && lightEntityId.isNotEmpty)
+                      ? lightEntityId
+                      : deviceId;
+                  final entityId = (lightEntityId != null && lightEntityId.isNotEmpty)
+                      ? lightEntityId
+                      : viewModel.getPrimaryEntityId(deviceId);
+                  final entityState =
+                      entityId != null ? viewModel.getEntityState(entityId) : null;
+                  final state = entityState != null
+                      ? entityState['state']?.toString()
+                      : null;
+                  return {
+                    'key': key,
+                    'id': deviceId,
+                    'name': d['name_by_user']?.toString() ??
+                        d['name']?.toString() ??
+                        'Device',
+                    'area_id': d['area_id'],
+                    'is_virtual': d['_is_virtual'] == true,
+                    'light_entity_id': lightEntityId,
+                    'entityId': entityId,
+                    'state': state,
+                  };
+                }).toList(),
+                'switch': switchDevices.take(30).map((d) {
+                  final deviceId = d['id']?.toString() ?? '';
+                  final lightEntityId = d['_light_entity_id']?.toString();
+                  final key = (lightEntityId != null && lightEntityId.isNotEmpty)
+                      ? lightEntityId
+                      : deviceId;
+                  final entityId = (lightEntityId != null && lightEntityId.isNotEmpty)
+                      ? lightEntityId
+                      : viewModel.getPrimaryEntityId(deviceId);
+                  final entityState =
+                      entityId != null ? viewModel.getEntityState(entityId) : null;
+                  final state = entityState != null
+                      ? entityState['state']?.toString()
+                      : null;
+                  return {
+                    'key': key,
+                    'id': deviceId,
+                    'name': d['name_by_user']?.toString() ??
+                        d['name']?.toString() ??
+                        'Device',
+                    'area_id': d['area_id'],
+                    'is_virtual': d['_is_virtual'] == true,
+                    'light_entity_id': lightEntityId,
+                    'entityId': entityId,
+                    'state': state,
+                  };
+                }).toList(),
+              },
+            );
 
             // If no devices to show after processing, show empty message
             if (switchDevices.isEmpty && nonSwitchDevices.isEmpty) {
