@@ -1206,12 +1206,15 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final circleSize = MediaQuery.of(context).size.height * 0.28;
     // Ensure a visible gap between the inner-circle glow and the outer arcs.
     // gaugeSize is computed from circleSize + (shadow gap + arc thickness + thumb radius) * 2.
-    final gapAfterShadow =
-        ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12);
-    const arcThickness = 3.0;
+    final gapAfterShadow = ResponsiveUtils.getResponsiveSpacing(
+      context,
+      AppSpacing.s12,
+    );
+    const arcThickness = 4.0;
     const thumbDiameter = 16.0;
     final gaugeSize =
-        circleSize + ((gapAfterShadow + arcThickness + (thumbDiameter / 2)) * 2);
+        circleSize +
+        ((gapAfterShadow + arcThickness + (thumbDiameter / 2)) * 2);
 
     const redArc = Color(0xFFD9534F);
     const blueArc = Color(0xFF2E8BC5);
@@ -1299,8 +1302,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       startValue: targetTempHigh,
                       endValue: maxTemp,
                       color: blueArc,
-                      startWidth: arcThickness,
-                      endWidth: arcThickness * 3.0,
+                      startWidth: arcThickness * 3.0,
+                      endWidth: arcThickness,
                     ),
                   ] else if (hvacMode == 'heat') ...[
                     GaugeRange(
@@ -1315,8 +1318,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       startValue: targetTemp,
                       endValue: maxTemp,
                       color: blueArc,
-                      startWidth: arcThickness,
-                      endWidth: arcThickness * 3.0,
+                      startWidth: arcThickness * 3.0,
+                      endWidth: arcThickness,
                     ),
                   ],
                 ],
@@ -1400,15 +1403,19 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 // Gradient-like glow: inner (CCE7F1) -> outer (DCF2F6)
                 BoxShadow(
                   color: const Color(0xFFCCE7F1).withValues(alpha: 0.95),
-                  blurRadius:
-                      ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+                  blurRadius: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s16,
+                  ),
                   spreadRadius: 2,
                   offset: const Offset(0, 0),
                 ),
                 BoxShadow(
                   color: const Color(0xFFDCF2F6).withValues(alpha: 0.85),
-                  blurRadius:
-                      ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+                  blurRadius: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s24,
+                  ),
                   spreadRadius: 6,
                   offset: const Offset(0, 0),
                 ),
@@ -1544,15 +1551,17 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                                       boxShadow: [
                                         // Match inner-circle glow: CCE7F1 -> DCF2F6, outer spread (width) 6
                                         BoxShadow(
-                                          color: const Color(0xFFCCE7F1)
-                                              .withValues(alpha: 0.95),
+                                          color: const Color(
+                                            0xFFCCE7F1,
+                                          ).withValues(alpha: 0.95),
                                           blurRadius: s * 0.10,
                                           spreadRadius: 2,
                                           offset: Offset(0, s * 0.03),
                                         ),
                                         BoxShadow(
-                                          color: const Color(0xFFDCF2F6)
-                                              .withValues(alpha: 0.85),
+                                          color: const Color(
+                                            0xFFDCF2F6,
+                                          ).withValues(alpha: 0.85),
                                           blurRadius: s * 0.14,
                                           spreadRadius: 6,
                                           offset: Offset(0, s * 0.05),
