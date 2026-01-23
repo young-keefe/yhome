@@ -382,20 +382,13 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
         right: MediaQuery.of(context).size.width * 0.04, // 2% margin on right
       ),
       width: MediaQuery.of(context).size.width * 0.98, // 98% of screen width
-      height: MediaQuery.of(context).size.height * 0.33, // 40% of screen height
       decoration: BoxDecoration(color: Colors.transparent),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          // Center Circular Thermostat Control
-          Center(
-            child: _buildCircularThermostatControl(
-              climateState,
-              climateEntityId,
-              viewModel,
-            ),
-          ),
-        ],
+      child: Center(
+        child: _buildCircularThermostatControl(
+          climateState,
+          climateEntityId,
+          viewModel,
+        ),
       ),
     );
   }
@@ -1210,8 +1203,15 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     // - Outer gauge arcs (ranges + draggable thumbs) sit OUTSIDE the inner circle shadow.
     // - Inner circle has NO border, with a soft glow (~16px gap) and in-circle controls.
 
-    final gaugeSize = MediaQuery.of(context).size.height * 0.35;
     final circleSize = MediaQuery.of(context).size.height * 0.28;
+    // Ensure a visible gap between the inner-circle glow and the outer arcs.
+    // gaugeSize is computed from circleSize + (shadow gap + arc thickness + thumb radius) * 2.
+    final gapAfterShadow =
+        ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16);
+    const arcThickness = 16.0;
+    const thumbDiameter = 34.0;
+    final gaugeSize =
+        circleSize + ((gapAfterShadow + arcThickness + (thumbDiameter / 2)) * 2);
 
     const redArc = Color(0xFFD9534F);
     const blueArc = Color(0xFF2E8BC5);
