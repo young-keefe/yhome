@@ -1,3 +1,6 @@
+import 'dart:developer' as developer;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
@@ -30,6 +33,14 @@ class AreaDetailScreen extends StatefulWidget {
 }
 
 class _AreaDetailScreenState extends State<AreaDetailScreen> {
+  void _tLog(String message, {Map<String, Object?>? data}) {
+    if (!kDebugMode) return;
+    developer.log(
+      data == null ? message : '$message | $data',
+      name: 'AreaDetail/Thermostat',
+    );
+  }
+
   // Thermostat UI state (mirrors DashboardScreen so we can share styling/logic)
   double _lowTemp = 17;
   double _highTemp = 29;
@@ -74,26 +85,19 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    // Keep status bar styling consistent with LoginScreen.
+    AppTheme.updateStatusBarStyle();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.backgroundWhite,
       body: SafeArea(
-        child: Stack(
-          children: [
-            // Soft background glow like the design.
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [const Color(0xFFEAF7FF), AppTheme.backgroundWhite],
-                  ),
-                ),
-              ),
-            ),
-            Consumer<DashboardViewModel>(
-              builder: (context, viewModel, child) {
+        child: Consumer<DashboardViewModel>(
+          builder: (context, viewModel, child) {
                 final devices = viewModel.getDevicesForArea(widget.areaId);
                 final activeCount = _countActiveDevices(viewModel, devices);
                 final onAdd = () {
@@ -112,6 +116,17 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                   return deviceId.isNotEmpty &&
                       viewModel.isClimateDevice(deviceId);
                 }).toList();
+
+                _tLog(
+                  'thermostat:get start',
+                  data: {
+                    'areaId': widget.areaId,
+                    'areaName': widget.areaName,
+                    'devicesInArea': devices.length,
+                    'climateDevicesInArea': climateDevices.length,
+                  },
+                );
+
                 if (climateDevices.isNotEmpty) {
                   final deviceId = climateDevices.first['id']?.toString() ?? '';
                   climateEntityId = viewModel.getFirstClimateEntityId(deviceId);
@@ -123,8 +138,44 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       if (attrs.containsKey('current_temperature') ||
                           attrs.containsKey('temperature')) {
                         climateState = s;
+                        _tLog(
+                          'thermostat:get ok',
+                          data: {
+                            'deviceId': deviceId,
+                            'entityId': climateEntityId,
+                            'state': s['state'],
+                            'preset_mode': attrs['preset_mode'],
+                            'fan_mode': attrs['fan_mode'],
+                            'swing_mode': attrs['swing_mode'],
+                            'hvac_action': attrs['hvac_action'],
+                            'temperature': attrs['temperature'],
+                            'target_temp_low': attrs['target_temp_low'],
+                            'target_temp_high': attrs['target_temp_high'],
+                            'current_temperature': attrs['current_temperature'],
+                            'hvac_modes': attrs['hvac_modes'],
+                          },
+                        );
+                      } else {
+                        _tLog(
+                          'thermostat:get missing temperature attributes',
+                          data: {
+                            'entityId': climateEntityId,
+                            'state': s['state'],
+                            'attributeKeys': attrs.keys.toList(),
+                          },
+                        );
                       }
+                    } else {
+                      _tLog(
+                        'thermostat:get entity state null',
+                        data: {'entityId': climateEntityId},
+                      );
                     }
+                  } else {
+                    _tLog(
+                      'thermostat:get climateEntityId null',
+                      data: {'deviceId': deviceId},
+                    );
                   }
                 }
 
@@ -157,12 +208,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                     ),
                     Expanded(
                       child: SingleChildScrollView(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s20,
-                          ),
-                        ),
+                        padding: ResponsiveUtils.getResponsiveHorizontalPadding(context),
                         child: Column(
                           children: [
                             SizedBox(
@@ -225,9 +271,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                     const BottomNavigationWidget(currentIndex: 0),
                   ],
                 );
-              },
-            ),
-          ],
+          },
         ),
       ),
     );
@@ -278,8 +322,6 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
   }) {
     // Determine thermostat state from climate entity
     final hvacMode = climateState?['state']?.toString().toLowerCase() ?? 'off';
-    final isOn = hvacMode != 'off' && hvacMode != 'unavailable';
-    final currentThermostatState = isOn ? 1 : 0;
 
     return Container(
       margin: EdgeInsets.only(
@@ -290,43 +332,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       width: MediaQuery.of(context).size.width * 0.92, // 92% of screen width
       height: MediaQuery.of(context).size.height * 0.4, // 40% of screen height
       decoration: BoxDecoration(
-        color: currentThermostatState < 1
-            ? getThemoStateOffBGColor()
-            : AppTheme.thermostatBgColor,
+        color: AppTheme.backgroundWhite,
         borderRadius: BorderRadius.circular(AppSpacing.s24),
       ),
       child: Stack(
         children: [
-          // Horizontal divider line (middle)
-          Positioned(
-            top: MediaQuery.of(context).size.height * 0.21, // Half of 40%
-            left: 0,
-            right: 0,
-            child: Container(
-              height: 1,
-              color: currentThermostatState < 1
-                  ? AppTheme.thermostatNAElementsColor
-                  : AppTheme.isDarkMode
-                  ? AppTheme.textColor.withOpacity(0.2)
-                  : AppTheme.textFieldBorderColor.withOpacity(0.3),
-            ),
-          ),
-
-          // Vertical divider line (middle)
-          Positioned(
-            left: MediaQuery.of(context).size.width * 0.46,
-            top: 0,
-            bottom: 0,
-            child: Container(
-              width: 1,
-              color: currentThermostatState < 1
-                  ? AppTheme.thermostatNAElementsColor
-                  : AppTheme.isDarkMode
-                  ? AppTheme.textColor.withOpacity(0.2)
-                  : AppTheme.textFieldBorderColor.withOpacity(0.3),
-            ),
-          ),
-
           // Center Circular Thermostat Control
           Positioned(
             top:
@@ -731,6 +741,15 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       behavior: HitTestBehavior.opaque,
       onTap: () {
         if (!isActive) {
+          _tLog(
+            'thermostat:set hvac_mode',
+            data: {
+              'entityId': climateEntityId,
+              'from': currentMode,
+              'to': mode,
+              'source': 'hvacCornerButton',
+            },
+          );
           viewModel.callClimateService(climateEntityId, 'set_hvac_mode', {
             'hvac_mode': mode,
           });
@@ -900,6 +919,18 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           minTemp ?? 45.0,
           maxTemp ?? 95.0,
         );
+        _tLog(
+          'thermostat:set_temperature (increment single)',
+          data: {
+            'entityId': climateEntityId,
+            'hvacMode': hvacMode,
+            'from': currentTargetTemp,
+            'to': newTemp,
+            'min': minTemp,
+            'max': maxTemp,
+            'source': 'increment',
+          },
+        );
         viewModel.callClimateService(climateEntityId, 'set_temperature', {
           'temperature': newTemp,
         });
@@ -914,6 +945,20 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
         final newHigh = (targetTempHigh + 1.0).clamp(
           newLow + 1.0,
           maxTemp ?? 95.0,
+        );
+        _tLog(
+          'thermostat:set_temperature (increment range)',
+          data: {
+            'entityId': climateEntityId,
+            'hvacMode': hvacMode,
+            'from_low': targetTempLow,
+            'from_high': targetTempHigh,
+            'to_low': newLow,
+            'to_high': newHigh,
+            'min': minTemp,
+            'max': maxTemp,
+            'source': 'increment',
+          },
         );
         viewModel.callClimateService(climateEntityId, 'set_temperature', {
           'target_temp_low': newLow,
@@ -952,6 +997,18 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           minTemp ?? 45.0,
           maxTemp ?? 95.0,
         );
+        _tLog(
+          'thermostat:set_temperature (decrement single)',
+          data: {
+            'entityId': climateEntityId,
+            'hvacMode': hvacMode,
+            'from': currentTargetTemp,
+            'to': newTemp,
+            'min': minTemp,
+            'max': maxTemp,
+            'source': 'decrement',
+          },
+        );
         viewModel.callClimateService(climateEntityId, 'set_temperature', {
           'temperature': newTemp,
         });
@@ -966,6 +1023,20 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
         final newLow = (targetTempLow - 1.0).clamp(
           minTemp ?? 45.0,
           newHigh - 1.0,
+        );
+        _tLog(
+          'thermostat:set_temperature (decrement range)',
+          data: {
+            'entityId': climateEntityId,
+            'hvacMode': hvacMode,
+            'from_low': targetTempLow,
+            'from_high': targetTempHigh,
+            'to_low': newLow,
+            'to_high': newHigh,
+            'min': minTemp,
+            'max': maxTemp,
+            'source': 'decrement',
+          },
         );
         viewModel.callClimateService(climateEntityId, 'set_temperature', {
           'target_temp_low': newLow,
@@ -1617,6 +1688,16 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                     0.07, // Left of vertical divider within container
             child: GestureDetector(
               onTap: () {
+                _tLog(
+                  'thermostat:tap decrement',
+                  data: {
+                    'entityId': climateEntityId,
+                    'hvacMode': hvacMode,
+                    'target': targetTemp,
+                    'target_low': targetTempLow,
+                    'target_high': targetTempHigh,
+                  },
+                );
                 _decrement(
                   climateEntityId: climateEntityId,
                   viewModel: viewModel,
@@ -1654,6 +1735,16 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                     0.06, // Right of vertical divider within container
             child: GestureDetector(
               onTap: () {
+                _tLog(
+                  'thermostat:tap increment',
+                  data: {
+                    'entityId': climateEntityId,
+                    'hvacMode': hvacMode,
+                    'target': targetTemp,
+                    'target_low': targetTempLow,
+                    'target_high': targetTempHigh,
+                  },
+                );
                 _increment(
                   climateEntityId: climateEntityId,
                   viewModel: viewModel,
@@ -1689,6 +1780,15 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 if (hvacMode == 'off') {
                   // Turning on - restore last mode or default to heat_cool
                   final modeToRestore = _lastHvacMode ?? 'heat_cool';
+                  _tLog(
+                    'thermostat:set hvac_mode (power on)',
+                    data: {
+                      'entityId': climateEntityId,
+                      'from': hvacMode,
+                      'to': modeToRestore,
+                      'source': 'powerButton',
+                    },
+                  );
                   viewModel.callClimateService(
                     climateEntityId,
                     'set_hvac_mode',
@@ -1697,6 +1797,15 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 } else {
                   // Turning off - save current mode and set to off
                   _lastHvacMode = hvacMode;
+                  _tLog(
+                    'thermostat:set hvac_mode (power off)',
+                    data: {
+                      'entityId': climateEntityId,
+                      'from': hvacMode,
+                      'to': 'off',
+                      'source': 'powerButton',
+                    },
+                  );
                   viewModel.callClimateService(
                     climateEntityId,
                     'set_hvac_mode',
@@ -2547,6 +2656,14 @@ class _ThermostatModesBar extends StatelessWidget {
     required this.climateState,
   });
 
+  void _tLog(String message, {Map<String, Object?>? data}) {
+    if (!kDebugMode) return;
+    developer.log(
+      data == null ? message : '$message | $data',
+      name: 'AreaDetail/Thermostat',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Match BottomNavigationWidget horizontal inset exactly.
@@ -2589,6 +2706,22 @@ class _ThermostatModesBar extends StatelessWidget {
     final isEcoSelected = presetMode == 'eco';
     final isSwingSelected =
         swingMode != null && swingMode != 'off' && swingMode != 'unknown';
+
+    _tLog(
+      'thermostat:modes selection',
+      data: {
+        'entity_state': hvacMode,
+        'preset_mode': presetMode,
+        'fan_mode': fanMode,
+        'swing_mode': swingMode,
+        'selected': {
+          'auto': isHvacAutoSelected,
+          'fan': isFanSelected,
+          'eco': isEcoSelected,
+          'swing_auto': isSwingSelected,
+        },
+      },
+    );
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -2639,7 +2772,10 @@ class _ThermostatModesBar extends StatelessWidget {
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
-                  onTap: viewModel.rotateMode,
+                  onTap: () {
+                    _tLog('thermostat:tap pill', data: {'pill': 'auto'});
+                    viewModel.rotateMode();
+                  },
                 ),
               ),
               SizedBox(width: gap),
@@ -2654,7 +2790,10 @@ class _ThermostatModesBar extends StatelessWidget {
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
-                  onTap: viewModel.rotateFanMode,
+                  onTap: () {
+                    _tLog('thermostat:tap pill', data: {'pill': 'fan'});
+                    viewModel.rotateFanMode();
+                  },
                 ),
               ),
               SizedBox(width: gap),
@@ -2669,7 +2808,10 @@ class _ThermostatModesBar extends StatelessWidget {
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
-                  onTap: viewModel.rotateOpMode,
+                  onTap: () {
+                    _tLog('thermostat:tap pill', data: {'pill': 'eco'});
+                    viewModel.rotateOpMode();
+                  },
                 ),
               ),
               SizedBox(width: gap),
@@ -2684,7 +2826,10 @@ class _ThermostatModesBar extends StatelessWidget {
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
-                  onTap: viewModel.rotateSwingMode,
+                  onTap: () {
+                    _tLog('thermostat:tap pill', data: {'pill': 'swing_auto'});
+                    viewModel.rotateSwingMode();
+                  },
                 ),
               ),
             ],
