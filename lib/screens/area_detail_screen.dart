@@ -1231,8 +1231,24 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       stops: const [0.0, 1.0],
     );
 
-    String modeLabel(String mode) {
-      switch (mode) {
+    // What to show as the center label in the thermostat circle.
+    // If the user forces fan on, show "Fan" even if hvac_mode remains heat_cool.
+    final fanMode = attributes['fan_mode']?.toString().toLowerCase();
+    final presetMode = attributes['preset_mode']?.toString().toLowerCase();
+    final swingMode = attributes['swing_mode']?.toString().toLowerCase();
+
+    String centerModeLabel() {
+      final fanForced =
+          fanMode != null && fanMode != 'off' && fanMode != 'auto';
+      if (fanForced) return 'Fan';
+      if (presetMode == 'eco') return 'Eco';
+      if (swingMode != null &&
+          swingMode != 'off' &&
+          swingMode != 'unknown') {
+        return 'Auto';
+      }
+
+      switch (hvacMode) {
         case 'heat_cool':
           return 'Auto';
         case 'heat':
@@ -1242,7 +1258,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
         case 'off':
           return 'Off';
         default:
-          return mode.toUpperCase();
+          return hvacMode.toUpperCase();
       }
     }
 
@@ -1562,7 +1578,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                             temps(),
                             SizedBox(height: gapV1),
                             Text(
-                              modeLabel(hvacMode),
+                              centerModeLabel(),
                               maxLines: 1,
                               softWrap: false,
                               style: TextStyle(
@@ -2558,19 +2574,37 @@ class _ThermostatModesBar extends StatelessWidget {
     final fanMode = attributes['fan_mode']?.toString().toLowerCase();
     final swingMode = attributes['swing_mode']?.toString().toLowerCase();
 
-    // Highlight pills based on backend state (REST/WebSocket entity updates).
+    // Single-select behavior: only ONE pill should be selected at a time.
+    // We still track backend flags, but we choose a single "primary" pill to highlight.
     final hvacAutoReasonHeatCool = hvacMode == 'heat_cool';
     final hvacAutoReasonAuto = hvacMode == 'auto';
-    final isHvacAutoSelected = hvacAutoReasonHeatCool || hvacAutoReasonAuto;
-    // IMPORTANT: fan_mode == 'auto' is the default for many thermostats and should NOT
-    // render the Fan pill as selected (this was causing Auto+Fan to appear selected).
+    final hvacAutoFlag = hvacAutoReasonHeatCool || hvacAutoReasonAuto;
+
+    // Fan is treated as "selected" only when user forced fan on (fan_mode == on/high/low/etc).
+    // fan_mode == auto is default behavior and should not highlight Fan.
     final fanReasonHvacFanOnly = hvacMode == 'fan_only';
     final fanReasonFanModeNonOffAuto =
         (fanMode != null && fanMode != 'off' && fanMode != 'auto');
-    final isFanSelected = fanReasonHvacFanOnly || fanReasonFanModeNonOffAuto;
-    final isEcoSelected = presetMode == 'eco';
-    final isSwingSelected =
+    final fanFlag = fanReasonHvacFanOnly || fanReasonFanModeNonOffAuto;
+
+    final ecoFlag = presetMode == 'eco';
+    final swingFlag =
         swingMode != null && swingMode != 'off' && swingMode != 'unknown';
+
+    String primaryPill() {
+      // Precedence: explicit overrides first.
+      if (fanFlag) return 'fan';
+      if (ecoFlag) return 'eco';
+      if (swingFlag) return 'swing_auto';
+      if (hvacAutoFlag) return 'auto';
+      return 'auto';
+    }
+
+    final selectedPill = primaryPill();
+    final isHvacAutoSelected = selectedPill == 'auto';
+    final isFanSelected = selectedPill == 'fan';
+    final isEcoSelected = selectedPill == 'eco';
+    final isSwingSelected = selectedPill == 'swing_auto';
 
     _tLog(
       'thermostat:modes selection',
@@ -2580,6 +2614,13 @@ class _ThermostatModesBar extends StatelessWidget {
         'preset_mode': presetMode,
         'fan_mode': fanMode,
         'swing_mode': swingMode,
+        'flags': {
+          'hvacAuto': hvacAutoFlag,
+          'fan': fanFlag,
+          'eco': ecoFlag,
+          'swing_auto': swingFlag,
+        },
+        'primary_selected': selectedPill,
         'reasons': {
           'auto': {
             'hvacMode==heat_cool': hvacAutoReasonHeatCool,
@@ -2600,22 +2641,16 @@ class _ThermostatModesBar extends StatelessWidget {
       },
     );
 
-    if (isHvacAutoSelected && isFanSelected) {
+    if (hvacAutoFlag && fanFlag) {
+      // This is a valid backend combination (HVAC Auto + forced fan on).
+      // We still single-select in UI (Fan wins), but log it for debugging.
       _tLog(
-        'thermostat:modes WARNING multiple selected (auto+fan)',
+        'thermostat:modes note hvacAuto+fanFlag true (single-select fan)',
         data: {
           'entityId': climateEntityId,
           'entity_state': hvacMode,
           'fan_mode': fanMode,
-          'autoReasons': {
-            'hvacMode==heat_cool': hvacAutoReasonHeatCool,
-            'hvacMode==auto': hvacAutoReasonAuto,
-          },
-          'fanReasons': {
-            'hvacMode==fan_only': fanReasonHvacFanOnly,
-            'fanMode!=null && fanMode!=off && fanMode!=auto':
-                fanReasonFanModeNonOffAuto,
-          },
+          'primary_selected': selectedPill,
           'rawAttributes': {
             'fan_modes': attributes['fan_modes'],
             'hvac_modes': attributes['hvac_modes'],
