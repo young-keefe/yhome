@@ -321,8 +321,6 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     required String? climateEntityId,
   }) {
     // Determine thermostat state from climate entity
-    final hvacMode = climateState?['state']?.toString().toLowerCase() ?? 'off';
-
     return Container(
       margin: EdgeInsets.only(
         top: MediaQuery.of(context).size.height * 0.02, // 2% margin on top
@@ -338,25 +336,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       child: Stack(
         children: [
           // Center Circular Thermostat Control
-          Positioned(
-            top:
-                MediaQuery.of(context).size.height *
-                0.20, // Center vertically (half of 40%)
-            left:
-                MediaQuery.of(context).size.width *
-                0.48, // Center horizontally (half of 100%)
-            child: Transform.translate(
-              offset: Offset(
-                -MediaQuery.of(context).size.height *
-                    0.17, // Half of circle diameter
-                -MediaQuery.of(context).size.height *
-                    0.16, // Half of circle diameter
-              ),
-              child: _buildCircularThermostatControl(
-                climateState,
-                climateEntityId,
-                viewModel,
-              ),
+          Center(
+            child: _buildCircularThermostatControl(
+              climateState,
+              climateEntityId,
+              viewModel,
             ),
           ),
         ],
