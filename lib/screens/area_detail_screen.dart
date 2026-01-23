@@ -2409,7 +2409,8 @@ class _ToggleDeviceCard extends StatelessWidget {
             name,
             style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
             textAlign: TextAlign.center,
-            maxLines: 2,
+            maxLines: 1,
+            fontSize: 12,
             overflow: TextOverflow.ellipsis,
           ),
           SizedBox(
