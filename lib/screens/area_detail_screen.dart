@@ -376,16 +376,13 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     // Determine thermostat state from climate entity
     return Container(
       margin: EdgeInsets.only(
-        top: MediaQuery.of(context).size.height * 0.02, // 2% margin on top
+        top: MediaQuery.of(context).size.height * 0.00, // 2% margin on top
         left: MediaQuery.of(context).size.width * 0.04, // 2% margin on left
         right: MediaQuery.of(context).size.width * 0.04, // 2% margin on right
       ),
       width: MediaQuery.of(context).size.width * 0.98, // 98% of screen width
-      height: MediaQuery.of(context).size.height * 0.3, // 40% of screen height
-      decoration: BoxDecoration(
-        color: const Color(0xFFF5FBFB),
-        borderRadius: BorderRadius.circular(AppSpacing.s24),
-      ),
+      height: MediaQuery.of(context).size.height * 0.33, // 40% of screen height
+      decoration: BoxDecoration(color: Colors.transparent),
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
@@ -1213,7 +1210,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     // - Inner circle has NO border, with a soft glow (~16px gap) and in-circle controls.
 
     final gaugeSize = MediaQuery.of(context).size.height * 0.35;
-    final circleSize = MediaQuery.of(context).size.height * 0.32;
+    final circleSize = MediaQuery.of(context).size.height * 0.28;
     final gap32 = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s32);
 
     const redArc = Color(0xFFD9534F);
@@ -1400,12 +1397,18 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               color: Colors.white,
               shape: BoxShape.circle,
               boxShadow: [
+                // Gradient-like glow: inner (CCE7F1) -> outer (DCF2F6)
                 BoxShadow(
-                  color: const Color(0xFFCFEAF2).withValues(alpha: 1.0),
-                  blurRadius: ResponsiveUtils.getResponsiveSpacing(
-                    context,
-                    AppSpacing.s24,
-                  ),
+                  color: const Color(0xFFCCE7F1).withValues(alpha: 0.95),
+                  blurRadius:
+                      ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+                  spreadRadius: 2,
+                  offset: const Offset(0, 0),
+                ),
+                BoxShadow(
+                  color: const Color(0xFFDCF2F6).withValues(alpha: 0.85),
+                  blurRadius:
+                      ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
                   spreadRadius: 6,
                   offset: const Offset(0, 0),
                 ),
