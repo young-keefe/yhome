@@ -10,6 +10,7 @@ import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
 import '../viewmodels/dashboard_viewmodel.dart';
 import '../widgets/bottom_navigation_widget.dart';
+import 'dashboard_screen.dart';
 import 'select_device_type_screen.dart';
 
 class AreaDetailScreen extends StatefulWidget {
@@ -2098,12 +2099,23 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Text(
-                  title,
-                  style: AppTextStyles.h2(
-                    color: AppTheme.createProfileTitleColor,
-                  ).copyWith(fontWeight: FontWeight.w800),
-                  textAlign: TextAlign.center,
+                GestureDetector(
+                  onDoubleTap: () {
+                    // Testing shortcut: double-tap title -> old DashboardScreen.
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const DashboardScreen(),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    title,
+                    style: AppTextStyles.h4(
+                      color: AppTheme.createProfileTitleColor,
+                    ).copyWith(fontWeight: FontWeight.w800),
+                    textAlign: TextAlign.center,
+                  ),
                 ),
                 SizedBox(
                   height: ResponsiveUtils.getResponsiveSpacing(
