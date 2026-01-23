@@ -1230,8 +1230,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     );
     final rightArcGradient = SweepGradient(
       colors: [
-        rightArcBase.withValues(alpha: 0.25),
         rightArcBase,
+        rightArcBase.withValues(alpha: 0.25),
       ],
       stops: const [0.0, 1.0],
     );
