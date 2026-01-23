@@ -2542,7 +2542,8 @@ class _ThermostatModesBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pad = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20);
+    // Match BottomNavigationWidget horizontal inset exactly.
+    final pad = AppSpacing.s12;
 
     // Exact layout: 4 equal pills in a rounded container.
     final pillHeight = ResponsiveUtils.getResponsiveSpacing(
@@ -2577,25 +2578,32 @@ class _ThermostatModesBar extends StatelessWidget {
       ),
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(
-            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+            ),
+            topRight: Radius.circular(
+              ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+            ),
           ),
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFFFBFCFE),
-              Color(0xFFE0EEF8),
-              Color(0xFFFBFCFE),
-            ],
+            colors: [Color(0xFFFBFCFE), Color(0xFFE0EEF8), Color(0xFFFBFCFE)],
             stops: [0.0, 0.5, 1.0],
           ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
-            vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+            horizontal: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s16,
+            ),
+            vertical: ResponsiveUtils.getResponsiveSpacing(
+              context,
+              AppSpacing.s12,
+            ),
           ),
           child: Row(
             children: [
@@ -2636,7 +2644,7 @@ class _ThermostatModesBar extends StatelessWidget {
                   iconSize: iconSize,
                   svgPath: 'assets/images/opmode_eco.svg',
                   label: 'Eco',
-                  selected: true,
+                  selected: false,
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
@@ -2708,7 +2716,10 @@ class _ThermostatModePill extends StatelessWidget {
           ),
         ),
         padding: EdgeInsets.symmetric(
-          horizontal: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s6),
+          horizontal: ResponsiveUtils.getResponsiveSpacing(
+            context,
+            AppSpacing.s6,
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
