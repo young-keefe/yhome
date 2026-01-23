@@ -218,7 +218,10 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       ),
                     ),
                     if (climateEntityId != null)
-                      _ThermostatModesBar(viewModel: viewModel),
+                      _ThermostatModesBar(
+                        viewModel: viewModel,
+                        climateState: climateState,
+                      ),
                     const BottomNavigationWidget(currentIndex: 0),
                   ],
                 );
@@ -2537,8 +2540,12 @@ class _AddCard extends StatelessWidget {
 
 class _ThermostatModesBar extends StatelessWidget {
   final DashboardViewModel viewModel;
+  final Map<String, dynamic>? climateState;
 
-  const _ThermostatModesBar({required this.viewModel});
+  const _ThermostatModesBar({
+    required this.viewModel,
+    required this.climateState,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2568,6 +2575,20 @@ class _ThermostatModesBar extends StatelessWidget {
     final unselectedText = AppTheme.createProfileTitleColor.withValues(
       alpha: 0.7,
     );
+
+    final attributes = climateState?['attributes'] as Map<String, dynamic>? ?? {};
+    final hvacMode = climateState?['state']?.toString().toLowerCase() ?? 'off';
+    final presetMode = attributes['preset_mode']?.toString().toLowerCase();
+    final fanMode = attributes['fan_mode']?.toString().toLowerCase();
+    final swingMode = attributes['swing_mode']?.toString().toLowerCase();
+
+    // Highlight pills based on backend state (REST/WebSocket entity updates).
+    final isHvacAutoSelected = hvacMode == 'heat_cool' || hvacMode == 'auto';
+    final isFanSelected =
+        hvacMode == 'fan_only' || (fanMode != null && fanMode != 'off');
+    final isEcoSelected = presetMode == 'eco';
+    final isSwingSelected =
+        swingMode != null && swingMode != 'off' && swingMode != 'unknown';
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -2614,7 +2635,7 @@ class _ThermostatModesBar extends StatelessWidget {
                   iconSize: iconSize,
                   svgPath: 'assets/images/mode_auto.svg',
                   label: 'Auto',
-                  selected: false,
+                  selected: isHvacAutoSelected,
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
@@ -2629,7 +2650,7 @@ class _ThermostatModesBar extends StatelessWidget {
                   iconSize: iconSize,
                   svgPath: 'assets/images/mode_fan.svg',
                   label: 'Fan',
-                  selected: false,
+                  selected: isFanSelected,
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
@@ -2644,7 +2665,7 @@ class _ThermostatModesBar extends StatelessWidget {
                   iconSize: iconSize,
                   svgPath: 'assets/images/opmode_eco.svg',
                   label: 'Eco',
-                  selected: false,
+                  selected: isEcoSelected,
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
@@ -2659,7 +2680,7 @@ class _ThermostatModesBar extends StatelessWidget {
                   iconSize: iconSize,
                   svgPath: 'assets/images/swingmode_on.svg',
                   label: 'Auto',
-                  selected: false,
+                  selected: isSwingSelected,
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
