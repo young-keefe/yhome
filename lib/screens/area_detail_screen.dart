@@ -1207,9 +1207,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     // Ensure a visible gap between the inner-circle glow and the outer arcs.
     // gaugeSize is computed from circleSize + (shadow gap + arc thickness + thumb radius) * 2.
     final gapAfterShadow =
-        ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16);
-    const arcThickness = 16.0;
-    const thumbDiameter = 34.0;
+        ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12);
+    const arcThickness = 8.0;
+    const thumbDiameter = 20.0;
     final gaugeSize =
         circleSize + ((gapAfterShadow + arcThickness + (thumbDiameter / 2)) * 2);
 
