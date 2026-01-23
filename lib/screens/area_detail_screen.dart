@@ -1374,7 +1374,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               RadialAxis(
                 minimum: minTemp,
                 maximum: maxTemp,
-                startAngle: 100,
+                startAngle: 110,
                 endAngle: 80,
                 isInversed: true,
                 showTicks: false,
