@@ -1414,133 +1414,183 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 ),
               ],
             ),
-            child: Padding(
-              padding: EdgeInsets.all(
-                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // Top temps (range for auto, single for others)
-                  if (hvacMode == 'heat_cool') ...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          '${(targetTempLow ?? currentTemp).toStringAsFixed(0)}°F',
-                          style: TextStyle(
-                            fontSize: MediaQuery.of(context).size.height * 0.05,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black87,
-                          ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final s = constraints.maxWidth;
+                final pad = s * 0.12;
+                final topTempFont = s * 0.22;
+                final singleTempFont = s * 0.26;
+                final modeFont = s * 0.12;
+                final pmFont = s * 0.22;
+                final gapH = s * 0.08;
+                final gapV1 = s * 0.04;
+                final gapV2 = s * 0.07;
+                final powerSize = s * 0.30;
+
+                Widget temps() {
+                  if (hvacMode == 'heat_cool') {
+                    return SizedBox(
+                      width: s - (pad * 2),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              '${(targetTempLow ?? currentTemp).toStringAsFixed(0)}°F',
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.visible,
+                              style: TextStyle(
+                                fontSize: topTempFont,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.black87,
+                              ),
+                            ),
+                            SizedBox(width: gapH),
+                            Text(
+                              '${(targetTempHigh ?? currentTemp).toStringAsFixed(0)}°F',
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.visible,
+                              style: TextStyle(
+                                fontSize: topTempFont,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.black87,
+                              ),
+                            ),
+                          ],
                         ),
-                        SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24)),
-                        Text(
-                          '${(targetTempHigh ?? currentTemp).toStringAsFixed(0)}°F',
-                          style: TextStyle(
-                            fontSize: MediaQuery.of(context).size.height * 0.05,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black87,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ] else ...[
-                    Text(
+                      ),
+                    );
+                  }
+
+                  return FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
                       '${targetTemp.toStringAsFixed(0)}°F',
+                      maxLines: 1,
+                      softWrap: false,
                       style: TextStyle(
-                        fontSize: MediaQuery.of(context).size.height * 0.06,
+                        fontSize: singleTempFont,
                         fontWeight: FontWeight.w600,
                         color: Colors.black87,
                       ),
                     ),
-                  ],
-                  SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
-                  Text(
-                    modeLabel(hvacMode),
-                    style: TextStyle(
-                      fontSize: MediaQuery.of(context).size.height * 0.028,
-                      fontWeight: FontWeight.w400,
-                      color: Colors.black54,
+                  );
+                }
+
+                return Padding(
+                  padding: EdgeInsets.all(pad),
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: s - (pad * 2),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            temps(),
+                            SizedBox(height: gapV1),
+                            Text(
+                              modeLabel(hvacMode),
+                              maxLines: 1,
+                              softWrap: false,
+                              style: TextStyle(
+                                fontSize: modeFont,
+                                fontWeight: FontWeight.w400,
+                                color: Colors.black54,
+                              ),
+                            ),
+                            SizedBox(height: gapV2),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                GestureDetector(
+                                  onTap: hvacMode == 'off'
+                                      ? null
+                                      : () => _decrement(
+                                            climateEntityId: climateEntityId,
+                                            viewModel: viewModel,
+                                            hvacMode: hvacMode,
+                                            currentTargetTemp: targetTemp,
+                                            targetTempLow: targetTempLow,
+                                            targetTempHigh: targetTempHigh,
+                                            minTemp: minTemp,
+                                            maxTemp: maxTemp,
+                                          ),
+                                  child: Text(
+                                    '−',
+                                    style: TextStyle(
+                                      fontSize: pmFont,
+                                      fontWeight: FontWeight.w600,
+                                      color: hvacMode == 'off'
+                                          ? Colors.black26
+                                          : Colors.black87,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(width: gapH),
+                                GestureDetector(
+                                  onTap: togglePower,
+                                  child: Container(
+                                    width: powerSize,
+                                    height: powerSize,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(0xFFE2F0F9)
+                                              .withValues(alpha: 1.0),
+                                          blurRadius: s * 0.15,
+                                          offset: Offset(0, s * 0.05),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Icon(
+                                      Icons.power_settings_new,
+                                      size: powerSize * 0.5,
+                                      color: Colors.black54,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(width: gapH),
+                                GestureDetector(
+                                  onTap: hvacMode == 'off'
+                                      ? null
+                                      : () => _increment(
+                                            climateEntityId: climateEntityId,
+                                            viewModel: viewModel,
+                                            hvacMode: hvacMode,
+                                            currentTargetTemp: targetTemp,
+                                            targetTempLow: targetTempLow,
+                                            targetTempHigh: targetTempHigh,
+                                            minTemp: minTemp,
+                                            maxTemp: maxTemp,
+                                          ),
+                                  child: Text(
+                                    '+',
+                                    style: TextStyle(
+                                      fontSize: pmFont,
+                                      fontWeight: FontWeight.w600,
+                                      color: hvacMode == 'off'
+                                          ? Colors.black26
+                                          : Colors.black87,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20)),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      GestureDetector(
-                        onTap: hvacMode == 'off'
-                            ? null
-                            : () => _decrement(
-                                  climateEntityId: climateEntityId,
-                                  viewModel: viewModel,
-                                  hvacMode: hvacMode,
-                                  currentTargetTemp: targetTemp,
-                                  targetTempLow: targetTempLow,
-                                  targetTempHigh: targetTempHigh,
-                                  minTemp: minTemp,
-                                  maxTemp: maxTemp,
-                                ),
-                        child: Text(
-                          '−',
-                          style: TextStyle(
-                            fontSize: MediaQuery.of(context).size.height * 0.06,
-                            fontWeight: FontWeight.w600,
-                            color: hvacMode == 'off' ? Colors.black26 : Colors.black87,
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s28)),
-                      GestureDetector(
-                        onTap: togglePower,
-                        child: Container(
-                          width: ResponsiveUtils.getResponsiveIconSize(context, AppSpacing.s64),
-                          height: ResponsiveUtils.getResponsiveIconSize(context, AppSpacing.s64),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFFE2F0F9).withValues(alpha: 1.0),
-                                blurRadius: 30,
-                                offset: const Offset(0, 12),
-                              ),
-                            ],
-                          ),
-                          child: Icon(
-                            Icons.power_settings_new,
-                            size: ResponsiveUtils.getResponsiveIconSize(context, AppSpacing.s32),
-                            color: Colors.black54,
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s28)),
-                      GestureDetector(
-                        onTap: hvacMode == 'off'
-                            ? null
-                            : () => _increment(
-                                  climateEntityId: climateEntityId,
-                                  viewModel: viewModel,
-                                  hvacMode: hvacMode,
-                                  currentTargetTemp: targetTemp,
-                                  targetTempLow: targetTempLow,
-                                  targetTempHigh: targetTempHigh,
-                                  minTemp: minTemp,
-                                  maxTemp: maxTemp,
-                                ),
-                        child: Text(
-                          '+',
-                          style: TextStyle(
-                            fontSize: MediaQuery.of(context).size.height * 0.06,
-                            fontWeight: FontWeight.w600,
-                            color: hvacMode == 'off' ? Colors.black26 : Colors.black87,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ],
