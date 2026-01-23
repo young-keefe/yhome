@@ -8,7 +8,7 @@ import 'package:young_home/screens/create_profile_screen.dart';
 import 'package:young_home/screens/welcome_screen.dart';
 
 import '../models/discovered_server.dart';
-import '../screens/new_dashboard_screen.dart';
+import '../screens/dashboard_screen.dart';
 import '../services/server_manager.dart';
 import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
@@ -401,7 +401,8 @@ class _ServerConnectionConfirmationDialogState
                                     Navigator.pushReplacement(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (context) => NewDashboardScreen(),
+                                        builder: (context) =>
+                                            const DashboardScreen(),
                                       ),
                                     );
                                   }
@@ -428,7 +429,8 @@ class _ServerConnectionConfirmationDialogState
                                     Navigator.pushReplacement(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (context) => NewDashboardScreen(),
+                                        builder: (context) =>
+                                            const DashboardScreen(),
                                       ),
                                     );
                                   }

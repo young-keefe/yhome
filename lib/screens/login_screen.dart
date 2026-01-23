@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:young_home/screens/new_dashboard_screen.dart';
 
 import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
 import '../viewmodels/login_viewmodel.dart';
 import '../widgets/forgot_password_dialog.dart';
+import 'dashboard_screen.dart';
 import 'server_discovery_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -142,7 +142,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => NewDashboardScreen()),
+          MaterialPageRoute(builder: (context) => const DashboardScreen()),
         );
       }
     } else {
