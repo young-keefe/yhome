@@ -2568,44 +2568,30 @@ class _ThermostatModesBar extends StatelessWidget {
       alpha: 0.7,
     );
 
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFFFBFCFE),
-            Color(0xFFE0EEF8),
-            Color(0xFFFBFCFE),
-          ],
-          stops: [0.0, 0.5, 1.0],
-        ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        pad,
+        0,
+        pad,
+        ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
       ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          pad,
-          0,
-          pad,
-          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
-        ),
-        child: Container(
-        padding: EdgeInsets.all(
-          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
-        ),
-        decoration: BoxDecoration(
-          color: AppTheme.backgroundWhite,
-          borderRadius: BorderRadius.circular(
-            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFFFBFCFE),
+              Color(0xFFE0EEF8),
+              Color(0xFFFBFCFE),
+            ],
+            stops: [0.0, 0.5, 1.0],
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 18,
-              offset: const Offset(0, 10),
-            ),
-          ],
         ),
+        child: Padding(
+          padding: EdgeInsets.all(
+            ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+          ),
           child: Row(
             children: [
               Expanded(
