@@ -96,12 +96,31 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               builder: (context, viewModel, child) {
                 final devices = viewModel.getDevicesForArea(widget.areaId);
                 final activeCount = _countActiveDevices(viewModel, devices);
+                final onAdd = () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const SelectDeviceTypeScreen(),
+                    ),
+                  );
+                };
 
-                // Simple split for now:
-                // - First 2 devices => slider row
-                // - Remaining => toggle grid
-                final sliderDevices = devices.take(2).toList();
-                final toggleDevices = devices.skip(2).toList();
+                // Split devices into:
+                // - sliderDevices: devices with a continuous value (brightness/position/volume/etc.)
+                // - toggleDevices: everything else (excluding climate, since thermostat is shown above)
+                final sliderDevices = devices
+                    .where((d) => _isSliderDevice(viewModel, d))
+                    .toList();
+
+                final sliderDeviceIds =
+                    sliderDevices.map((d) => d['id']?.toString()).toSet();
+
+                final toggleDevices = devices.where((d) {
+                  final deviceId = d['id']?.toString() ?? '';
+                  if (deviceId.isEmpty) return false;
+                  if (sliderDeviceIds.contains(deviceId)) return false;
+                  if (viewModel.isClimateDevice(deviceId)) return false;
+                  return true;
+                }).toList();
 
                 return Column(
                   children: [
@@ -134,18 +153,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                                 AppSpacing.s12,
                               ),
                             ),
-                            _SliderRow(
-                              titleLeft: sliderDevices.isNotEmpty
-                                  ? AreaDetailScreen._deviceName(
-                                      sliderDevices[0],
-                                    )
-                                  : 'Device 1',
-                              titleRight: sliderDevices.length > 1
-                                  ? AreaDetailScreen._deviceName(
-                                      sliderDevices[1],
-                                    )
-                                  : 'Device 2',
-                            ),
+                            if (sliderDevices.isNotEmpty)
+                              _SliderDevicesGrid(devices: sliderDevices),
                             SizedBox(
                               height: ResponsiveUtils.getResponsiveSpacing(
                                 context,
@@ -153,14 +162,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                               ),
                             ),
                             _DevicesGridHeader(
-                              onAdd: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const SelectDeviceTypeScreen(),
-                                  ),
-                                );
-                              },
+                              onAdd: onAdd,
                             ),
                             SizedBox(
                               height: ResponsiveUtils.getResponsiveSpacing(
@@ -168,17 +170,10 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                                 AppSpacing.s12,
                               ),
                             ),
-                            _ToggleDevicesGrid(
-                              devices: toggleDevices,
-                              onAdd: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const SelectDeviceTypeScreen(),
-                                  ),
-                                );
-                              },
-                            ),
+                            if (toggleDevices.length > 1)
+                              _ToggleDevicesGrid(devices: toggleDevices, onAdd: onAdd)
+                            else
+                              _ToggleDevicesRow(devices: toggleDevices, onAdd: onAdd),
                             SizedBox(
                               height: ResponsiveUtils.getResponsiveSpacing(
                                 context,
@@ -199,6 +194,22 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
         ),
       ),
     );
+  }
+
+  bool _isSliderDevice(DashboardViewModel viewModel, Map<String, dynamic> device) {
+    final deviceId = device['id']?.toString() ?? '';
+    if (deviceId.isEmpty) return false;
+
+    final entityId = viewModel.getPrimaryEntityId(deviceId);
+    if (entityId == null) return false;
+
+    final state = viewModel.getEntityState(entityId);
+    final attributes = state?['attributes'] as Map<String, dynamic>? ?? {};
+
+    // Heuristics: these attributes usually indicate a continuous control UI.
+    return attributes.containsKey('brightness') ||
+        attributes.containsKey('current_position') ||
+        attributes.containsKey('volume_level');
   }
 
   int _countActiveDevices(
@@ -2170,26 +2181,6 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _SliderRow extends StatelessWidget {
-  final String titleLeft;
-  final String titleRight;
-
-  const _SliderRow({required this.titleLeft, required this.titleRight});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: _MiniSlider(title: titleLeft)),
-        SizedBox(
-          width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
-        ),
-        Expanded(child: _MiniSlider(title: titleRight)),
-      ],
-    );
-  }
-}
-
 class _MiniSlider extends StatefulWidget {
   final String title;
   const _MiniSlider({required this.title});
@@ -2220,6 +2211,50 @@ class _MiniSliderState extends State<_MiniSlider> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _SliderDevicesGrid extends StatelessWidget {
+  final List<Map<String, dynamic>> devices;
+
+  const _SliderDevicesGrid({required this.devices});
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+      crossAxisCount: 2,
+      crossAxisSpacing: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+      mainAxisSpacing: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+      childAspectRatio: 1.55,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      children: devices
+          .map(
+            (d) => Container(
+              padding: EdgeInsets.all(
+                ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+              ),
+              decoration: BoxDecoration(
+                color: AppTheme.backgroundWhite,
+                borderRadius: BorderRadius.circular(
+                  ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
+                ),
+                border: Border.all(
+                  color: AppTheme.createProfileHintColor.withValues(alpha: 0.2),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 18,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: _MiniSlider(title: AreaDetailScreen._deviceName(d)),
+            ),
+          )
+          .toList(),
     );
   }
 }
@@ -2293,6 +2328,33 @@ class _ToggleDevicesGrid extends StatelessWidget {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       children: items,
+    );
+  }
+}
+
+class _ToggleDevicesRow extends StatelessWidget {
+  final List<Map<String, dynamic>> devices;
+  final VoidCallback onAdd;
+
+  const _ToggleDevicesRow({required this.devices, required this.onAdd});
+
+  @override
+  Widget build(BuildContext context) {
+    final gap = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16);
+
+    // For 0–1 items, avoid a tiny 3-column grid; show a simple row instead.
+    if (devices.isEmpty) {
+      return _AddCard(onTap: onAdd);
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: _ToggleDeviceCard(name: AreaDetailScreen._deviceName(devices.first)),
+        ),
+        SizedBox(width: gap),
+        Expanded(child: _AddCard(onTap: onAdd)),
+      ],
     );
   }
 }
