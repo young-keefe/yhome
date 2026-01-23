@@ -2519,7 +2519,7 @@ class _AddCard extends StatelessWidget {
   }
 }
 
-class _ThermostatModesBar extends StatelessWidget {
+class _ThermostatModesBar extends StatefulWidget {
   final DashboardViewModel viewModel;
   final Map<String, dynamic>? climateState;
   final String? climateEntityId;
@@ -2529,6 +2529,31 @@ class _ThermostatModesBar extends StatelessWidget {
     required this.climateState,
     required this.climateEntityId,
   });
+
+  @override
+  State<_ThermostatModesBar> createState() => _ThermostatModesBarState();
+}
+
+class _PendingModeChange {
+  final String pill;
+  final String? expectedHvacMode;
+  final String? expectedFanMode;
+  final String? expectedPresetMode;
+  final String? expectedSwingMode;
+  final DateTime startedAt;
+
+  const _PendingModeChange({
+    required this.pill,
+    required this.startedAt,
+    this.expectedHvacMode,
+    this.expectedFanMode,
+    this.expectedPresetMode,
+    this.expectedSwingMode,
+  });
+}
+
+class _ThermostatModesBarState extends State<_ThermostatModesBar> {
+  _PendingModeChange? _pending;
 
   void _tLog(String message, {Map<String, Object?>? data}) {
     if (!kDebugMode) return;
@@ -2540,6 +2565,10 @@ class _ThermostatModesBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final viewModel = widget.viewModel;
+    final climateState = widget.climateState;
+    final climateEntityId = widget.climateEntityId;
+
     // Match BottomNavigationWidget horizontal inset exactly.
     final pad = AppSpacing.s12;
 
@@ -2600,11 +2629,59 @@ class _ThermostatModesBar extends StatelessWidget {
       return 'auto';
     }
 
-    final selectedPill = primaryPill();
+    final backendSelectedPill = primaryPill();
+    final selectedPill = _pending?.pill ?? backendSelectedPill;
     final isHvacAutoSelected = selectedPill == 'auto';
     final isFanSelected = selectedPill == 'fan';
     final isEcoSelected = selectedPill == 'eco';
     final isSwingSelected = selectedPill == 'swing_auto';
+
+    bool _pendingSatisfied() {
+      final p = _pending;
+      if (p == null) return true;
+      bool ok = true;
+      if (p.expectedHvacMode != null) ok = ok && hvacMode == p.expectedHvacMode;
+      if (p.expectedFanMode != null) ok = ok && fanMode == p.expectedFanMode;
+      if (p.expectedPresetMode != null) {
+        ok = ok && presetMode == p.expectedPresetMode;
+      }
+      if (p.expectedSwingMode != null) ok = ok && swingMode == p.expectedSwingMode;
+      return ok;
+    }
+
+    if (_pending != null) {
+      final elapsed = DateTime.now().difference(_pending!.startedAt);
+      final done = _pendingSatisfied();
+      final timedOut = elapsed > const Duration(seconds: 8);
+      if (done || timedOut) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          if (_pending == null) return;
+          _tLog(
+            done
+                ? 'thermostat:pending resolved'
+                : 'thermostat:pending timeout (clearing)',
+            data: {
+              'pendingPill': _pending!.pill,
+              'expected': {
+                'hvacMode': _pending!.expectedHvacMode,
+                'fanMode': _pending!.expectedFanMode,
+                'presetMode': _pending!.expectedPresetMode,
+                'swingMode': _pending!.expectedSwingMode,
+              },
+              'actual': {
+                'hvacMode': hvacMode,
+                'fanMode': fanMode,
+                'presetMode': presetMode,
+                'swingMode': swingMode,
+              },
+              'elapsedMs': elapsed.inMilliseconds,
+            },
+          );
+          setState(() => _pending = null);
+        });
+      }
+    }
 
     _tLog(
       'thermostat:modes selection',
@@ -2621,6 +2698,16 @@ class _ThermostatModesBar extends StatelessWidget {
           'swing_auto': swingFlag,
         },
         'primary_selected': selectedPill,
+        if (_pending != null)
+          'pending': {
+            'pill': _pending!.pill,
+            'expected': {
+              'hvacMode': _pending!.expectedHvacMode,
+              'fanMode': _pending!.expectedFanMode,
+              'presetMode': _pending!.expectedPresetMode,
+              'swingMode': _pending!.expectedSwingMode,
+            },
+          },
         'reasons': {
           'auto': {
             'hvacMode==heat_cool': hvacAutoReasonHeatCool,
@@ -2714,6 +2801,7 @@ class _ThermostatModesBar extends StatelessWidget {
                   svgPath: 'assets/images/mode_auto.svg',
                   label: 'Auto',
                   selected: isHvacAutoSelected,
+                  isLoading: _pending?.pill == 'auto',
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
@@ -2742,6 +2830,14 @@ class _ThermostatModesBar extends StatelessWidget {
                         'clear_fan_mode': clearFanTo,
                       },
                     );
+                    setState(() {
+                      _pending = _PendingModeChange(
+                        pill: 'auto',
+                        startedAt: DateTime.now(),
+                        expectedHvacMode: 'heat_cool',
+                        expectedFanMode: clearFanTo,
+                      );
+                    });
                     viewModel.callClimateService(
                       entityId,
                       'set_hvac_mode',
@@ -2764,6 +2860,7 @@ class _ThermostatModesBar extends StatelessWidget {
                   svgPath: 'assets/images/mode_fan.svg',
                   label: 'Fan',
                   selected: isFanSelected,
+                  isLoading: _pending?.pill == 'fan',
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
@@ -2804,6 +2901,13 @@ class _ThermostatModesBar extends StatelessWidget {
                       'set_fan_mode',
                       {'fan_mode': next},
                     );
+                    setState(() {
+                      _pending = _PendingModeChange(
+                        pill: 'fan',
+                        startedAt: DateTime.now(),
+                        expectedFanMode: next,
+                      );
+                    });
                   },
                 ),
               ),
@@ -2816,6 +2920,7 @@ class _ThermostatModesBar extends StatelessWidget {
                   svgPath: 'assets/images/opmode_eco.svg',
                   label: 'Eco',
                   selected: isEcoSelected,
+                  isLoading: _pending?.pill == 'eco',
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
@@ -2859,6 +2964,14 @@ class _ThermostatModesBar extends StatelessWidget {
                         if (turningOn) 'clear_fan_mode': clearFanTo,
                       },
                     );
+                    setState(() {
+                      _pending = _PendingModeChange(
+                        pill: 'eco',
+                        startedAt: DateTime.now(),
+                        expectedPresetMode: turningOn ? 'eco' : null,
+                        expectedFanMode: turningOn ? clearFanTo : null,
+                      );
+                    });
                     viewModel.callClimateService(
                       entityId,
                       'set_preset_mode',
@@ -2883,6 +2996,7 @@ class _ThermostatModesBar extends StatelessWidget {
                   svgPath: 'assets/images/swingmode_on.svg',
                   label: 'Auto',
                   selected: isSwingSelected,
+                  isLoading: _pending?.pill == 'swing_auto',
                   selectedBg: selectedBg,
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
@@ -2932,6 +3046,14 @@ class _ThermostatModesBar extends StatelessWidget {
                         if (turningOn) 'clear_fan_mode': clearFanTo,
                       },
                     );
+                    setState(() {
+                      _pending = _PendingModeChange(
+                        pill: 'swing_auto',
+                        startedAt: DateTime.now(),
+                        expectedSwingMode: next,
+                        expectedFanMode: turningOn ? clearFanTo : null,
+                      );
+                    });
                     viewModel.callClimateService(
                       entityId,
                       'set_swing_mode',
@@ -2962,6 +3084,7 @@ class _ThermostatModePill extends StatelessWidget {
   final String svgPath;
   final String label;
   final bool selected;
+  final bool isLoading;
   final Color selectedBg;
   final Color unselectedBorder;
   final Color unselectedText;
@@ -2974,6 +3097,7 @@ class _ThermostatModePill extends StatelessWidget {
     required this.svgPath,
     required this.label,
     required this.selected,
+    this.isLoading = false,
     required this.selectedBg,
     required this.unselectedBorder,
     required this.unselectedText,
@@ -3005,12 +3129,22 @@ class _ThermostatModePill extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            SvgPicture.asset(
-              svgPath,
-              width: iconSize,
-              height: iconSize,
-              colorFilter: ColorFilter.mode(fg, BlendMode.srcIn),
-            ),
+            if (isLoading)
+              SizedBox(
+                width: iconSize,
+                height: iconSize,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(fg),
+                ),
+              )
+            else
+              SvgPicture.asset(
+                svgPath,
+                width: iconSize,
+                height: iconSize,
+                colorFilter: ColorFilter.mode(fg, BlendMode.srcIn),
+              ),
             SizedBox(
               width: ResponsiveUtils.getResponsiveSpacing(
                 context,
