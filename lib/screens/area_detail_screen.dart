@@ -94,7 +94,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundWhite,
+      backgroundColor: const Color(0xFFF5FBFB),
       body: SafeArea(
         child: Consumer<DashboardViewModel>(
           builder: (context, viewModel, child) {
@@ -330,12 +330,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       width: MediaQuery.of(context).size.width * 0.98, // 98% of screen width
       height: MediaQuery.of(context).size.height * 0.3, // 40% of screen height
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFFBFCFE), Color(0xFFE0EEF8), Color(0xFFFBFCFE)],
-          stops: [0.0, 0.5, 1.0],
-        ),
+        color: const Color(0xFFF5FBFB),
         borderRadius: BorderRadius.circular(AppSpacing.s24),
       ),
       clipBehavior: Clip.antiAlias,
@@ -2708,12 +2703,7 @@ class _ThermostatModesBar extends StatelessWidget {
               ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24),
             ),
           ),
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFFBFCFE), Color(0xFFE0EEF8), Color(0xFFFBFCFE)],
-            stops: [0.0, 0.5, 1.0],
-          ),
+          color: const Color(0xFFF5FBFB),
         ),
         clipBehavior: Clip.antiAlias,
         child: Padding(
