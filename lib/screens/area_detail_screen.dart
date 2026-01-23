@@ -1321,7 +1321,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       // Center thumb on the RangePointer stroke.
                       // Syncfusion draws pointer thickness relative to the axis radius; shifting inward by
                       // half the arc thickness visually centers the marker on the stroke.
-                      markerOffset: -(arcThickness / 2),
+                      markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) =>
                           setState(() => _localTargetTempLow = v),
@@ -1355,7 +1355,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       color: leftArcBase,
                       borderColor: Colors.white,
                       borderWidth: 2,
-                      markerOffset: -(arcThickness / 2),
+                      markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) =>
                           setState(() => _localTargetTemp = v),
