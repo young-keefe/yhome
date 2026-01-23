@@ -266,6 +266,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                   _ThermostatModesBar(
                     viewModel: viewModel,
                     climateState: climateState,
+                    climateEntityId: climateEntityId,
                   ),
                 const BottomNavigationWidget(currentIndex: 0),
               ],
@@ -2505,10 +2506,12 @@ class _AddCard extends StatelessWidget {
 class _ThermostatModesBar extends StatelessWidget {
   final DashboardViewModel viewModel;
   final Map<String, dynamic>? climateState;
+  final String? climateEntityId;
 
   const _ThermostatModesBar({
     required this.viewModel,
     required this.climateState,
+    required this.climateEntityId,
   });
 
   void _tLog(String message, {Map<String, Object?>? data}) {
@@ -2557,8 +2560,10 @@ class _ThermostatModesBar extends StatelessWidget {
 
     // Highlight pills based on backend state (REST/WebSocket entity updates).
     final isHvacAutoSelected = hvacMode == 'heat_cool' || hvacMode == 'auto';
-    final isFanSelected =
-        hvacMode == 'fan_only' || (fanMode != null && fanMode != 'off');
+    // IMPORTANT: fan_mode == 'auto' is the default for many thermostats and should NOT
+    // render the Fan pill as selected (this was causing Auto+Fan to appear selected).
+    final isFanSelected = hvacMode == 'fan_only' ||
+        (fanMode != null && fanMode != 'off' && fanMode != 'auto');
     final isEcoSelected = presetMode == 'eco';
     final isSwingSelected =
         swingMode != null && swingMode != 'off' && swingMode != 'unknown';
@@ -2638,8 +2643,17 @@ class _ThermostatModesBar extends StatelessWidget {
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
                   onTap: () {
-                    _tLog('thermostat:tap pill', data: {'pill': 'auto'});
-                    viewModel.rotateMode();
+                    final entityId = climateEntityId;
+                    _tLog(
+                      'thermostat:tap pill',
+                      data: {'pill': 'auto', 'entityId': entityId},
+                    );
+                    if (entityId == null) return;
+                    viewModel.callClimateService(
+                      entityId,
+                      'set_hvac_mode',
+                      {'hvac_mode': 'heat_cool'},
+                    );
                   },
                 ),
               ),
@@ -2656,8 +2670,42 @@ class _ThermostatModesBar extends StatelessWidget {
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
                   onTap: () {
-                    _tLog('thermostat:tap pill', data: {'pill': 'fan'});
-                    viewModel.rotateFanMode();
+                    final entityId = climateEntityId;
+                    _tLog(
+                      'thermostat:tap pill',
+                      data: {
+                        'pill': 'fan',
+                        'entityId': entityId,
+                        'from': fanMode,
+                      },
+                    );
+                    if (entityId == null) return;
+
+                    final fanModes =
+                        (attributes['fan_modes'] as List<dynamic>?)
+                                ?.map((e) => e.toString().toLowerCase())
+                                .toList() ??
+                            const <String>[];
+                    final current = fanMode ?? 'auto';
+                    // Toggle: auto <-> on (or first non-auto option)
+                    String next;
+                    if (current == 'auto' || current == 'off') {
+                      if (fanModes.contains('on')) {
+                        next = 'on';
+                      } else {
+                        next = fanModes.firstWhere(
+                          (m) => m != 'auto' && m != 'off',
+                          orElse: () => 'on',
+                        );
+                      }
+                    } else {
+                      next = 'auto';
+                    }
+                    viewModel.callClimateService(
+                      entityId,
+                      'set_fan_mode',
+                      {'fan_mode': next},
+                    );
                   },
                 ),
               ),
@@ -2674,8 +2722,31 @@ class _ThermostatModesBar extends StatelessWidget {
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
                   onTap: () {
-                    _tLog('thermostat:tap pill', data: {'pill': 'eco'});
-                    viewModel.rotateOpMode();
+                    final entityId = climateEntityId;
+                    _tLog(
+                      'thermostat:tap pill',
+                      data: {
+                        'pill': 'eco',
+                        'entityId': entityId,
+                        'from': presetMode,
+                      },
+                    );
+                    if (entityId == null) return;
+
+                    final presetModes =
+                        (attributes['preset_modes'] as List<dynamic>?)
+                                ?.map((e) => e.toString().toLowerCase())
+                                .toList() ??
+                            const <String>[];
+                    final hasEco = presetModes.contains('eco') || presetModes.isEmpty;
+                    if (!hasEco) return;
+
+                    final next = (presetMode == 'eco') ? 'none' : 'eco';
+                    viewModel.callClimateService(
+                      entityId,
+                      'set_preset_mode',
+                      {'preset_mode': next},
+                    );
                   },
                 ),
               ),
@@ -2692,8 +2763,38 @@ class _ThermostatModesBar extends StatelessWidget {
                   unselectedBorder: unselectedBorder,
                   unselectedText: unselectedText,
                   onTap: () {
-                    _tLog('thermostat:tap pill', data: {'pill': 'swing_auto'});
-                    viewModel.rotateSwingMode();
+                    final entityId = climateEntityId;
+                    _tLog(
+                      'thermostat:tap pill',
+                      data: {
+                        'pill': 'swing_auto',
+                        'entityId': entityId,
+                        'from': swingMode,
+                      },
+                    );
+                    if (entityId == null) return;
+
+                    final swingModes =
+                        (attributes['swing_modes'] as List<dynamic>?)
+                                ?.map((e) => e.toString().toLowerCase())
+                                .toList() ??
+                            const <String>[];
+                    final current = swingMode ?? 'off';
+                    // Toggle: off <-> auto (fallback to first available)
+                    String next;
+                    if (current == 'auto') {
+                      next = 'off';
+                    } else if (swingModes.contains('auto')) {
+                      next = 'auto';
+                    } else {
+                      next = swingModes.isNotEmpty ? swingModes.first : 'auto';
+                    }
+
+                    viewModel.callClimateService(
+                      entityId,
+                      'set_swing_mode',
+                      {'swing_mode': next},
+                    );
                   },
                 ),
               ),
