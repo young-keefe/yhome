@@ -2995,10 +2995,9 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
 
                     final presetModes =
                         (attributes['preset_modes'] as List<dynamic>?)
-                                ?.map((e) => e.toString().toLowerCase())
-                                .toList() ??
-                            const <String>[];
-                    final hasEco = presetModes.contains('eco') || presetModes.isEmpty;
+                            ?.map((e) => e.toString().toLowerCase())
+                            .toList();
+                    final hasEco = presetModes?.contains('eco') ?? false;
                     _tLog(
                       'thermostat:eco support',
                       data: {
@@ -3007,7 +3006,16 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
                         'hasEco': hasEco,
                       },
                     );
-                    if (!hasEco) return;
+                    if (!hasEco) {
+                      _tLog(
+                        'thermostat:eco unsupported (skip)',
+                        data: {
+                          'entityId': entityId,
+                          'preset_modes': attributes['preset_modes'],
+                        },
+                      );
+                      return;
+                    }
 
                     final next = (presetMode == 'eco') ? 'none' : 'eco';
                     final turningOn = next == 'eco';
@@ -3052,6 +3060,17 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
                           'preset_mode': next,
                         },
                       );
+                      if (!ok1 && mounted) {
+                        _tLog(
+                          'thermostat:pending abort (eco set_preset_mode failed)',
+                          data: {
+                            'entityId': entityId,
+                            'preset_mode': next,
+                          },
+                        );
+                        setState(() => _pending = null);
+                        return;
+                      }
                       if (turningOn) {
                         final ok2 = await viewModel.callClimateService(
                           entityId,

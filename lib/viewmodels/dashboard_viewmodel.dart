@@ -2343,11 +2343,25 @@ class DashboardViewModel extends ChangeNotifier {
         data['entity_id'] = entityId;
       }
 
+      if (kDebugMode) {
+        developer.log(
+          'callClimateService request | {domain: climate, service: $service, entityId: $entityId, data: $data}',
+          name: 'Dashboard/Climate',
+        );
+      }
+
       final response = await _websocket!.callService(
         'climate',
         service,
         data,
       );
+
+      if (kDebugMode) {
+        developer.log(
+          'callClimateService response | {domain: climate, service: $service, entityId: $entityId, response: $response}',
+          name: 'Dashboard/Climate',
+        );
+      }
 
       if (response != null && response['success'] == true) {
         // Don't call _fetchAllStates() here - let the subscription handle updates
@@ -2361,6 +2375,14 @@ class DashboardViewModel extends ChangeNotifier {
 
       return false;
     } catch (e, stackTrace) {
+      if (kDebugMode) {
+        developer.log(
+          'callClimateService exception | {service: $service, entityId: $entityId, error: $e}',
+          name: 'Dashboard/Climate',
+          error: e,
+          stackTrace: stackTrace,
+        );
+      }
       return false;
     }
   }
