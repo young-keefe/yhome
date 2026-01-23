@@ -2601,7 +2601,7 @@ class _ThermostatModesBar extends StatelessWidget {
                 iconSize: iconSize,
                 svgPath: 'assets/images/mode_auto.svg',
                 label: 'Auto',
-                selected: true,
+                selected: false,
                 selectedBg: selectedBg,
                 unselectedBorder: unselectedBorder,
                 unselectedText: unselectedText,
@@ -2700,6 +2700,9 @@ class _ThermostatModePill extends StatelessWidget {
           border: Border.all(
             color: selected ? Colors.transparent : unselectedBorder,
           ),
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s6),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
