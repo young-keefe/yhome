@@ -104,6 +104,41 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                   );
                 };
 
+                // Thermostat (climate) entity for this area
+                String? climateEntityId;
+                Map<String, dynamic>? climateState;
+                final climateDevices = devices.where((d) {
+                  final deviceId = d['id']?.toString() ?? '';
+                  return deviceId.isNotEmpty && viewModel.isClimateDevice(deviceId);
+                }).toList();
+                if (climateDevices.isNotEmpty) {
+                  final deviceId = climateDevices.first['id']?.toString() ?? '';
+                  climateEntityId = viewModel.getFirstClimateEntityId(deviceId);
+                  if (climateEntityId != null) {
+                    final s = viewModel.getEntityState(climateEntityId);
+                    if (s != null) {
+                      final attrs = s['attributes'] as Map<String, dynamic>? ?? {};
+                      if (attrs.containsKey('current_temperature') ||
+                          attrs.containsKey('temperature')) {
+                        climateState = s;
+                      }
+                    }
+                  }
+                }
+
+                final availableHvacModes = (() {
+                  final attrs =
+                      climateState?['attributes'] as Map<String, dynamic>? ?? {};
+                  final hvacModes =
+                      (attrs['hvac_modes'] as List<dynamic>?)
+                              ?.map((e) => e.toString().toLowerCase())
+                              .toList() ??
+                          <String>[];
+                  const ordered = ['off', 'heat', 'cool', 'heat_cool'];
+                  final filtered = ordered.where(hvacModes.contains).toList();
+                  return filtered.isNotEmpty ? filtered : ordered;
+                })();
+
                 // Split devices into:
                 // - sliderDevices: devices with a continuous value (brightness/position/volume/etc.)
                 // - toggleDevices: everything else (excluding climate, since thermostat is shown above)
@@ -147,7 +182,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                                 AppSpacing.s12,
                               ),
                             ),
-                            _buildThermostatSection(),
+                            _buildThermostatSection(
+                              viewModel: viewModel,
+                              climateState: climateState,
+                              climateEntityId: climateEntityId,
+                            ),
                             SizedBox(
                               height: ResponsiveUtils.getResponsiveSpacing(
                                 context,
@@ -189,7 +228,17 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         ),
                       ),
                     ),
-                    _ThermostatModesBar(),
+                    if (climateEntityId != null)
+                      _ThermostatModesBar(
+                        modes: availableHvacModes,
+                        buildButton: (mode) => _buildHVACCornerButton(
+                          climateState,
+                          climateEntityId!,
+                          viewModel,
+                          mode,
+                          'bar',
+                        ),
+                      ),
                     const BottomNavigationWidget(currentIndex: 0),
                   ],
                 );
@@ -239,49 +288,17 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     return count;
   }
 
-  Widget _buildThermostatSection() {
-    return Consumer<DashboardViewModel>(
-      builder: (context, viewModel, child) {
-        // Get first climate device (thermostat) for this area
-        final climateDevices = viewModel.getDevicesForArea(widget.areaId).where(
-          (device) {
-            final deviceId = device['id']?.toString() ?? '';
-            return viewModel.isClimateDevice(deviceId);
-          },
-        ).toList();
+  Widget _buildThermostatSection({
+    required DashboardViewModel viewModel,
+    required Map<String, dynamic>? climateState,
+    required String? climateEntityId,
+  }) {
+    // Determine thermostat state from climate entity
+    final hvacMode = climateState?['state']?.toString().toLowerCase() ?? 'off';
+    final isOn = hvacMode != 'off' && hvacMode != 'unavailable';
+    final currentThermostatState = isOn ? 1 : 0;
 
-        // Get climate entity state if available
-        Map<String, dynamic>? climateState;
-        String? climateEntityId;
-        if (climateDevices.isNotEmpty) {
-          final firstClimateDevice = climateDevices.first;
-          final deviceId = firstClimateDevice['id']?.toString() ?? '';
-
-          climateEntityId = viewModel.getFirstClimateEntityId(deviceId);
-          if (climateEntityId != null) {
-            climateState = viewModel.getEntityState(climateEntityId);
-
-            // Validate climate state has required attributes
-            if (climateState != null) {
-              final attributes =
-                  climateState['attributes'] as Map<String, dynamic>? ?? {};
-              // Ensure we have temperature data
-              if (!attributes.containsKey('current_temperature') &&
-                  !attributes.containsKey('temperature')) {
-                // If no temperature data, might be unavailable
-                climateState = null;
-              }
-            }
-          }
-        }
-
-        // Determine thermostat state from climate entity
-        final hvacMode =
-            climateState?['state']?.toString().toLowerCase() ?? 'off';
-        final isOn = hvacMode != 'off' && hvacMode != 'unavailable';
-        final currentThermostatState = isOn ? 1 : 0;
-
-        return Container(
+    return Container(
           margin: EdgeInsets.only(
             top: MediaQuery.of(context).size.height * 0.02, // 2% margin on top
             left: MediaQuery.of(context).size.width * 0.04, // 2% margin on left
@@ -330,62 +347,6 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 ),
               ),
 
-              // Top-Left Quadrant: Off mode button
-              if (climateEntityId != null)
-                Positioned(
-                  top: MediaQuery.of(context).size.height * 0.05,
-                  left: MediaQuery.of(context).size.width * 0.05,
-                  child: _buildHVACCornerButton(
-                    climateState,
-                    climateEntityId,
-                    viewModel,
-                    'off',
-                    'top-left',
-                  ),
-                ),
-
-              // Top-Right Quadrant: Heat mode button
-              if (climateEntityId != null)
-                Positioned(
-                  top: MediaQuery.of(context).size.height * 0.05,
-                  right: MediaQuery.of(context).size.width * 0.05,
-                  child: _buildHVACCornerButton(
-                    climateState,
-                    climateEntityId,
-                    viewModel,
-                    'heat',
-                    'top-right',
-                  ),
-                ),
-
-              // Bottom-Left Quadrant: Cool mode button
-              if (climateEntityId != null)
-                Positioned(
-                  bottom: MediaQuery.of(context).size.height * 0.05,
-                  left: MediaQuery.of(context).size.width * 0.05,
-                  child: _buildHVACCornerButton(
-                    climateState,
-                    climateEntityId,
-                    viewModel,
-                    'cool',
-                    'bottom-left',
-                  ),
-                ),
-
-              // Bottom-Right Quadrant: Auto (heat_cool) mode button
-              if (climateEntityId != null)
-                Positioned(
-                  bottom: MediaQuery.of(context).size.height * 0.05,
-                  right: MediaQuery.of(context).size.width * 0.05,
-                  child: _buildHVACCornerButton(
-                    climateState,
-                    climateEntityId,
-                    viewModel,
-                    'heat_cool',
-                    'bottom-right',
-                  ),
-                ),
-
               // Center Circular Thermostat Control
               Positioned(
                 top:
@@ -411,8 +372,6 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
             ],
           ),
         );
-      },
-    );
   }
 
   Widget _buildAutoModeButton(DashboardViewModel viewModel) {
@@ -705,16 +664,45 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       }
     }
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        if (!isActive) {
-          viewModel.callClimateService(climateEntityId, 'set_hvac_mode', {
-            'hvac_mode': mode,
-          });
-        }
-      },
-      child: Column(
+    Widget buttonChild;
+    if (position == 'bar') {
+      final pillHeight = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s44);
+      final radius = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16);
+      final iconSize = ResponsiveUtils.getResponsiveIconSize(context, AppSpacing.s20);
+      final contentColor =
+          isActive ? AppTheme.textWhite : AppTheme.createProfileTitleColor;
+
+      buttonChild = Container(
+        height: pillHeight,
+        decoration: BoxDecoration(
+          color: isActive
+              ? AppTheme.splashButtonBackgroundColor
+              : AppTheme.backgroundWhite,
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(
+            color: AppTheme.createProfileHintColor.withValues(alpha: 0.25),
+          ),
+        ),
+        alignment: Alignment.center,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(getModeIcon(mode), size: iconSize, color: contentColor),
+            SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s6)),
+            Text(
+              getModeDisplayName(mode),
+              style: AppTextStyles.bodySmall(color: contentColor)
+                  .copyWith(fontWeight: FontWeight.w600),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              softWrap: false,
+            ),
+          ],
+        ),
+      );
+    } else {
+      buttonChild = Column(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -729,18 +717,29 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           SizedBox(height: MediaQuery.of(context).size.height * 0.005),
           Text(
             getModeDisplayName(mode),
-            style:
-                AppTextStyles.bodySmall(
-                  color: isActive
-                      ? getModeColor(mode, true)
-                      : AppTheme.textColor.withOpacity(0.7),
-                ).copyWith(
-                  fontSize: MediaQuery.of(context).size.width * 0.028,
-                  fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-                ),
+            style: AppTextStyles.bodySmall(
+              color: isActive
+                  ? getModeColor(mode, true)
+                  : AppTheme.textColor.withOpacity(0.7),
+            ).copyWith(
+              fontSize: MediaQuery.of(context).size.width * 0.028,
+              fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+            ),
           ),
         ],
-      ),
+      );
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        if (!isActive) {
+          viewModel.callClimateService(climateEntityId, 'set_hvac_mode', {
+            'hvac_mode': mode,
+          });
+        }
+      },
+      child: buttonChild,
     );
   }
 
@@ -2543,7 +2542,13 @@ class _AddCard extends StatelessWidget {
 }
 
 class _ThermostatModesBar extends StatelessWidget {
-  const _ThermostatModesBar();
+  final List<String> modes;
+  final Widget Function(String mode) buildButton;
+
+  const _ThermostatModesBar({
+    required this.modes,
+    required this.buildButton,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2573,50 +2578,13 @@ class _ThermostatModesBar extends StatelessWidget {
           ],
         ),
         child: Row(
-          children: const [
-            Expanded(child: _ModePill(label: 'Auto', selected: true)),
-            SizedBox(width: 10),
-            Expanded(child: _ModePill(label: 'Fan')),
-            SizedBox(width: 10),
-            Expanded(child: _ModePill(label: 'Eco')),
-            SizedBox(width: 10),
-            Expanded(child: _ModePill(label: 'Auto')),
+          children: [
+            for (int i = 0; i < modes.length; i++) ...[
+              Expanded(child: buildButton(modes[i])),
+              if (i != modes.length - 1) const SizedBox(width: 10),
+            ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ModePill extends StatelessWidget {
-  final String label;
-  final bool selected;
-
-  const _ModePill({required this.label, this.selected = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s44),
-      decoration: BoxDecoration(
-        color: selected
-            ? AppTheme.splashButtonBackgroundColor
-            : AppTheme.backgroundWhite,
-        borderRadius: BorderRadius.circular(
-          ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
-        ),
-        border: Border.all(
-          color: AppTheme.createProfileHintColor.withValues(alpha: 0.25),
-        ),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        label,
-        style: AppTextStyles.bodySmall(
-          color: selected
-              ? AppTheme.textWhite
-              : AppTheme.createProfileTitleColor,
-        ).copyWith(fontWeight: FontWeight.w600),
       ),
     );
   }
