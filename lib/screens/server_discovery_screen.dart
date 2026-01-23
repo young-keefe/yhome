@@ -18,7 +18,7 @@ import '../utils/responsive_utils.dart';
 import '../viewmodels/login_viewmodel.dart';
 import '../viewmodels/server_discovery_viewmodel.dart';
 import 'create_profile_screen.dart';
-import 'dashboard_screen.dart';
+import 'new_dashboard_screen.dart';
 import 'welcome_screen.dart';
 
 class ServerDiscoveryScreen extends StatefulWidget {
@@ -440,12 +440,12 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
       await loginViewModel.getProviders();
       //
 
-      // Navigate to the legacy DashboardScreen
+      // Navigate directly to NewDashboardScreen
       if (mounted) {
-        // '🚀 Server discovery screen: Navigating to DashboardScreen');
+        // '🚀 Server discovery screen: Navigating to NewDashboardScreen');
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const DashboardScreen()),
+          MaterialPageRoute(builder: (context) => NewDashboardScreen()),
         );
         // '✅ Server discovery screen: Navigation completed');
       } else {}
@@ -1824,7 +1824,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
       if (apiHealthCheck) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const DashboardScreen()),
+          MaterialPageRoute(builder: (context) => NewDashboardScreen()),
         );
       } else {
         Navigator.pushReplacement(
@@ -1842,7 +1842,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
         // User is already logged in with valid token, go to DashboardScreen
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const DashboardScreen()),
+          MaterialPageRoute(builder: (context) => NewDashboardScreen()),
         );
       } else {
         // No valid token, go to CreateProfileScreen
@@ -2373,8 +2373,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                                     Navigator.pushReplacement(
                                       this.context,
                                       MaterialPageRoute(
-                                        builder: (context) =>
-                                            const DashboardScreen(),
+                                        builder: (context) => NewDashboardScreen(),
                                       ),
                                     );
                                   } else {
@@ -2397,8 +2396,7 @@ class _ServerDiscoveryScreenState extends State<ServerDiscoveryScreen> {
                                     Navigator.pushReplacement(
                                       this.context,
                                       MaterialPageRoute(
-                                        builder: (context) =>
-                                            const DashboardScreen(),
+                                        builder: (context) => NewDashboardScreen(),
                                       ),
                                     );
                                   } else {
