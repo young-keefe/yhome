@@ -210,7 +210,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                             SizedBox(
                               height: ResponsiveUtils.getResponsiveSpacing(
                                 context,
-                                AppSpacing.s16,
+                                AppSpacing.s8,
                               ),
                             ),
                           ],
