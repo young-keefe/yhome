@@ -4862,6 +4862,15 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
             final virtualDevices =
                 <Map<String, dynamic>>[]; // Store virtual devices separately
 
+            final bypassFilterAreaIds = areasService.areas
+                .where(
+                  (a) =>
+                      a.name.trim().toLowerCase() == 'kitchen' ||
+                      a.name.trim().toLowerCase() == 'office',
+                )
+                .map((a) => a.areaId)
+                .toSet();
+
             // Process ALL devices (not just filtered ones) to find devices with multiple lights
             // This ensures we can create virtual devices even if the parent device is in a different area
             // But filter out system/internal devices that shouldn't be displayed
@@ -4871,6 +4880,7 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               final nameLower = deviceName.toLowerCase();
               final manufacturer =
                   device['manufacturer']?.toString().toLowerCase() ?? '';
+              final deviceAreaId = device['area_id']?.toString() ?? '';
 
               // Exclude climate devices (thermostats) from device grid
               if (viewModel.isClimateDevice(deviceId)) {
@@ -4904,9 +4914,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               }
 
               // Exclude pseudo "Sun" device/entity from device grid.
-              final currentAreaNameLower = (selectedArea ?? '').trim().toLowerCase();
               final bypassFilteringForArea =
-                  currentAreaNameLower == 'kitchen' || currentAreaNameLower == 'office';
+                  bypassFilterAreaIds.contains(deviceAreaId);
               if (!bypassFilteringForArea &&
                   (nameLower == 'sun' ||
                       exposedEntities.any((e) {
