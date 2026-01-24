@@ -2650,7 +2650,6 @@ class _OnOffSwitchPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final padding = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4);
-    final knobSize = (height - (padding * 2)).clamp(0.0, height);
     final radius = height / 2;
 
     final bg = const Color(0xFFEFF4F4);
@@ -2668,47 +2667,49 @@ class _OnOffSwitchPill extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(radius),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: isOn
-            ? [
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: gap),
-                  child: Text(
-                    'On',
-                    style: AppTextStyles.bodySmall(color: textColor),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Container(
-                  width: knobSize,
-                  height: knobSize,
-                  decoration: BoxDecoration(
-                    color: knobColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ]
-            : [
-                Container(
-                  width: knobSize,
-                  height: knobSize,
-                  decoration: BoxDecoration(
-                    color: knobColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: gap),
-                  child: Text(
-                    'Off',
-                    style: AppTextStyles.bodySmall(color: textColor),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxW = constraints.maxWidth;
+          final knobSize = (height - (padding * 2)).clamp(0.0, height);
+
+          // If the pill is too narrow to fit text + knob, show only the knob to
+          // avoid RenderFlex overflow (small cards / small screens).
+          final minWidthForText = knobSize + gap + 24; // ~ "On"/"Off"
+          final showText = maxW >= minWidthForText;
+
+          final knob = Container(
+            width: knobSize,
+            height: knobSize,
+            decoration: BoxDecoration(color: knobColor, shape: BoxShape.circle),
+          );
+
+          if (!showText) {
+            return Center(child: knob);
+          }
+
+          final text = Text(
+            isOn ? 'On' : 'Off',
+            style: AppTextStyles.bodySmall(color: textColor),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            softWrap: false,
+            textAlign: isOn ? TextAlign.left : TextAlign.right,
+          );
+
+          return Row(
+            children: isOn
+                ? [
+                    Expanded(child: text),
+                    SizedBox(width: gap),
+                    knob,
+                  ]
+                : [
+                    knob,
+                    SizedBox(width: gap),
+                    Expanded(child: text),
+                  ],
+          );
+        },
       ),
     );
   }
