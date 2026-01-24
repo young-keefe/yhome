@@ -2487,12 +2487,14 @@ class _ToggleDeviceCard extends StatelessWidget {
     // Only show the On/Off switch UI for devices that have an actual on/off state.
     final showOnOffSwitch = domain == 'light' || domain == 'switch';
     final isOn = state == 'on';
+    final hasToggleState = state == 'on' || state == 'off';
+    final hideNonToggleStatus =
+        state == null || state.isEmpty || state == 'unavailable' || state == 'unknown';
 
     final statusText = () {
       if (showOnOffSwitch) return isOn ? 'On' : 'Off';
-      if (state == null || state.isEmpty) return '';
-      // For non-toggle devices, hide meaningless states like unavailable/unknown.
-      if (state == 'unavailable' || state == 'unknown') return '';
+      // Hide "unavailable/unknown/--" for non-toggle devices.
+      if (hideNonToggleStatus) return '';
       return state;
     }();
 
@@ -2609,27 +2611,24 @@ class _ToggleDeviceCard extends StatelessWidget {
                     bottom: margin,
                     child: SizedBox(
                       width: switchWidth,
-                      child: Align(
-                        alignment: Alignment.bottomRight,
-                        child: showOnOffSwitch
-                            ? _OnOffSwitchPill(
-                                isOn: isOn,
-                                height: switchHeight,
-                              )
-                            : (statusText.isEmpty
-                                ? const SizedBox.shrink()
-                                : Text(
-                                    statusText,
-                                    style: AppTextStyles.bodySmall(
-                                      color: AppTheme.createProfileHintColor
-                                          .withValues(alpha: 0.8),
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    softWrap: false,
-                                    textAlign: TextAlign.right,
-                                  )),
-                      ),
+                      child: showOnOffSwitch
+                          // If state isn't on/off (e.g. unavailable), hide the switch UI.
+                          ? (hasToggleState
+                              ? _OnOffSwitchPill(isOn: isOn, height: switchHeight)
+                              : const SizedBox.shrink())
+                          : (statusText.isEmpty
+                              ? const SizedBox.shrink()
+                              : Text(
+                                  statusText,
+                                  style: AppTextStyles.bodySmall(
+                                    color: AppTheme.createProfileHintColor
+                                        .withValues(alpha: 0.8),
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  softWrap: false,
+                                  textAlign: TextAlign.right,
+                                )),
                     ),
                   ),
                 ],
@@ -2650,6 +2649,7 @@ class _OnOffSwitchPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final padding = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4);
+    final knobSize = (height - (padding * 2)).clamp(0.0, height);
     final radius = height / 2;
 
     final bg = const Color(0xFFEFF4F4);
@@ -2661,55 +2661,60 @@ class _OnOffSwitchPill extends StatelessWidget {
     final gap = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8);
 
     return Container(
+      width: double.infinity,
       height: height,
       padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(radius),
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final maxW = constraints.maxWidth;
-          final knobSize = (height - (padding * 2)).clamp(0.0, height);
-
-          // If the pill is too narrow to fit text + knob, show only the knob to
-          // avoid RenderFlex overflow (small cards / small screens).
-          final minWidthForText = knobSize + gap + 24; // ~ "On"/"Off"
-          final showText = maxW >= minWidthForText;
-
-          final knob = Container(
-            width: knobSize,
-            height: knobSize,
-            decoration: BoxDecoration(color: knobColor, shape: BoxShape.circle),
-          );
-
-          if (!showText) {
-            return Center(child: knob);
-          }
-
-          final text = Text(
-            isOn ? 'On' : 'Off',
-            style: AppTextStyles.bodySmall(color: textColor),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            softWrap: false,
-            textAlign: isOn ? TextAlign.left : TextAlign.right,
-          );
-
-          return Row(
-            children: isOn
-                ? [
-                    Expanded(child: text),
-                    SizedBox(width: gap),
-                    knob,
-                  ]
-                : [
-                    knob,
-                    SizedBox(width: gap),
-                    Expanded(child: text),
-                  ],
-          );
-        },
+      child: Row(
+        children: isOn
+            ? [
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: gap),
+                    child: Text(
+                      'On',
+                      style: AppTextStyles.bodySmall(color: textColor),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
+                    ),
+                  ),
+                ),
+                Container(
+                  width: knobSize,
+                  height: knobSize,
+                  decoration: BoxDecoration(
+                    color: knobColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ]
+            : [
+                Container(
+                  width: knobSize,
+                  height: knobSize,
+                  decoration: BoxDecoration(
+                    color: knobColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: gap),
+                    child: Text(
+                      'Off',
+                      style: AppTextStyles.bodySmall(color: textColor),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
+                      textAlign: TextAlign.right,
+                    ),
+                  ),
+                ),
+              ],
       ),
     );
   }
