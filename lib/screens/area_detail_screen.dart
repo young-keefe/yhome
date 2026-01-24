@@ -120,19 +120,30 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       body: SafeArea(
         child: Consumer<DashboardViewModel>(
           builder: (context, viewModel, child) {
-            // Filter out pseudo devices like "Sun" (not a real device card).
-            final rawDevices = viewModel.getDevicesForArea(widget.areaId).where((d) {
-              final deviceId = d['id']?.toString() ?? '';
+            // Filter out pseudo device like "Sun" (not a real device card).
+            final allRawDevices = viewModel.getDevicesForArea(widget.areaId);
+            final rawDevices = allRawDevices.where((d) {
               final nameLower = (d['name']?.toString() ?? '').toLowerCase();
-              if (nameLower == 'sun') return false;
-              if (deviceId.isEmpty) return true;
-              final exposed = viewModel.getExposedEntitiesForDevice(deviceId);
-              final hasSunEntity = exposed.any((e) {
-                final eId = e['entity_id']?.toString() ?? '';
-                return eId.startsWith('sun.');
-              });
-              return !hasSunEntity;
+              return nameLower != 'sun';
             }).toList();
+
+            _tLog(
+              'devices:filter (area_detail)',
+              data: {
+                'areaId': widget.areaId,
+                'areaName': widget.areaName,
+                'allRawCount': allRawDevices.length,
+                'filteredCount': rawDevices.length,
+                'allRawNames': allRawDevices
+                    .take(20)
+                    .map((d) => d['name']?.toString() ?? 'unknown')
+                    .toList(),
+                'filteredNames': rawDevices
+                    .take(20)
+                    .map((d) => d['name']?.toString() ?? 'unknown')
+                    .toList(),
+              },
+            );
             final devices = _expandVirtualLightDevices(viewModel, rawDevices);
 
             _tLog(
