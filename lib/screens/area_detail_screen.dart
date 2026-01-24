@@ -3075,7 +3075,7 @@ class _EmptyAreaState extends StatelessWidget {
             ),
             SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20)),
             SizedBox(
-              width: ResponsiveUtils.getResponsiveWidth(context, 220),
+              width: ResponsiveUtils.getResponsiveSpacing(context, 220),
               height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48),
               child: ElevatedButton(
                 onPressed: onAdd,
