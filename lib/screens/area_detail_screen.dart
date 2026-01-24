@@ -132,16 +132,23 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           builder: (context, viewModel, child) {
             // Filter out pseudo device like "Sun" (not a real device card).
             final allRawDevices = viewModel.getDevicesForArea(widget.areaId);
-            final rawDevices = allRawDevices.where((d) {
-              final nameLower = (d['name']?.toString() ?? '').toLowerCase();
-              return nameLower != 'sun';
-            }).toList();
+            final areaNameLower = widget.areaName.trim().toLowerCase();
+            final bypassFilteringForArea =
+                areaNameLower == 'kitchen' || areaNameLower == 'office';
+
+            final rawDevices = bypassFilteringForArea
+                ? allRawDevices
+                : allRawDevices.where((d) {
+                    final nameLower = (d['name']?.toString() ?? '').toLowerCase();
+                    return nameLower != 'sun';
+                  }).toList();
 
             _tLog(
               'devices:filter (area_detail)',
               data: {
                 'areaId': widget.areaId,
                 'areaName': widget.areaName,
+                'bypassFiltering': bypassFilteringForArea,
                 'allRawCount': allRawDevices.length,
                 'filteredCount': rawDevices.length,
                 'allRawNames': allRawDevices

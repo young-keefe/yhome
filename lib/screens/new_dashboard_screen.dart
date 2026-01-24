@@ -732,7 +732,11 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                   final areaName = areaNames[index];
                   final area = areasService.getAreaByName(areaName);
                   final areaId = area?.areaId ?? '';
-                  final deviceCount = _getDeviceCountForArea(viewModel, areaId);
+                  final deviceCount = _getDeviceCountForArea(
+                    viewModel,
+                    areaId,
+                    areaName: areaName,
+                  );
 
                   return _buildAreaCard(
                     areaName: areaName,
@@ -751,7 +755,11 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     );
   }
 
-  int _getDeviceCountForArea(DashboardViewModel viewModel, String areaId) {
+  int _getDeviceCountForArea(
+    DashboardViewModel viewModel,
+    String areaId, {
+    required String areaName,
+  }) {
     if (areaId.isEmpty) return 0;
     // Match AreaDetailScreen count:
     // - exclude climate devices (thermostat shown separately)
@@ -759,6 +767,9 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
     // - exclude pseudo devices like Sun
     final devices = viewModel.getDevicesForArea(areaId);
     int count = 0;
+    final areaNameLower = areaName.trim().toLowerCase();
+    final bypassFilteringForArea =
+        areaNameLower == 'kitchen' || areaNameLower == 'office';
 
     for (final device in devices) {
       final deviceId = device['id']?.toString() ?? '';
@@ -769,17 +780,17 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
 
       final deviceName = device['name']?.toString() ?? '';
       final nameLower = deviceName.toLowerCase();
-      if (nameLower == 'sun') continue;
+      if (!bypassFilteringForArea && nameLower == 'sun') continue;
 
       final exposedEntities = viewModel.getExposedEntitiesForDevice(deviceId);
-      if (exposedEntities.isEmpty) continue;
+      if (!bypassFilteringForArea && exposedEntities.isEmpty) continue;
 
       // Exclude entities that are just the Sun pseudo-device.
       final hasSunEntity = exposedEntities.any((e) {
         final eId = e['entity_id']?.toString() ?? '';
         return eId.startsWith('sun.');
       });
-      if (hasSunEntity) continue;
+      if (!bypassFilteringForArea && hasSunEntity) continue;
 
       final lightEntities = exposedEntities.where((e) {
         final eId = e['entity_id']?.toString() ?? '';
@@ -4893,11 +4904,15 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               }
 
               // Exclude pseudo "Sun" device/entity from device grid.
-              if (nameLower == 'sun' ||
-                  exposedEntities.any((e) {
-                    final eId = e['entity_id']?.toString() ?? '';
-                    return eId.startsWith('sun.');
-                  })) {
+              final currentAreaNameLower = (selectedArea ?? '').trim().toLowerCase();
+              final bypassFilteringForArea =
+                  currentAreaNameLower == 'kitchen' || currentAreaNameLower == 'office';
+              if (!bypassFilteringForArea &&
+                  (nameLower == 'sun' ||
+                      exposedEntities.any((e) {
+                        final eId = e['entity_id']?.toString() ?? '';
+                        return eId.startsWith('sun.');
+                      }))) {
                 continue;
               }
 
