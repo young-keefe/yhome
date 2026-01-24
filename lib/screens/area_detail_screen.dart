@@ -2598,14 +2598,20 @@ class _ToggleDeviceCard extends StatelessWidget {
               // Full-width switch/status (no positioned layout).
               if (showOnOffSwitch)
                 (hasToggleState
-                    ? FractionallySizedBox(
-                        widthFactor: 0.6,
-                        alignment: Alignment.center,
-                        child: _OnOffSwitchPill(
-                          isOn: isOn,
-                          height: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s28,
+                    ? Padding(
+                        padding: const EdgeInsets.only(right: 10),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: FractionallySizedBox(
+                            widthFactor: 0.6,
+                            alignment: Alignment.centerRight,
+                            child: _OnOffSwitchPill(
+                              isOn: isOn,
+                              height: ResponsiveUtils.getResponsiveSpacing(
+                                context,
+                                AppSpacing.s28,
+                              ),
+                            ),
                           ),
                         ),
                       )
