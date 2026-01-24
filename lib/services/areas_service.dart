@@ -87,9 +87,10 @@ class AreasService extends ChangeNotifier {
       if (kDebugMode &&
           (_notifyDeferredCount <= 5 || _notifyDeferredCount % 50 == 0)) {
         developer.log(
-          'notifyListeners deferred',
+          'notifyListeners deferred (phase=$phase)',
           name: 'areas_service',
           time: DateTime.now(),
+          stackTrace: _notifyDeferredCount <= 3 ? StackTrace.current : null,
         );
       }
       SchedulerBinding.instance.addPostFrameCallback((_) {

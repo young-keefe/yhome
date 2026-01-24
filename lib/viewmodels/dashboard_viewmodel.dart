@@ -40,10 +40,10 @@ class DashboardViewModel extends ChangeNotifier {
       if (kDebugMode &&
           (_notifyDeferredCount <= 5 || _notifyDeferredCount % 50 == 0)) {
         developer.log(
-          'notifyListeners deferred',
+          'notifyListeners deferred (phase=$phase)',
           name: 'dashboard_vm',
           error: null,
-          stackTrace: null,
+          stackTrace: _notifyDeferredCount <= 3 ? StackTrace.current : null,
           time: DateTime.now(),
         );
       }
