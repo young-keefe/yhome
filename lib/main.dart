@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screens/server_discovery_screen.dart';
+import 'screens/new_dashboard_screen.dart';
+import 'screens/welcome_screen.dart';
 import 'theme/app_theme.dart';
 import 'utils/responsive_utils.dart';
 import 'viewmodels/create_profile_viewmodel.dart';
@@ -116,6 +118,24 @@ class _SplashScreenState extends State<SplashScreen> {
         if (mounted) {
           _navigateToAppropriateScreen();
         }
+      } else {
+        if (!mounted) return;
+
+        // Mimic ServerDiscoveryScreen._onServerSelected behavior when the
+        // restored server is not logged in:
+        // - attempt token refresh if possible
+        // - if we end up logged in -> go to NewDashboardScreen
+        // - else -> go to WelcomeScreen
+        final canUseToken = await loginViewModel.checkLoginStatusAndRefresh();
+        if (!mounted) return;
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) =>
+                canUseToken ? const NewDashboardScreen() : const CreateProfileScreen(),
+          ),
+        );
       }
     } catch (e) {
       // Error checking login status, continue with normal flow
