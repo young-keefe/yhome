@@ -2643,16 +2643,14 @@ class _OnOffSwitchPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final padding = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4);
-    final knobSize = (height - (padding * 2)).clamp(0.0, height);
     final radius = height / 2;
 
     final bg = const Color(0xFFEFF4F4);
     final onColor = AppTheme.splashButtonBackgroundColor;
     final offColor = const Color(0xFFFF3B30);
     final knobColor = isOn ? onColor : offColor;
-    final textColor = AppTheme.createProfileHintColor;
-
-    final gap = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8);
+    final textColor = AppTheme.createProfileTitleColor.withValues(alpha: 0.7);
+    final baseGap = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s6);
 
     return Container(
       width: double.infinity,
@@ -2662,53 +2660,52 @@ class _OnOffSwitchPill extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(radius),
       ),
-      child: Row(
-        children: isOn
-            ? [
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: gap),
-                    child: Text(
-                      'On',
-                      style: AppTextStyles.bodySmall(color: textColor),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      softWrap: false,
-                    ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final availableW = constraints.maxWidth;
+          // Ensure the knob never steals the full width when the pill is narrow.
+          final knobSize = (height - (padding * 2))
+              .clamp(0.0, (availableW * 0.42).clamp(0.0, height));
+          final gap = (availableW * 0.06).clamp(2.0, baseGap);
+
+          final knob = Container(
+            width: knobSize,
+            height: knobSize,
+            decoration: BoxDecoration(color: knobColor, shape: BoxShape.circle),
+          );
+
+          Widget label(String text, {TextAlign align = TextAlign.left}) {
+            return Padding(
+              padding: EdgeInsets.symmetric(horizontal: gap),
+              child: Align(
+                alignment:
+                    align == TextAlign.right ? Alignment.centerRight : Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    text,
+                    style: AppTextStyles.bodySmall(color: textColor),
+                    maxLines: 1,
+                    softWrap: false,
+                    textAlign: align,
                   ),
                 ),
-                Container(
-                  width: knobSize,
-                  height: knobSize,
-                  decoration: BoxDecoration(
-                    color: knobColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ]
-            : [
-                Container(
-                  width: knobSize,
-                  height: knobSize,
-                  decoration: BoxDecoration(
-                    color: knobColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: gap),
-                    child: Text(
-                      'Off',
-                      style: AppTextStyles.bodySmall(color: textColor),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      softWrap: false,
-                      textAlign: TextAlign.right,
-                    ),
-                  ),
-                ),
-              ],
+              ),
+            );
+          }
+
+          return Row(
+            children: isOn
+                ? [
+                    Expanded(child: label('On')),
+                    knob,
+                  ]
+                : [
+                    knob,
+                    Expanded(child: label('Off', align: TextAlign.right)),
+                  ],
+          );
+        },
       ),
     );
   }
