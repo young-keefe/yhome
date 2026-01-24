@@ -120,7 +120,19 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       body: SafeArea(
         child: Consumer<DashboardViewModel>(
           builder: (context, viewModel, child) {
-            final rawDevices = viewModel.getDevicesForArea(widget.areaId);
+            // Filter out pseudo devices like "Sun" (not a real device card).
+            final rawDevices = viewModel.getDevicesForArea(widget.areaId).where((d) {
+              final deviceId = d['id']?.toString() ?? '';
+              final nameLower = (d['name']?.toString() ?? '').toLowerCase();
+              if (nameLower == 'sun') return false;
+              if (deviceId.isEmpty) return true;
+              final exposed = viewModel.getExposedEntitiesForDevice(deviceId);
+              final hasSunEntity = exposed.any((e) {
+                final eId = e['entity_id']?.toString() ?? '';
+                return eId.startsWith('sun.');
+              });
+              return !hasSunEntity;
+            }).toList();
             final devices = _expandVirtualLightDevices(viewModel, rawDevices);
 
             _tLog(
