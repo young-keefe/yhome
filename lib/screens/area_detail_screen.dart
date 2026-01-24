@@ -2551,66 +2551,87 @@ class _ToggleDeviceCard extends StatelessWidget {
           padding: EdgeInsets.all(
             ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                color: AppTheme.createProfileIconColor,
-                size: ResponsiveUtils.getResponsiveIconSize(
-                  context,
-                  AppSpacing.s28,
-                ),
-              ),
-              SizedBox(
-                height: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s4,
-                ),
-              ),
-              Flexible(
-                child: Align(
-                  alignment: Alignment.center,
-                  child: Text(
-                    name,
-                    style: AppTextStyles.bodyWithFontSize(
-                      color: AppTheme.createProfileTitleColor,
-                      fontSize: 12,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final cardWidth = constraints.maxWidth;
+              final switchWidth = cardWidth * 0.5;
+              final margin = cardWidth * 0.05;
+              final switchHeight = ResponsiveUtils.getResponsiveSpacing(
+                context,
+                AppSpacing.s28,
+              );
+
+              return Stack(
+                children: [
+                  // Main content (centered icon + name)
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        icon,
+                        color: AppTheme.createProfileIconColor,
+                        size: ResponsiveUtils.getResponsiveIconSize(
+                          context,
+                          AppSpacing.s28,
+                        ),
+                      ),
+                      SizedBox(
+                        height: ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s4,
+                        ),
+                      ),
+                      Flexible(
+                        child: Align(
+                          alignment: Alignment.center,
+                          child: Text(
+                            name,
+                            style: AppTextStyles.bodyWithFontSize(
+                              color: AppTheme.createProfileTitleColor,
+                              fontSize: 12,
+                            ),
+                            // Keep it visually consistent even with system text scaling.
+                            textScaler: const TextScaler.linear(1.0),
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // Bottom-right switch (50% width) or status text
+                  Positioned(
+                    right: margin,
+                    bottom: margin,
+                    child: SizedBox(
+                      width: switchWidth,
+                      child: Align(
+                        alignment: Alignment.bottomRight,
+                        child: showOnOffSwitch
+                            ? _OnOffSwitchPill(
+                                isOn: isOn,
+                                height: switchHeight,
+                              )
+                            : Text(
+                                statusText,
+                                style: AppTextStyles.bodySmall(
+                                  color: AppTheme.createProfileHintColor
+                                      .withValues(alpha: 0.8),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                softWrap: false,
+                                textAlign: TextAlign.right,
+                              ),
+                      ),
                     ),
-                    // Keep it visually consistent even with system text scaling.
-                    textScaler: const TextScaler.linear(1.0),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-              ),
-              SizedBox(
-                height: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s4,
-                ),
-              ),
-              if (showOnOffSwitch)
-                _OnOffSwitchPill(
-                  isOn: isOn,
-                  height: ResponsiveUtils.getResponsiveSpacing(
-                    context,
-                    AppSpacing.s28,
-                  ),
-                )
-              else
-                Text(
-                  statusText,
-                  style: AppTextStyles.bodySmall(
-                    color: AppTheme.createProfileHintColor.withValues(alpha: 0.8),
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  softWrap: false,
-                ),
-            ],
+                ],
+              );
+            },
           ),
         ),
       ),
