@@ -2484,15 +2484,24 @@ class _ToggleDeviceCard extends StatelessWidget {
 
     final domain = displayEntityId?.split('.').first;
 
-    // Only show the On/Off switch UI for devices that have an actual on/off state.
-    final showOnOffSwitch = domain == 'light' || domain == 'switch';
+    // Toggle UI:
+    // - light/switch: on/off
+    // - lock: locked/unlocked
+    final isOnOffDomain = domain == 'light' || domain == 'switch';
+    final isLockDomain = domain == 'lock';
+    final showTogglePill = isOnOffDomain || isLockDomain;
+
     final isOn = state == 'on';
-    final hasToggleState = state == 'on' || state == 'off';
+    final isLocked = state == 'locked';
+
+    final hasToggleState = (state == 'on' || state == 'off') ||
+        (state == 'locked' || state == 'unlocked');
     final hideNonToggleStatus =
         state == null || state.isEmpty || state == 'unavailable' || state == 'unknown';
 
     final statusText = () {
-      if (showOnOffSwitch) return isOn ? 'On' : 'Off';
+      if (isOnOffDomain) return isOn ? 'On' : 'Off';
+      if (isLockDomain) return isLocked ? 'locked' : 'unlocked';
       // Hide "unavailable/unknown/--" for non-toggle devices.
       if (hideNonToggleStatus) return '';
       return state;
@@ -2506,7 +2515,7 @@ class _ToggleDeviceCard extends StatelessWidget {
     }();
 
     Future<void> handleTap() async {
-      if (!showOnOffSwitch) return;
+      if (!showTogglePill) return;
       if (controlEntityId == null) return;
       if (domain == 'light') {
         await viewModel.callLightService(
@@ -2520,13 +2529,20 @@ class _ToggleDeviceCard extends StatelessWidget {
           controlEntityId,
           isOn ? 'turn_off' : 'turn_on',
         );
+        return;
+      }
+      if (domain == 'lock') {
+        await viewModel.callLockService(
+          controlEntityId,
+          isLocked ? 'unlock' : 'lock',
+        );
       }
     }
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: showOnOffSwitch ? handleTap : null,
+        onTap: showTogglePill ? handleTap : null,
         borderRadius: BorderRadius.circular(radius),
         child: Container(
           decoration: BoxDecoration(
@@ -2596,22 +2612,31 @@ class _ToggleDeviceCard extends StatelessWidget {
                 ),
               ),
               // Full-width switch/status (no positioned layout).
-              if (showOnOffSwitch)
+              if (showTogglePill)
                 (hasToggleState
                     ? Padding(
                         padding: const EdgeInsets.only(right: 5),
                         child: Align(
                           alignment: Alignment.centerRight,
                           child: FractionallySizedBox(
-                            widthFactor: 0.7,
+                            // For locks: full width; for lights/switches: keep compact.
+                            widthFactor: isLockDomain ? 1.0 : 0.7,
                             alignment: Alignment.centerRight,
-                            child: _OnOffSwitchPill(
-                              isOn: isOn,
-                              height: ResponsiveUtils.getResponsiveSpacing(
-                                context,
-                                AppSpacing.s28,
-                              ),
-                            ),
+                            child: isLockDomain
+                                ? _LockUnlockPill(
+                                    isLocked: isLocked,
+                                    height: ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s28,
+                                    ),
+                                  )
+                                : _OnOffSwitchPill(
+                                    isOn: isOn,
+                                    height: ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s28,
+                                    ),
+                                  ),
                           ),
                         ),
                       )
@@ -2709,6 +2734,83 @@ class _OnOffSwitchPill extends StatelessWidget {
                 : [
                     knob,
                     Expanded(child: label('Off', align: TextAlign.right)),
+                  ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _LockUnlockPill extends StatelessWidget {
+  final bool isLocked;
+  final double height;
+  const _LockUnlockPill({required this.isLocked, required this.height});
+
+  @override
+  Widget build(BuildContext context) {
+    final padding = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4);
+    final radius = height / 2;
+
+    final bg = const Color(0xFFEFF4F4);
+    final lockedColor = AppTheme.splashButtonBackgroundColor;
+    final unlockedColor = AppTheme.createProfileHintColor.withValues(alpha: 0.7);
+    final knobColor = isLocked ? lockedColor : unlockedColor;
+    final textColor = AppTheme.createProfileTitleColor.withValues(alpha: 0.7);
+    final baseGap = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s6);
+
+    return Container(
+      width: double.infinity,
+      height: height,
+      padding: EdgeInsets.all(padding),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final availableW = constraints.maxWidth;
+          final knobSize = (height - (padding * 2))
+              .clamp(0.0, (availableW * 0.38).clamp(0.0, height));
+          final gap = (availableW * 0.05).clamp(2.0, baseGap);
+
+          final knob = Container(
+            width: knobSize,
+            height: knobSize,
+            decoration: BoxDecoration(color: knobColor, shape: BoxShape.circle),
+          );
+
+          Widget label(String text, {TextAlign align = TextAlign.left}) {
+            return Padding(
+              padding: EdgeInsets.symmetric(horizontal: gap),
+              child: Align(
+                alignment: align == TextAlign.right
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    text,
+                    style: AppTextStyles.bodySmall(color: textColor),
+                    maxLines: 1,
+                    softWrap: false,
+                    textAlign: align,
+                  ),
+                ),
+              ),
+            );
+          }
+
+          // Locked: label left, knob right. Unlocked: knob left, label right.
+          return Row(
+            children: isLocked
+                ? [
+                    Expanded(child: label('Locked')),
+                    knob,
+                  ]
+                : [
+                    knob,
+                    Expanded(child: label('Unlocked', align: TextAlign.right)),
                   ],
           );
         },
