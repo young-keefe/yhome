@@ -285,7 +285,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         SizedBox(
                           height: ResponsiveUtils.getResponsiveSpacing(
                             context,
-                            AppSpacing.s12,
+                            AppSpacing.s8,
                           ),
                         ),
                         if (sliderDevices.isNotEmpty)
@@ -293,14 +293,14 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         SizedBox(
                           height: ResponsiveUtils.getResponsiveSpacing(
                             context,
-                            AppSpacing.s16,
+                            AppSpacing.s8,
                           ),
                         ),
                         _DevicesGridHeader(onAdd: onAdd),
                         SizedBox(
                           height: ResponsiveUtils.getResponsiveSpacing(
                             context,
-                            AppSpacing.s12,
+                            AppSpacing.s8,
                           ),
                         ),
                         if (toggleDevices.length > 1)
