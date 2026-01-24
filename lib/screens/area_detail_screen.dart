@@ -69,6 +69,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
   double? _prevRealTargetTempLow;
   double? _prevRealTargetTempHigh;
 
+  bool _isBootstrapping = false;
+
   Color getThermoStateRadialColor() {
     return _thermostatState == -1
         ? AppTheme.thermoStateNARadialColor
@@ -107,10 +109,17 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       // Devices can be empty briefly during initial websocket bootstrap.
       // Refresh once so this screen doesn't render stale/empty states.
       final currentAreaDevices = vm.getDevicesForArea(widget.areaId);
-      if (vm.devices.isEmpty || currentAreaDevices.isEmpty) {
-        await vm.refreshDevices();
+      setState(() => _isBootstrapping = true);
+      try {
+        if (vm.devices.isEmpty || currentAreaDevices.isEmpty) {
+          await vm.refreshDevices();
+        }
+        await vm.refreshStates();
+      } finally {
+        if (mounted) {
+          setState(() => _isBootstrapping = false);
+        }
       }
-      await vm.refreshStates();
     });
   }
 
@@ -273,6 +282,13 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
             final showThermostat =
                 climateEntityId != null && climateState != null;
 
+            final hasAnyDevicesToShow = showThermostat ||
+                sliderDevices.isNotEmpty ||
+                toggleDevices.isNotEmpty;
+            final isBusy = _isBootstrapping ||
+                viewModel.isLoadingDevices ||
+                viewModel.isLoadingStates;
+
             _tLog(
               'devices:split (area_detail)',
               data: {
@@ -284,83 +300,126 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               },
             );
 
-            return Column(
+            return Stack(
               children: [
-                _Header(
-                  title: widget.areaName,
-                  subtitle: _activeCountSubtitle(activeCount),
-                  onBack: () => Navigator.of(context).pop(),
+                AbsorbPointer(
+                  absorbing: isBusy,
+                  child: Column(
+                    children: [
+                      _Header(
+                        title: widget.areaName,
+                        subtitle: _activeCountSubtitle(activeCount),
+                        onBack: () => Navigator.of(context).pop(),
+                      ),
+                      Expanded(
+                        child: hasAnyDevicesToShow
+                            ? SingleChildScrollView(
+                                padding:
+                                    ResponsiveUtils.getResponsiveHorizontalPadding(
+                                  context,
+                                ),
+                                child: Column(
+                                  children: [
+                                    SizedBox(
+                                      height: ResponsiveUtils.getResponsiveSpacing(
+                                        context,
+                                        AppSpacing.s8,
+                                      ),
+                                    ),
+                                    if (showThermostat) ...[
+                                      _buildThermostatSection(
+                                        viewModel: viewModel,
+                                        climateState: climateState,
+                                        climateEntityId: climateEntityId,
+                                      ),
+                                      SizedBox(
+                                        height:
+                                            ResponsiveUtils.getResponsiveSpacing(
+                                          context,
+                                          AppSpacing.s8,
+                                        ),
+                                      ),
+                                    ],
+                                    if (sliderDevices.isNotEmpty)
+                                      _SliderDevicesGrid(devices: sliderDevices),
+                                    SizedBox(
+                                      height: ResponsiveUtils.getResponsiveSpacing(
+                                        context,
+                                        AppSpacing.s8,
+                                      ),
+                                    ),
+                                    _DevicesGridHeader(onAdd: onAdd),
+                                    SizedBox(
+                                      height: ResponsiveUtils.getResponsiveSpacing(
+                                        context,
+                                        AppSpacing.s8,
+                                      ),
+                                    ),
+                                    if (toggleDevices.length > 1)
+                                      _ToggleDevicesGrid(
+                                        devices: toggleDevices,
+                                        onAdd: onAdd,
+                                        viewModel: viewModel,
+                                      )
+                                    else
+                                      _ToggleDevicesRow(
+                                        devices: toggleDevices,
+                                        onAdd: onAdd,
+                                        viewModel: viewModel,
+                                      ),
+                                    SizedBox(
+                                      height: ResponsiveUtils.getResponsiveSpacing(
+                                        context,
+                                        AppSpacing.s8,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : _EmptyAreaState(onAdd: onAdd),
+                      ),
+                      if (showThermostat)
+                        _ThermostatModesBar(
+                          viewModel: viewModel,
+                          climateState: climateState,
+                          climateEntityId: climateEntityId,
+                        ),
+                      const BottomNavigationWidget(currentIndex: 0),
+                    ],
+                  ),
                 ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: ResponsiveUtils.getResponsiveHorizontalPadding(
-                      context,
-                    ),
-                    child: Column(
-                      children: [
-                        SizedBox(
-                          height: ResponsiveUtils.getResponsiveSpacing(
+                if (isBusy)
+                  Positioned.fill(
+                    child: Container(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      alignment: Alignment.center,
+                      child: Container(
+                        padding: EdgeInsets.all(
+                          ResponsiveUtils.getResponsiveSpacing(
                             context,
-                            AppSpacing.s8,
+                            AppSpacing.s16,
                           ),
                         ),
-                        if (showThermostat) ...[
-                          _buildThermostatSection(
-                            viewModel: viewModel,
-                            climateState: climateState,
-                            climateEntityId: climateEntityId,
-                          ),
-                          SizedBox(
-                            height: ResponsiveUtils.getResponsiveSpacing(
+                        decoration: BoxDecoration(
+                          color: AppTheme.backgroundWhite,
+                          borderRadius: BorderRadius.circular(
+                            ResponsiveUtils.getResponsiveSpacing(
                               context,
-                              AppSpacing.s8,
+                              AppSpacing.s16,
                             ),
                           ),
-                        ],
-                        if (sliderDevices.isNotEmpty)
-                          _SliderDevicesGrid(devices: sliderDevices),
-                        SizedBox(
-                          height: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s8,
-                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.10),
+                              blurRadius: 20,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
                         ),
-                        _DevicesGridHeader(onAdd: onAdd),
-                        SizedBox(
-                          height: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s8,
-                          ),
-                        ),
-                        if (toggleDevices.length > 1)
-                          _ToggleDevicesGrid(
-                            devices: toggleDevices,
-                            onAdd: onAdd,
-                            viewModel: viewModel,
-                          )
-                        else
-                          _ToggleDevicesRow(
-                            devices: toggleDevices,
-                            onAdd: onAdd,
-                            viewModel: viewModel,
-                          ),
-                        SizedBox(
-                          height: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s8,
-                          ),
-                        ),
-                      ],
+                        child: const CircularProgressIndicator(),
+                      ),
                     ),
                   ),
-                ),
-                if (showThermostat)
-                  _ThermostatModesBar(
-                    viewModel: viewModel,
-                    climateState: climateState,
-                    climateEntityId: climateEntityId,
-                  ),
-                const BottomNavigationWidget(currentIndex: 0),
               ],
             );
           },
@@ -2954,6 +3013,86 @@ class _AddCard extends StatelessWidget {
             ),
             color: AppTheme.splashButtonBackgroundColor,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyAreaState extends StatelessWidget {
+  final VoidCallback onAdd;
+  const _EmptyAreaState({required this.onAdd});
+
+  @override
+  Widget build(BuildContext context) {
+    final pad = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24);
+    final iconSize = ResponsiveUtils.getResponsiveIconSize(
+      context,
+      AppSpacing.s56,
+    );
+
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(pad),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: iconSize + AppSpacing.s32,
+              height: iconSize + AppSpacing.s32,
+              decoration: BoxDecoration(
+                color: AppTheme.backgroundWhite,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFE2F0F9).withValues(alpha: 0.9),
+                    blurRadius: 30,
+                    offset: const Offset(0, 14),
+                  ),
+                ],
+              ),
+              child: Icon(
+                Icons.devices_other,
+                size: iconSize,
+                color: AppTheme.splashButtonBackgroundColor,
+              ),
+            ),
+            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16)),
+            Text(
+              'No devices yet',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.h5(
+                color: AppTheme.createProfileTitleColor,
+              ).copyWith(fontWeight: FontWeight.w800),
+            ),
+            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)),
+            Text(
+              'Add a device to start controlling your home from this room.',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodySmall(
+                color: AppTheme.createProfileHintColor,
+              ),
+            ),
+            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s20)),
+            SizedBox(
+              width: ResponsiveUtils.getResponsiveWidth(context, 220),
+              height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s48),
+              child: ElevatedButton(
+                onPressed: onAdd,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.splashButtonBackgroundColor,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+                    ),
+                  ),
+                  elevation: 0,
+                ),
+                child: const Text('Add device'),
+              ),
+            ),
+          ],
         ),
       ),
     );
