@@ -1113,10 +1113,40 @@ class DashboardViewModel extends ChangeNotifier {
 
     // Fallback: `_devicesByArea` can be stale/empty if areas haven't loaded yet
     // when `refreshDevices()` ran. Derive from `_devices` so screens don't show 0.
-    final computed = _devices
-        .where((d) => d['area_id']?.toString() == areaId.toString())
-        .cast<Map<String, dynamic>>()
-        .toList();
+    final computed = <Map<String, dynamic>>[];
+    for (final d in _devices) {
+      final deviceAreaId = d['area_id']?.toString();
+      if (deviceAreaId == areaId.toString()) {
+        computed.add(d);
+        continue;
+      }
+
+      // Some setups assign areas at the entity level (entity registry) while the
+      // device itself has no area_id. Include those devices too so area screens
+      // don't miss devices (e.g., Kitchen/Office mismatch).
+      final deviceId = d['id']?.toString() ?? '';
+      if (deviceId.isEmpty) continue;
+
+      final exposed = getExposedEntitiesForDevice(deviceId);
+      if (exposed.isEmpty) continue;
+
+      bool entityMatchesArea = false;
+      for (final e in exposed) {
+        final entityId = e['entity_id']?.toString() ?? '';
+        if (entityId.isEmpty) continue;
+        var entityAreaId = e['area_id']?.toString();
+        if (entityAreaId == null || entityAreaId.isEmpty) {
+          entityAreaId = getEntityAreaId(entityId);
+        }
+        if (entityAreaId != null && entityAreaId.toString() == areaId.toString()) {
+          entityMatchesArea = true;
+          break;
+        }
+      }
+      if (entityMatchesArea) {
+        computed.add(d);
+      }
+    }
 
     if (computed.isNotEmpty) {
       _devicesByArea[areaId] = computed;
