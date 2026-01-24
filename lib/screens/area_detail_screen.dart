@@ -2603,7 +2603,7 @@ class _ToggleDeviceCard extends StatelessWidget {
                         child: Align(
                           alignment: Alignment.centerRight,
                           child: FractionallySizedBox(
-                            widthFactor: 0.6,
+                            widthFactor: 0.7,
                             alignment: Alignment.centerRight,
                             child: _OnOffSwitchPill(
                               isOn: isOn,
