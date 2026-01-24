@@ -692,10 +692,6 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
             final areas = areasService.areas;
             final areaNames = areasService.getAreaNames();
 
-            print(
-              '🔄 [Dashboard] ListenableBuilder rebuild - Areas count: ${areas.length}, Names: $areaNames',
-            );
-
             if (areas.isEmpty) {
               return SizedBox(
                 height: ResponsiveUtils.getResponsiveSpacing(
@@ -1223,10 +1219,6 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               await Future.delayed(const Duration(milliseconds: 400));
 
               // Refresh areas list so UI updates immediately.
-              print(
-                '➕ [Add Area] Before refresh - Current areas count: ${areasService.areas.length}',
-              );
-
               // Try viewModel WebSocket first
               Map<String, dynamic>? listResp = await viewModel
                   .sendWebSocketCommand('config/area_registry/list', {
@@ -1234,15 +1226,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                     'type': 'config/area_registry/list',
                   });
 
-              print(
-                '➕ [Add Area] ViewModel WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}',
-              );
-
               // Fallback: if viewModel WebSocket fails, use singleton directly
               if (listResp == null || listResp['success'] != true) {
-                print(
-                  '➕ [Add Area] ViewModel WebSocket failed, trying singleton WebSocket',
-                );
                 try {
                   final loginViewModel = Provider.of<LoginViewModel>(
                     sheetContext,
@@ -1258,50 +1243,20 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                         'config/area_registry/list',
                         {'id': 2, 'type': 'config/area_registry/list'},
                       );
-                      print(
-                        '➕ [Add Area] Singleton WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}',
-                      );
                     } else {
-                      print(
-                        '➕ [Add Area] ERROR: Failed to connect singleton WebSocket',
-                      );
                     }
                   } else {
-                    print('➕ [Add Area] ERROR: No access token available');
                   }
                 } catch (e) {
-                  print(
-                    '➕ [Add Area] ERROR: Exception in singleton WebSocket fallback: $e',
-                  );
                 }
               }
 
               if (listResp != null && listResp['success'] == true) {
                 final areasList = listResp['result'] as List<dynamic>?;
-                print(
-                  '➕ [Add Area] Areas list from response: ${areasList?.length ?? 0} areas',
-                );
                 if (areasList != null) {
-                  print(
-                    '➕ [Add Area] Calling setAreasFromData with ${areasList.length} areas',
-                  );
                   areasService.setAreasFromData(areasList);
-                  print(
-                    '➕ [Add Area] After setAreasFromData - Areas count: ${areasService.areas.length}',
-                  );
-                  // Force a rebuild by notifying listeners
-                  print('➕ [Add Area] Calling notifyListeners()');
                   areasService.notifyListeners();
-                  print(
-                    '➕ [Add Area] After notifyListeners() - Areas count: ${areasService.areas.length}',
-                  );
-                } else {
-                  print('➕ [Add Area] ERROR: areasList is null');
                 }
-              } else {
-                print(
-                  '➕ [Add Area] ERROR: Response is null or not successful after all attempts',
-                );
               }
 
               // Refresh devices (safe even if new area has none)
@@ -1693,10 +1648,6 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               await Future.delayed(const Duration(milliseconds: 400));
 
               // Refresh areas list
-              print(
-                '✏️ [Edit Area] Before refresh - Current areas count: ${areasService.areas.length}',
-              );
-
               // Try viewModel WebSocket first
               Map<String, dynamic>? listResp = await viewModel
                   .sendWebSocketCommand('config/area_registry/list', {
@@ -1704,15 +1655,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                     'type': 'config/area_registry/list',
                   });
 
-              print(
-                '✏️ [Edit Area] ViewModel WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}',
-              );
-
               // Fallback: if viewModel WebSocket fails, use singleton directly
               if (listResp == null || listResp['success'] != true) {
-                print(
-                  '✏️ [Edit Area] ViewModel WebSocket failed, trying singleton WebSocket',
-                );
                 try {
                   final loginViewModel = Provider.of<LoginViewModel>(
                     sheetContext,
@@ -1728,49 +1672,20 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                         'config/area_registry/list',
                         {'id': 3, 'type': 'config/area_registry/list'},
                       );
-                      print(
-                        '✏️ [Edit Area] Singleton WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}',
-                      );
                     } else {
-                      print(
-                        '✏️ [Edit Area] ERROR: Failed to connect singleton WebSocket',
-                      );
                     }
                   } else {
-                    print('✏️ [Edit Area] ERROR: No access token available');
                   }
                 } catch (e) {
-                  print(
-                    '✏️ [Edit Area] ERROR: Exception in singleton WebSocket fallback: $e',
-                  );
                 }
               }
 
               if (listResp != null && listResp['success'] == true) {
                 final areasList = listResp['result'] as List<dynamic>?;
-                print(
-                  '✏️ [Edit Area] Areas list from response: ${areasList?.length ?? 0} areas',
-                );
                 if (areasList != null) {
-                  print(
-                    '✏️ [Edit Area] Calling setAreasFromData with ${areasList.length} areas',
-                  );
                   areasService.setAreasFromData(areasList);
-                  print(
-                    '✏️ [Edit Area] After setAreasFromData - Areas count: ${areasService.areas.length}',
-                  );
-                  print('✏️ [Edit Area] Calling notifyListeners()');
                   areasService.notifyListeners();
-                  print(
-                    '✏️ [Edit Area] After notifyListeners() - Areas count: ${areasService.areas.length}',
-                  );
-                } else {
-                  print('✏️ [Edit Area] ERROR: areasList is null');
                 }
-              } else {
-                print(
-                  '✏️ [Edit Area] ERROR: Response is null or not successful after all attempts',
-                );
               }
 
               // Refresh devices
@@ -1779,35 +1694,14 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
               if (!mounted) return;
 
               // Close bottom sheet first
-              print('✏️ [Edit Area] Closing bottom sheet');
               Navigator.of(sheetContext).pop();
 
               // Trigger a rebuild of the dashboard screen using post-frame callback
-              print('✏️ [Edit Area] Scheduling post-frame callback');
               WidgetsBinding.instance.addPostFrameCallback((_) {
-                print(
-                  '✏️ [Edit Area] Post-frame callback executing - mounted: $mounted',
-                );
                 if (mounted) {
-                  print(
-                    '✏️ [Edit Area] Calling setState() - Areas count before: ${areasService.areas.length}',
-                  );
                   setState(() {});
-                  print(
-                    '✏️ [Edit Area] After setState() - Areas count: ${areasService.areas.length}',
-                  );
                   // Force areas service to notify again to ensure UI updates
-                  print(
-                    '✏️ [Edit Area] Calling notifyListeners() again in post-frame',
-                  );
                   areasService.notifyListeners();
-                  print(
-                    '✏️ [Edit Area] Final areas count: ${areasService.areas.length}',
-                  );
-                } else {
-                  print(
-                    '✏️ [Edit Area] ERROR: Widget not mounted in post-frame callback',
-                  );
                 }
               });
             }
@@ -2087,10 +1981,6 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 await Future.delayed(const Duration(milliseconds: 400));
 
                 // Refresh areas list
-                print(
-                  '🗑️ [Delete Area] Before refresh - Current areas count: ${areasService.areas.length}',
-                );
-
                 // Try viewModel WebSocket first
                 Map<String, dynamic>? listResp = await viewModel
                     .sendWebSocketCommand('config/area_registry/list', {
@@ -2098,15 +1988,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                       'type': 'config/area_registry/list',
                     });
 
-                print(
-                  '🗑️ [Delete Area] ViewModel WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}',
-                );
-
                 // Fallback: if viewModel WebSocket fails, use singleton directly
                 if (listResp == null || listResp['success'] != true) {
-                  print(
-                    '🗑️ [Delete Area] ViewModel WebSocket failed, trying singleton WebSocket',
-                  );
                   try {
                     final loginViewModel = Provider.of<LoginViewModel>(
                       sheetContext,
@@ -2122,51 +2005,20 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                           'config/area_registry/list',
                           {'id': 4, 'type': 'config/area_registry/list'},
                         );
-                        print(
-                          '🗑️ [Delete Area] Singleton WebSocket response - Success: ${listResp?['success']}, Has result: ${listResp?['result'] != null}',
-                        );
                       } else {
-                        print(
-                          '🗑️ [Delete Area] ERROR: Failed to connect singleton WebSocket',
-                        );
                       }
                     } else {
-                      print(
-                        '🗑️ [Delete Area] ERROR: No access token available',
-                      );
                     }
                   } catch (e) {
-                    print(
-                      '🗑️ [Delete Area] ERROR: Exception in singleton WebSocket fallback: $e',
-                    );
                   }
                 }
 
                 if (listResp != null && listResp['success'] == true) {
                   final areasList = listResp['result'] as List<dynamic>?;
-                  print(
-                    '🗑️ [Delete Area] Areas list from response: ${areasList?.length ?? 0} areas',
-                  );
                   if (areasList != null) {
-                    print(
-                      '🗑️ [Delete Area] Calling setAreasFromData with ${areasList.length} areas',
-                    );
                     areasService.setAreasFromData(areasList);
-                    print(
-                      '🗑️ [Delete Area] After setAreasFromData - Areas count: ${areasService.areas.length}',
-                    );
-                    print('🗑️ [Delete Area] Calling notifyListeners()');
                     areasService.notifyListeners();
-                    print(
-                      '🗑️ [Delete Area] After notifyListeners() - Areas count: ${areasService.areas.length}',
-                    );
-                  } else {
-                    print('🗑️ [Delete Area] ERROR: areasList is null');
                   }
-                } else {
-                  print(
-                    '🗑️ [Delete Area] ERROR: Response is null or not successful after all attempts',
-                  );
                 }
 
                 // Refresh devices
@@ -2175,38 +2027,17 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 if (!mounted) return;
 
                 // Close bottom sheet first
-                print('🗑️ [Delete Area] Closing bottom sheet');
                 Navigator.of(sheetContext).pop();
 
                 // Clear toggle overrides for deleted area and trigger rebuild
                 // Use WidgetsBinding to ensure we're in the right context
-                print('🗑️ [Delete Area] Scheduling post-frame callback');
                 WidgetsBinding.instance.addPostFrameCallback((_) {
-                  print(
-                    '🗑️ [Delete Area] Post-frame callback executing - mounted: $mounted',
-                  );
                   if (mounted) {
-                    print(
-                      '🗑️ [Delete Area] Calling setState() - Areas count before: ${areasService.areas.length}',
-                    );
                     setState(() {
                       _areaToggleOverrides.remove(areaId);
                     });
-                    print(
-                      '🗑️ [Delete Area] After setState() - Areas count: ${areasService.areas.length}',
-                    );
                     // Force areas service to notify again to ensure UI updates
-                    print(
-                      '🗑️ [Delete Area] Calling notifyListeners() again in post-frame',
-                    );
                     areasService.notifyListeners();
-                    print(
-                      '🗑️ [Delete Area] Final areas count: ${areasService.areas.length}',
-                    );
-                  } else {
-                    print(
-                      '🗑️ [Delete Area] ERROR: Widget not mounted in post-frame callback',
-                    );
                   }
                 });
               } catch (e) {
@@ -5793,16 +5624,6 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           }
         }
 
-        // Add logging for capabilities
-        if (kDebugMode) {
-          print('Device: $deviceName (ID: $deviceId)');
-          print('Capabilities: $capabilities');
-          print(
-            'Exposed entities: ${exposedEntities.map((e) => e['entity_id']?.toString()).toList()}',
-          );
-          print('Effective primary entity ID: $effectivePrimaryEntityId');
-        }
-
         // Check if the effective entity ID indicates it's a switch, light, or lock
         final isEntitySwitchOrLightOrLock =
             effectivePrimaryEntityId != null &&
@@ -6175,14 +5996,6 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           isOn = lockState == 'unlocked';
           statusText = isOn ? 'unlocked' : 'locked';
 
-          // Log lock capabilities
-          if (kDebugMode) {
-            print('Lock device: $deviceName');
-            print('Lock entity ID: $entityId');
-            print('Lock state: $lockState');
-            print('Lock state map: $state');
-            print('Lock attributes: ${state?['attributes']}');
-          }
         } else {
           isOn = state?['state']?.toString() == 'on';
           statusText = isOn ? 'on' : 'off';

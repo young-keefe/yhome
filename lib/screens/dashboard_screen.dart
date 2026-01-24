@@ -3733,14 +3733,6 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           }
         }
 
-        // Add logging for capabilities
-        if (kDebugMode) {
-          print('Device: $deviceName (ID: $deviceId)');
-          print('Capabilities: $capabilities');
-          print('Exposed entities: ${exposedEntities.map((e) => e['entity_id']?.toString()).toList()}');
-          print('Effective primary entity ID: $effectivePrimaryEntityId');
-        }
-
         // Check if the effective entity ID indicates it's a switch, light, or lock
         final isEntitySwitchOrLightOrLock =
             effectivePrimaryEntityId != null &&
@@ -4112,14 +4104,6 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
           isOn = lockState == 'unlocked';
           statusText = isOn ? 'unlocked' : 'locked';
           
-          // Log lock capabilities
-          if (kDebugMode) {
-            print('Lock device: $deviceName');
-            print('Lock entity ID: $entityId');
-            print('Lock state: $lockState');
-            print('Lock state map: $state');
-            print('Lock attributes: ${state?['attributes']}');
-          }
         } else {
           isOn = state?['state']?.toString() == 'on';
           statusText = isOn ? 'on' : 'off';
