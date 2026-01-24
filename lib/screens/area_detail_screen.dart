@@ -2599,7 +2599,7 @@ class _ToggleDeviceCard extends StatelessWidget {
               if (showOnOffSwitch)
                 (hasToggleState
                     ? Padding(
-                        padding: const EdgeInsets.only(right: 10),
+                        padding: const EdgeInsets.only(right: 5),
                         child: Align(
                           alignment: Alignment.centerRight,
                           child: FractionallySizedBox(
