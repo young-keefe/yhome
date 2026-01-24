@@ -18,6 +18,45 @@ class DashboardViewModel extends ChangeNotifier {
 
   // Disposed flag to prevent using ViewModel after disposal
   bool _disposed = false;
+  bool _notifyScheduled = false;
+  int _notifyDeferredCount = 0;
+
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+
+    // WebSocket/network callbacks may arrive during the render pipeline (including semantics).
+    // Notifying listeners during those phases can trigger "needs layout" / "never laid out"
+    // assertions in debug mode. Defer the notification to the next frame when needed.
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    final shouldDefer = phase == SchedulerPhase.transientCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks ||
+        phase == SchedulerPhase.persistentCallbacks;
+
+    if (shouldDefer) {
+      if (_notifyScheduled) return;
+      _notifyScheduled = true;
+      _notifyDeferredCount++;
+      if (kDebugMode &&
+          (_notifyDeferredCount <= 5 || _notifyDeferredCount % 50 == 0)) {
+        developer.log(
+          'notifyListeners deferred',
+          name: 'dashboard_vm',
+          error: null,
+          stackTrace: null,
+          time: DateTime.now(),
+        );
+      }
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        _notifyScheduled = false;
+        if (_disposed) return;
+        super.notifyListeners();
+      });
+      return;
+    }
+
+    super.notifyListeners();
+  }
 
   void _notifyListenersSafely() {
     if (_disposed) return;
