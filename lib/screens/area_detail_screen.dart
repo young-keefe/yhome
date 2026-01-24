@@ -2554,86 +2554,76 @@ class _ToggleDeviceCard extends StatelessWidget {
           padding: EdgeInsets.all(
             ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
           ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final cardWidth = constraints.maxWidth;
-              final switchWidth = cardWidth * 0.5;
-              final margin = cardWidth * 0.05;
-              final switchHeight = ResponsiveUtils.getResponsiveSpacing(
-                context,
-                AppSpacing.s28,
-              );
-
-              return Stack(
-                children: [
-                  // Main content (centered icon + name)
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        icon,
-                        color: AppTheme.createProfileIconColor,
-                        size: ResponsiveUtils.getResponsiveIconSize(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                color: AppTheme.createProfileIconColor,
+                size: ResponsiveUtils.getResponsiveIconSize(
+                  context,
+                  AppSpacing.s28,
+                ),
+              ),
+              // Reduced spacing between icon and text.
+              SizedBox(
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s2,
+                ),
+              ),
+              Flexible(
+                child: Align(
+                  alignment: Alignment.center,
+                  child: Text(
+                    name,
+                    style: AppTextStyles.bodyWithFontSize(
+                      color: AppTheme.createProfileTitleColor,
+                      fontSize: 12,
+                    ),
+                    textScaler: const TextScaler.linear(1.0),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s8,
+                ),
+              ),
+              // Full-width switch/status (no positioned layout).
+              if (showOnOffSwitch)
+                (hasToggleState
+                    ? _OnOffSwitchPill(
+                        isOn: isOn,
+                        height: ResponsiveUtils.getResponsiveSpacing(
                           context,
                           AppSpacing.s28,
                         ),
-                      ),
-                      SizedBox(
-                        height: ResponsiveUtils.getResponsiveSpacing(
-                          context,
-                          AppSpacing.s4,
-                        ),
-                      ),
-                      Flexible(
-                        child: Align(
-                          alignment: Alignment.center,
-                          child: Text(
-                            name,
-                            style: AppTextStyles.bodyWithFontSize(
-                              color: AppTheme.createProfileTitleColor,
-                              fontSize: 12,
-                            ),
-                            // Keep it visually consistent even with system text scaling.
-                            textScaler: const TextScaler.linear(1.0),
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
+                      )
+                    : const SizedBox.shrink())
+              else
+                (statusText.isEmpty
+                    ? const SizedBox.shrink()
+                    : Align(
+                        alignment: Alignment.center,
+                        child: Text(
+                          statusText,
+                          style: AppTextStyles.bodySmall(
+                            color: AppTheme.createProfileHintColor
+                                .withValues(alpha: 0.8),
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          softWrap: false,
+                          textAlign: TextAlign.center,
                         ),
-                      ),
-                    ],
-                  ),
-
-                  // Bottom-right switch (50% width) or status text
-                  Positioned(
-                    right: margin,
-                    bottom: margin,
-                    child: SizedBox(
-                      width: switchWidth,
-                      child: showOnOffSwitch
-                          // If state isn't on/off (e.g. unavailable), hide the switch UI.
-                          ? (hasToggleState
-                              ? _OnOffSwitchPill(isOn: isOn, height: switchHeight)
-                              : const SizedBox.shrink())
-                          : (statusText.isEmpty
-                              ? const SizedBox.shrink()
-                              : Text(
-                                  statusText,
-                                  style: AppTextStyles.bodySmall(
-                                    color: AppTheme.createProfileHintColor
-                                        .withValues(alpha: 0.8),
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  softWrap: false,
-                                  textAlign: TextAlign.right,
-                                )),
-                    ),
-                  ),
-                ],
-              );
-            },
+                      )),
+            ],
           ),
         ),
       ),
