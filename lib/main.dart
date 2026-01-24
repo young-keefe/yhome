@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/server_discovery_screen.dart';
 import 'screens/new_dashboard_screen.dart';
 import 'screens/welcome_screen.dart';
+import 'screens/create_profile_screen.dart';
 import 'theme/app_theme.dart';
 import 'utils/responsive_utils.dart';
 import 'viewmodels/create_profile_viewmodel.dart';
