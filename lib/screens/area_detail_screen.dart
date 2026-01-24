@@ -2364,7 +2364,7 @@ class _DevicesGridHeader extends StatelessWidget {
         Expanded(
           child: Text(
             'Device',
-            style: AppTextStyles.h3(
+            style: AppTextStyles.h4(
               color: AppTheme.createProfileTitleColor,
             ).copyWith(fontWeight: FontWeight.w800),
           ),
