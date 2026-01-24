@@ -274,7 +274,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         SizedBox(
                           height: ResponsiveUtils.getResponsiveSpacing(
                             context,
-                            AppSpacing.s12,
+                            AppSpacing.s8,
                           ),
                         ),
                         _buildThermostatSection(
@@ -2227,7 +2227,7 @@ class _Header extends StatelessWidget {
                   },
                   child: Text(
                     title,
-                    style: AppTextStyles.h4(
+                    style: AppTextStyles.h5(
                       color: AppTheme.createProfileTitleColor,
                     ).copyWith(fontWeight: FontWeight.w800),
                     textAlign: TextAlign.center,
@@ -2364,7 +2364,7 @@ class _DevicesGridHeader extends StatelessWidget {
         Expanded(
           child: Text(
             'Device',
-            style: AppTextStyles.h4(
+            style: AppTextStyles.h5(
               color: AppTheme.createProfileTitleColor,
             ).copyWith(fontWeight: FontWeight.w800),
           ),

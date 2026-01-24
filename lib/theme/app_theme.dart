@@ -851,6 +851,18 @@ class AppTextStyles {
     color: color,
   );
 
+  static TextStyle h5({Color? color}) => GoogleFonts.montserrat(
+    fontSize: 20,
+    fontWeight: FontWeight.bold,
+    color: color,
+  );
+
+  static TextStyle h6({Color? color}) => GoogleFonts.montserrat(
+    fontSize: 16,
+    fontWeight: FontWeight.bold,
+    color: color,
+  );
+
   // Body - Regular text (16px)
   static TextStyle body({Color? color}) => GoogleFonts.montserrat(
     fontSize: 16,
