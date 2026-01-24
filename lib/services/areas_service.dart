@@ -1,4 +1,7 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../services/home_assistant_websocket.dart';
 
@@ -64,6 +67,40 @@ class AreasService extends ChangeNotifier {
   static final AreasService _instance = AreasService._internal();
   factory AreasService() => _instance;
   AreasService._internal();
+
+  bool _notifyScheduled = false;
+  int _notifyDeferredCount = 0;
+
+  @override
+  void notifyListeners() {
+    // Similar to DashboardViewModel: avoid notifying during render/semantics flush
+    // which can cause "needs layout" assertions in debug mode.
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    final shouldDefer = phase == SchedulerPhase.transientCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks ||
+        phase == SchedulerPhase.persistentCallbacks;
+
+    if (shouldDefer) {
+      if (_notifyScheduled) return;
+      _notifyScheduled = true;
+      _notifyDeferredCount++;
+      if (kDebugMode &&
+          (_notifyDeferredCount <= 5 || _notifyDeferredCount % 50 == 0)) {
+        developer.log(
+          'notifyListeners deferred',
+          name: 'areas_service',
+          time: DateTime.now(),
+        );
+      }
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        _notifyScheduled = false;
+        super.notifyListeners();
+      });
+      return;
+    }
+
+    super.notifyListeners();
+  }
 
   List<Area> _areas = [];
   bool _isLoading = false;
