@@ -1108,7 +1108,30 @@ class DashboardViewModel extends ChangeNotifier {
 
   // Get devices for a specific area
   List<Map<String, dynamic>> getDevicesForArea(String areaId) {
-    return _devicesByArea[areaId] ?? [];
+    final fromCache = _devicesByArea[areaId];
+    if (fromCache != null) return fromCache;
+
+    // Fallback: `_devicesByArea` can be stale/empty if areas haven't loaded yet
+    // when `refreshDevices()` ran. Derive from `_devices` so screens don't show 0.
+    final computed = _devices
+        .where((d) => d['area_id']?.toString() == areaId.toString())
+        .cast<Map<String, dynamic>>()
+        .toList();
+
+    if (computed.isNotEmpty) {
+      _devicesByArea[areaId] = computed;
+    }
+
+    if (kDebugMode) {
+      developer.log(
+        computed.isEmpty
+            ? 'getDevicesForArea: empty (areaId=$areaId, devices=${_devices.length}, cacheKeys=${_devicesByArea.keys.length})'
+            : 'getDevicesForArea: fallback computed=${computed.length} (areaId=$areaId, devices=${_devices.length}, cacheKeys=${_devicesByArea.keys.length})',
+        name: 'dashboard_vm',
+      );
+    }
+
+    return computed;
   }
 
   // Get devices for multiple areas
