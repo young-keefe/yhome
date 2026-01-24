@@ -83,6 +83,10 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
   // Temporary UI-only toggle state for testing area On/Off.
   // Key: areaId, Value: isOn
   final Map<String, bool> _areaToggleOverrides = {};
+
+  // Area toggle loading/progress (for sequential "toggle all devices" flow)
+  final Map<String, bool> _areaToggleLoading = {};
+  final Map<String, double> _areaToggleProgress = {};
   @override
   void initState() {
     super.initState();
@@ -825,6 +829,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
         : AppTheme.splashButtonBackgroundColor;
     final isOn =
         _areaToggleOverrides[areaId] ?? _getAreaToggleState(viewModel, areaId);
+    final isAreaLoading = _areaToggleLoading[areaId] ?? false;
+    final areaProgress = _areaToggleProgress[areaId];
     IconData? iconData;
     String? iconPath;
 
@@ -1021,19 +1027,33 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: () async {
+                      if (isAreaLoading) return;
                       // For testing: call backend toggle and only flip UI if all calls succeed.
                       final nextState = !isOn;
-                      final ok = await _toggleAreaDevices(
-                        viewModel,
-                        areaId,
-                        nextState,
-                      );
+                      setState(() {
+                        _areaToggleLoading[areaId] = true;
+                        _areaToggleProgress[areaId] = 0.0;
+                      });
+
+                      bool ok = false;
+                      try {
+                        ok = await _toggleAreaDevices(
+                          viewModel,
+                          areaId,
+                          nextState,
+                        );
+                      } finally {
+                        if (mounted) {
+                          setState(() {
+                            _areaToggleLoading[areaId] = false;
+                            _areaToggleProgress.remove(areaId);
+                          });
+                        }
+                      }
 
                       if (!ok || !mounted) return;
 
-                      setState(() {
-                        _areaToggleOverrides[areaId] = nextState;
-                      });
+                      setState(() => _areaToggleOverrides[areaId] = nextState);
                     },
                     child: Center(
                       child: SizedBox(
@@ -1041,6 +1061,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                         child: _buildAreaTogglePill(
                           isOn: isOn,
                           accentColor: gradientStartColor,
+                          isLoading: isAreaLoading,
+                          progress: areaProgress,
                         ),
                       ),
                     ),
@@ -1057,6 +1079,8 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
   Widget _buildAreaTogglePill({
     required bool isOn,
     required Color accentColor,
+    bool isLoading = false,
+    double? progress,
   }) {
     final height = ResponsiveUtils.getResponsiveSpacing(
       context,
@@ -1085,6 +1109,25 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
       ),
       child: Stack(
         children: [
+          if (isLoading)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: ClipRRect(
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(radius),
+                  bottomRight: Radius.circular(radius),
+                ),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 2,
+                  backgroundColor: Colors.black.withValues(alpha: 0.08),
+                  valueColor: AlwaysStoppedAnimation<Color>(accentColor),
+                ),
+              ),
+            ),
+
           // Label (only show current state)
           AnimatedAlign(
             duration: const Duration(milliseconds: 300),
@@ -1119,6 +1162,18 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                   color: accentColor,
                   shape: BoxShape.circle,
                 ),
+                child: isLoading
+                    ? Padding(
+                        padding: EdgeInsets.all(
+                          (knobSize * 0.22).clamp(2.0, 6.0),
+                        ),
+                        child: const CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor:
+                              AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      )
+                    : null,
               ),
             ),
           ),
@@ -2344,37 +2399,109 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
   ) async {
     if (areaId.isEmpty) return false;
 
+    // Build a sequential list of on/off entities in this area.
+    // We intentionally avoid per-entity retry loops here; the user asked for:
+    // - wait for each call response
+    // - wait 100ms between entities
+    // - keep the area switch in loading state until ALL are done
     final devices = viewModel.getDevicesForArea(areaId);
     if (devices.isEmpty) return false;
 
-    var allSuccess = true;
+    final targets = <({String domain, String entityId})>[];
+    final seen = <String>{};
+
     for (final device in devices) {
       final deviceId = device['id']?.toString() ?? '';
-      final primaryEntityId = viewModel.getPrimaryEntityId(deviceId);
+      if (deviceId.isEmpty) continue;
+      if (viewModel.isClimateDevice(deviceId)) continue;
 
-      if (primaryEntityId != null) {
-        final domain = primaryEntityId.split('.').first;
-        if (domain == 'light' || domain == 'switch') {
-          final ok = await _callDeviceService(
-            context,
-            viewModel,
-            domain,
-            turnOn ? 'turn_on' : 'turn_off',
-            primaryEntityId,
-          );
-          allSuccess = allSuccess && ok;
-        } else if (domain == 'lock') {
-          final ok = await _callDeviceService(
-            context,
-            viewModel,
-            domain,
-            turnOn ? 'unlock' : 'lock',
-            primaryEntityId,
-          );
-          allSuccess = allSuccess && ok;
+      final exposed = viewModel.getExposedEntitiesForDevice(deviceId);
+      if (exposed.isEmpty) continue;
+
+      final lightEntities = exposed
+          .map((e) => e['entity_id']?.toString() ?? '')
+          .where((eId) => eId.startsWith('light.'))
+          .toList();
+      final switchEntities = exposed
+          .map((e) => e['entity_id']?.toString() ?? '')
+          .where((eId) => eId.startsWith('switch.'))
+          .toList();
+
+      // Multi-light devices: toggle each light entity.
+      if (lightEntities.isNotEmpty) {
+        for (final eId in lightEntities) {
+          if (eId.isEmpty) continue;
+          if (seen.add(eId)) targets.add((domain: 'light', entityId: eId));
+        }
+        continue;
+      }
+
+      // Otherwise, toggle the first switch entity.
+      if (switchEntities.isNotEmpty) {
+        final eId = switchEntities.first;
+        if (eId.isNotEmpty && seen.add(eId)) {
+          targets.add((domain: 'switch', entityId: eId));
         }
       }
     }
+
+    if (targets.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No controllable devices in this area'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+      return false;
+    }
+
+    var allSuccess = true;
+    int done = 0;
+
+    for (final t in targets) {
+      // Skip entities already in the desired state.
+      final current = viewModel.getEntityState(t.entityId)?['state']?.toString();
+      if ((turnOn && current == 'on') || (!turnOn && current == 'off')) {
+        done++;
+        if (mounted) {
+          setState(() {
+            _areaToggleProgress[areaId] = done / targets.length;
+          });
+        }
+        await Future.delayed(const Duration(milliseconds: 100));
+        continue;
+      }
+
+      bool ok = false;
+      if (t.domain == 'light') {
+        ok = await viewModel.callLightService(
+          t.entityId,
+          turnOn ? 'turn_on' : 'turn_off',
+        );
+      } else if (t.domain == 'switch') {
+        ok = await viewModel.callSwitchService(
+          t.entityId,
+          turnOn ? 'turn_on' : 'turn_off',
+        );
+      }
+
+      allSuccess = allSuccess && ok;
+
+      done++;
+      if (mounted) {
+        setState(() {
+          _areaToggleProgress[areaId] = done / targets.length;
+        });
+      }
+
+      // Gap between operations (as requested).
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
+
+    // Refresh once at the end to reflect latest states.
+    await viewModel.refreshStates();
 
     return allSuccess;
   }
