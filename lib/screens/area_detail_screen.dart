@@ -106,7 +106,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
 
       // Devices can be empty briefly during initial websocket bootstrap.
       // Refresh once so this screen doesn't render stale/empty states.
-      if (vm.devices.isEmpty) {
+      final currentAreaDevices = vm.getDevicesForArea(widget.areaId);
+      if (vm.devices.isEmpty || currentAreaDevices.isEmpty) {
         await vm.refreshDevices();
       }
       await vm.refreshStates();

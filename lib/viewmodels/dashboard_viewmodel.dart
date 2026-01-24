@@ -1,6 +1,7 @@
 import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -17,6 +18,27 @@ class DashboardViewModel extends ChangeNotifier {
 
   // Disposed flag to prevent using ViewModel after disposal
   bool _disposed = false;
+
+  void _notifyListenersSafely() {
+    if (_disposed) return;
+
+    // WebSocket callbacks can arrive during the render pipeline (including semantics flush).
+    // Calling notifyListeners() during those phases can trigger "needs layout" assertions
+    // in debug mode. Defer the notification to the next frame in those cases.
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    final shouldDefer = phase == SchedulerPhase.persistentCallbacks ||
+        phase == SchedulerPhase.transientCallbacks;
+
+    if (shouldDefer) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_disposed) return;
+        notifyListeners();
+      });
+      return;
+    }
+
+    notifyListeners();
+  }
 
   static const List<String> fanModeTexts = [
     'Fan Off',
@@ -124,23 +146,23 @@ class DashboardViewModel extends ChangeNotifier {
 
   void rotateMode() {
     _currentModeIndex = (_currentModeIndex + 1) % modeSvgPaths.length;
-    notifyListeners();
+    _notifyListenersSafely();
   }
 
   void rotateFanMode() {
     _currentFanModeIndex = (_currentFanModeIndex + 1) % fanModeSvgPaths.length;
-    notifyListeners();
+    _notifyListenersSafely();
   }
 
   void rotateOpMode() {
     _currentOpModeIndex = (_currentOpModeIndex + 1) % opModeSvgPaths.length;
-    notifyListeners();
+    _notifyListenersSafely();
   }
 
   void rotateSwingMode() {
     _currentSwingModeIndex =
         (_currentSwingModeIndex + 1) % swingModeSvgPaths.length;
-    notifyListeners();
+    _notifyListenersSafely();
   }
 
   int get selectedBottomNavIndex => _selectedBottomNavIndex;
@@ -167,29 +189,29 @@ class DashboardViewModel extends ChangeNotifier {
 
   void setBottomNavIndex(int index) {
     _selectedBottomNavIndex = index;
-    notifyListeners();
+    _notifyListenersSafely();
   }
 
   void toggleMediaPlayPause() {
     _isMediaPlaying = !_isMediaPlaying;
-    notifyListeners();
+    _notifyListenersSafely();
   }
 
   void setMediaProgress(double progress) {
     _mediaProgress = progress;
-    notifyListeners();
+    _notifyListenersSafely();
   }
 
   void skipToNext() {
     // Simulate skipping to next track
     _mediaProgress = 0.0;
-    notifyListeners();
+    _notifyListenersSafely();
   }
 
   void skipToPrevious() {
     // Simulate skipping to previous track
     _mediaProgress = 0.0;
-    notifyListeners();
+    _notifyListenersSafely();
   }
 
   // WebSocket connection methods
@@ -382,7 +404,7 @@ class DashboardViewModel extends ChangeNotifier {
     try {
       _isLoadingEntities = true;
       _entityError = null;
-      notifyListeners();
+      _notifyListenersSafely();
 
       // Get entity registry list
       final entityResponse = await sendWebSocketCommand(
@@ -405,7 +427,7 @@ class DashboardViewModel extends ChangeNotifier {
       _entityError = 'Error fetching entities: $e';
     } finally {
       _isLoadingEntities = false;
-      notifyListeners();
+      _notifyListenersSafely();
     }
   }
 
@@ -418,7 +440,7 @@ class DashboardViewModel extends ChangeNotifier {
     try {
       _isLoadingStates = true;
       _statesError = null;
-      notifyListeners();
+      _notifyListenersSafely();
 
       // Get current entity states using the new payload format
       final statesResponse = await sendWebSocketCommand('get_states', {
@@ -445,7 +467,7 @@ class DashboardViewModel extends ChangeNotifier {
           }
           
           // Force notify listeners to update UI with new states
-          notifyListeners();
+          _notifyListenersSafely();
         } else {
           _statesError = 'No states found in response';
         }
@@ -457,7 +479,7 @@ class DashboardViewModel extends ChangeNotifier {
       _statesError = 'Error fetching states: $e';
     } finally {
       _isLoadingStates = false;
-      notifyListeners();
+      _notifyListenersSafely();
     }
   }
 
@@ -657,7 +679,7 @@ class DashboardViewModel extends ChangeNotifier {
           // When notifyListeners() is called, the _buildThermostatSection() will be called again,
           // which will call viewModel.getEntityState(climateEntityId) to get the updated state
           // and the widget will display the latest thermostat values
-          notifyListeners();
+          _notifyListenersSafely();
         }
       }
     } catch (e) {
