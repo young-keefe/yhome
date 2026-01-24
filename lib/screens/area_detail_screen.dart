@@ -2474,69 +2474,56 @@ class _ToggleDeviceCard extends StatelessWidget {
       AppSpacing.s24,
     );
     final name = AreaDetailScreen._deviceName(device);
-    final entityId = _displayEntityIdForDevice(viewModel, device);
-    final entityState =
-        entityId != null ? viewModel.getEntityState(entityId) : null;
+    final controlEntityId = _controlEntityIdForDevice(viewModel, device);
+    final displayEntityId = _displayEntityIdForDevice(viewModel, device);
+
+    final entityState = displayEntityId != null
+        ? viewModel.getEntityState(displayEntityId)
+        : null;
     final state = entityState?['state']?.toString();
 
-    final domain = entityId?.split('.').first;
+    final domain = displayEntityId?.split('.').first;
+
+    // Only show the On/Off switch UI for devices that have an actual on/off state.
+    final showOnOffSwitch = domain == 'light' || domain == 'switch';
     final isOn = state == 'on';
-    final isLocked = state == 'locked';
-    final isUnlocked = state == 'unlocked';
 
-    final canToggle = domain == 'light' || domain == 'switch' || domain == 'lock';
     final statusText = () {
-      if (domain == 'lock') {
-        if (isLocked) return 'Locked';
-        if (isUnlocked) return 'Unlocked';
-        return state ?? '--';
-      }
-      if (domain == 'light' || domain == 'switch') {
-        return isOn ? 'On' : 'Off';
-      }
-      return state ?? '--';
-    }();
-
-    final dotColor = () {
-      if (domain == 'lock') {
-        if (isLocked) return AppTheme.splashButtonBackgroundColor;
-        if (isUnlocked) return AppTheme.createProfileHintColor;
-        return AppTheme.createProfileHintColor.withValues(alpha: 0.6);
-      }
-      if (domain == 'light' || domain == 'switch') {
-        return isOn
-            ? AppTheme.splashButtonBackgroundColor
-            : AppTheme.createProfileHintColor.withValues(alpha: 0.6);
-      }
-      return AppTheme.createProfileHintColor.withValues(alpha: 0.6);
+      if (showOnOffSwitch) return isOn ? 'On' : 'Off';
+      if (state == null || state.isEmpty) return '--';
+      // Keep raw state for non-toggle devices (e.g. unlocked/available/unavailable)
+      return state;
     }();
 
     final icon = () {
-      if (domain == 'lock') return Icons.lock_outline;
       if (domain == 'camera') return Icons.videocam_outlined;
       if (domain == 'binary_sensor' || domain == 'sensor') return Icons.sensors;
+      if (domain == 'lock') return Icons.lock_outline;
       return Icons.lightbulb_outline;
     }();
 
     Future<void> handleTap() async {
-      if (entityId == null || !canToggle) return;
+      if (!showOnOffSwitch) return;
+      if (controlEntityId == null) return;
       if (domain == 'light') {
-        await viewModel.callLightService(entityId, isOn ? 'turn_off' : 'turn_on');
+        await viewModel.callLightService(
+          controlEntityId,
+          isOn ? 'turn_off' : 'turn_on',
+        );
         return;
       }
       if (domain == 'switch') {
-        await viewModel.callSwitchService(entityId, isOn ? 'turn_off' : 'turn_on');
-        return;
-      }
-      if (domain == 'lock') {
-        await viewModel.callLockService(entityId, isLocked ? 'unlock' : 'lock');
+        await viewModel.callSwitchService(
+          controlEntityId,
+          isOn ? 'turn_off' : 'turn_on',
+        );
       }
     }
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: canToggle ? handleTap : null,
+        onTap: showOnOffSwitch ? handleTap : null,
         borderRadius: BorderRadius.circular(radius),
         child: Container(
           decoration: BoxDecoration(
@@ -2605,60 +2592,99 @@ class _ToggleDeviceCard extends StatelessWidget {
                   AppSpacing.s4,
                 ),
               ),
-              Container(
-                height: ResponsiveUtils.getResponsiveSpacing(
-                  context,
-                  AppSpacing.s24,
-                ),
-                decoration: BoxDecoration(
-                  color: AppTheme.backgroundWhite,
-                  borderRadius: BorderRadius.circular(
-                    ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16),
+              if (showOnOffSwitch)
+                _OnOffSwitchPill(
+                  isOn: isOn,
+                  height: ResponsiveUtils.getResponsiveSpacing(
+                    context,
+                    AppSpacing.s28,
                   ),
-                  border: Border.all(
-                    color: AppTheme.createProfileHintColor.withValues(alpha: 0.25),
+                )
+              else
+                Text(
+                  statusText,
+                  style: AppTextStyles.bodySmall(
+                    color: AppTheme.createProfileHintColor.withValues(alpha: 0.8),
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  softWrap: false,
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        statusText,
-                        style: AppTextStyles.bodySmall(
-                          color: AppTheme.createProfileHintColor,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        softWrap: false,
-                      ),
-                    ),
-                    SizedBox(
-                      width: ResponsiveUtils.getResponsiveSpacing(
-                        context,
-                        AppSpacing.s8,
-                      ),
-                    ),
-                    Container(
-                      width: ResponsiveUtils.getResponsiveSpacing(
-                        context,
-                        AppSpacing.s16,
-                      ),
-                      height: ResponsiveUtils.getResponsiveSpacing(
-                        context,
-                        AppSpacing.s16,
-                      ),
-                      decoration: BoxDecoration(
-                        color: dotColor,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _OnOffSwitchPill extends StatelessWidget {
+  final bool isOn;
+  final double height;
+  const _OnOffSwitchPill({required this.isOn, required this.height});
+
+  @override
+  Widget build(BuildContext context) {
+    final padding = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s4);
+    final knobSize = (height - (padding * 2)).clamp(0.0, height);
+    final radius = height / 2;
+
+    final bg = const Color(0xFFEFF4F4);
+    final onColor = AppTheme.splashButtonBackgroundColor;
+    final offColor = const Color(0xFFFF3B30);
+    final knobColor = isOn ? onColor : offColor;
+    final textColor = AppTheme.createProfileHintColor;
+
+    final gap = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8);
+
+    return Container(
+      height: height,
+      padding: EdgeInsets.all(padding),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: isOn
+            ? [
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: gap),
+                  child: Text(
+                    'On',
+                    style: AppTextStyles.bodySmall(color: textColor),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Container(
+                  width: knobSize,
+                  height: knobSize,
+                  decoration: BoxDecoration(
+                    color: knobColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ]
+            : [
+                Container(
+                  width: knobSize,
+                  height: knobSize,
+                  decoration: BoxDecoration(
+                    color: knobColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: gap),
+                  child: Text(
+                    'Off',
+                    style: AppTextStyles.bodySmall(color: textColor),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
       ),
     );
   }
