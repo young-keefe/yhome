@@ -27,6 +27,14 @@ class AreaDetailScreen extends StatefulWidget {
   State<AreaDetailScreen> createState() => _AreaDetailScreenState();
 
   static String _deviceName(Map<String, dynamic> device) {
+    // Match DashboardScreen naming:
+    // - virtual light devices show "Light 1/2/3" from `_light_entity_name`
+    // - otherwise prefer user name, then device name
+    final isVirtual = device['_is_virtual'] == true;
+    final virtualLightName = device['_light_entity_name']?.toString();
+    if (isVirtual && virtualLightName != null && virtualLightName.isNotEmpty) {
+      return virtualLightName;
+    }
     return device['name_by_user']?.toString() ??
         device['name']?.toString() ??
         'Device';
@@ -2614,13 +2622,16 @@ class _ToggleDeviceCard extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      statusText,
-                      style: AppTextStyles.bodySmall(
-                        color: AppTheme.createProfileHintColor,
+                    Flexible(
+                      child: Text(
+                        statusText,
+                        style: AppTextStyles.bodySmall(
+                          color: AppTheme.createProfileHintColor,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        softWrap: false,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                     SizedBox(
                       width: ResponsiveUtils.getResponsiveSpacing(
