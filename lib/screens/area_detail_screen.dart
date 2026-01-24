@@ -2408,7 +2408,11 @@ class _ToggleDevicesGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = <Widget>[
       ...devices.map(
-        (d) => _ToggleDeviceCard(device: d, viewModel: viewModel),
+        (d) => _ToggleDeviceCard(
+          key: ValueKey(d['_light_entity_id']?.toString() ?? d['id']?.toString()),
+          device: d,
+          viewModel: viewModel,
+        ),
       ),
       _AddCard(onTap: onAdd),
     ];
@@ -2453,7 +2457,14 @@ class _ToggleDevicesRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _ToggleDeviceCard(device: devices.first, viewModel: viewModel),
+          child: _ToggleDeviceCard(
+            key: ValueKey(
+              devices.first['_light_entity_id']?.toString() ??
+                  devices.first['id']?.toString(),
+            ),
+            device: devices.first,
+            viewModel: viewModel,
+          ),
         ),
         SizedBox(width: gap),
         Expanded(child: _AddCard(onTap: onAdd)),
@@ -2462,10 +2473,21 @@ class _ToggleDevicesRow extends StatelessWidget {
   }
 }
 
-class _ToggleDeviceCard extends StatelessWidget {
+class _ToggleDeviceCard extends StatefulWidget {
   final Map<String, dynamic> device;
   final DashboardViewModel viewModel;
-  const _ToggleDeviceCard({required this.device, required this.viewModel});
+  const _ToggleDeviceCard({
+    super.key,
+    required this.device,
+    required this.viewModel,
+  });
+
+  @override
+  State<_ToggleDeviceCard> createState() => _ToggleDeviceCardState();
+}
+
+class _ToggleDeviceCardState extends State<_ToggleDeviceCard> {
+  bool _isBusy = false;
 
   @override
   Widget build(BuildContext context) {
@@ -2473,6 +2495,8 @@ class _ToggleDeviceCard extends StatelessWidget {
       context,
       AppSpacing.s24,
     );
+    final device = widget.device;
+    final viewModel = widget.viewModel;
     final name = AreaDetailScreen._deviceName(device);
     final controlEntityId = _controlEntityIdForDevice(viewModel, device);
     final displayEntityId = _displayEntityIdForDevice(viewModel, device);
@@ -2517,32 +2541,36 @@ class _ToggleDeviceCard extends StatelessWidget {
     Future<void> handleTap() async {
       if (!showTogglePill) return;
       if (controlEntityId == null) return;
+      if (_isBusy) return;
+      setState(() => _isBusy = true);
       if (domain == 'light') {
         await viewModel.callLightService(
           controlEntityId,
           isOn ? 'turn_off' : 'turn_on',
         );
-        return;
-      }
-      if (domain == 'switch') {
+      } else if (domain == 'switch') {
         await viewModel.callSwitchService(
           controlEntityId,
           isOn ? 'turn_off' : 'turn_on',
         );
-        return;
-      }
-      if (domain == 'lock') {
+      } else if (domain == 'lock') {
         await viewModel.callLockService(
           controlEntityId,
           isLocked ? 'unlock' : 'lock',
         );
       }
+
+      // Ensure we show the latest state immediately after service completes.
+      await viewModel.refreshStates();
+
+      if (!mounted) return;
+      setState(() => _isBusy = false);
     }
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: showTogglePill ? handleTap : null,
+        onTap: (showTogglePill && !_isBusy) ? handleTap : null,
         borderRadius: BorderRadius.circular(radius),
         child: Container(
           decoration: BoxDecoration(
@@ -2625,6 +2653,7 @@ class _ToggleDeviceCard extends StatelessWidget {
                             child: isLockDomain
                                 ? _LockUnlockPill(
                                     isLocked: isLocked,
+                                    isLoading: _isBusy,
                                     height: ResponsiveUtils.getResponsiveSpacing(
                                       context,
                                       AppSpacing.s28,
@@ -2632,6 +2661,7 @@ class _ToggleDeviceCard extends StatelessWidget {
                                   )
                                 : _OnOffSwitchPill(
                                     isOn: isOn,
+                                    isLoading: _isBusy,
                                     height: ResponsiveUtils.getResponsiveSpacing(
                                       context,
                                       AppSpacing.s28,
@@ -2668,8 +2698,13 @@ class _ToggleDeviceCard extends StatelessWidget {
 
 class _OnOffSwitchPill extends StatelessWidget {
   final bool isOn;
+  final bool isLoading;
   final double height;
-  const _OnOffSwitchPill({required this.isOn, required this.height});
+  const _OnOffSwitchPill({
+    required this.isOn,
+    required this.height,
+    this.isLoading = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2703,6 +2738,16 @@ class _OnOffSwitchPill extends StatelessWidget {
             width: knobSize,
             height: knobSize,
             decoration: BoxDecoration(color: knobColor, shape: BoxShape.circle),
+            child: isLoading
+                ? Padding(
+                    padding: EdgeInsets.all((knobSize * 0.22).clamp(2.0, 6.0)),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor:
+                          AlwaysStoppedAnimation<Color>(AppTheme.backgroundWhite),
+                    ),
+                  )
+                : null,
           );
 
           Widget label(String text, {TextAlign align = TextAlign.left}) {
@@ -2744,8 +2789,13 @@ class _OnOffSwitchPill extends StatelessWidget {
 
 class _LockUnlockPill extends StatelessWidget {
   final bool isLocked;
+  final bool isLoading;
   final double height;
-  const _LockUnlockPill({required this.isLocked, required this.height});
+  const _LockUnlockPill({
+    required this.isLocked,
+    required this.height,
+    this.isLoading = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2778,6 +2828,16 @@ class _LockUnlockPill extends StatelessWidget {
             width: knobSize,
             height: knobSize,
             decoration: BoxDecoration(color: knobColor, shape: BoxShape.circle),
+            child: isLoading
+                ? Padding(
+                    padding: EdgeInsets.all((knobSize * 0.22).clamp(2.0, 6.0)),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor:
+                          AlwaysStoppedAnimation<Color>(AppTheme.backgroundWhite),
+                    ),
+                  )
+                : null,
           );
 
           Widget label(String text, {TextAlign align = TextAlign.left}) {
