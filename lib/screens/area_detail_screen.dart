@@ -2490,8 +2490,9 @@ class _ToggleDeviceCard extends StatelessWidget {
 
     final statusText = () {
       if (showOnOffSwitch) return isOn ? 'On' : 'Off';
-      if (state == null || state.isEmpty) return '--';
-      // Keep raw state for non-toggle devices (e.g. unlocked/available/unavailable)
+      if (state == null || state.isEmpty) return '';
+      // For non-toggle devices, hide meaningless states like unavailable/unknown.
+      if (state == 'unavailable' || state == 'unknown') return '';
       return state;
     }();
 
@@ -2615,17 +2616,19 @@ class _ToggleDeviceCard extends StatelessWidget {
                                 isOn: isOn,
                                 height: switchHeight,
                               )
-                            : Text(
-                                statusText,
-                                style: AppTextStyles.bodySmall(
-                                  color: AppTheme.createProfileHintColor
-                                      .withValues(alpha: 0.8),
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                softWrap: false,
-                                textAlign: TextAlign.right,
-                              ),
+                            : (statusText.isEmpty
+                                ? const SizedBox.shrink()
+                                : Text(
+                                    statusText,
+                                    style: AppTextStyles.bodySmall(
+                                      color: AppTheme.createProfileHintColor
+                                          .withValues(alpha: 0.8),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    softWrap: false,
+                                    textAlign: TextAlign.right,
+                                  )),
                       ),
                     ),
                   ),
