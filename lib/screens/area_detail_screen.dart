@@ -246,6 +246,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               return true;
             }).toList();
 
+            final showThermostat =
+                climateEntityId != null && climateState != null;
+
             _tLog(
               'devices:split (area_detail)',
               data: {
@@ -277,17 +280,19 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                             AppSpacing.s8,
                           ),
                         ),
-                        _buildThermostatSection(
-                          viewModel: viewModel,
-                          climateState: climateState,
-                          climateEntityId: climateEntityId,
-                        ),
-                        SizedBox(
-                          height: ResponsiveUtils.getResponsiveSpacing(
-                            context,
-                            AppSpacing.s8,
+                        if (showThermostat) ...[
+                          _buildThermostatSection(
+                            viewModel: viewModel,
+                            climateState: climateState,
+                            climateEntityId: climateEntityId,
                           ),
-                        ),
+                          SizedBox(
+                            height: ResponsiveUtils.getResponsiveSpacing(
+                              context,
+                              AppSpacing.s8,
+                            ),
+                          ),
+                        ],
                         if (sliderDevices.isNotEmpty)
                           _SliderDevicesGrid(devices: sliderDevices),
                         SizedBox(
@@ -325,7 +330,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                     ),
                   ),
                 ),
-                if (climateEntityId != null)
+                if (showThermostat)
                   _ThermostatModesBar(
                     viewModel: viewModel,
                     climateState: climateState,
@@ -492,7 +497,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     required Map<String, dynamic>? climateState,
     required String? climateEntityId,
   }) {
-    // Determine thermostat state from climate entity
+    if (climateEntityId == null || climateState == null) {
+      return const SizedBox.shrink();
+    }
     return Container(
       margin: EdgeInsets.only(
         top: MediaQuery.of(context).size.height * 0.00, // 2% margin on top

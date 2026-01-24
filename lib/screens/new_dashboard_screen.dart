@@ -757,16 +757,47 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
 
   int _getDeviceCountForArea(DashboardViewModel viewModel, String areaId) {
     if (areaId.isEmpty) return 0;
+    // Match AreaDetailScreen count:
+    // - exclude climate devices (thermostat shown separately)
+    // - split multi-light devices into Light 1/2/3 virtual cards
+    // - exclude pseudo devices like Sun
     final devices = viewModel.getDevicesForArea(areaId);
-    // Count only devices with exposed entities
     int count = 0;
+
     for (final device in devices) {
       final deviceId = device['id']?.toString() ?? '';
+      if (deviceId.isEmpty) continue;
+
+      // Exclude thermostat devices from grid count.
+      if (viewModel.isClimateDevice(deviceId)) continue;
+
+      final deviceName = device['name']?.toString() ?? '';
+      final nameLower = deviceName.toLowerCase();
+      if (nameLower == 'sun') continue;
+
       final exposedEntities = viewModel.getExposedEntitiesForDevice(deviceId);
-      if (exposedEntities.isNotEmpty) {
-        count++;
+      if (exposedEntities.isEmpty) continue;
+
+      // Exclude entities that are just the Sun pseudo-device.
+      final hasSunEntity = exposedEntities.any((e) {
+        final eId = e['entity_id']?.toString() ?? '';
+        return eId.startsWith('sun.');
+      });
+      if (hasSunEntity) continue;
+
+      final lightEntities = exposedEntities.where((e) {
+        final eId = e['entity_id']?.toString() ?? '';
+        return eId.startsWith('light.');
+      }).toList();
+
+      // Multi-light devices count as multiple cards (Light 1/2/3).
+      if (lightEntities.length > 1) {
+        count += lightEntities.length;
+      } else {
+        count += 1;
       }
     }
+
     return count;
   }
 
@@ -5027,6 +5058,15 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                 deviceId,
               );
               if (exposedEntities.isEmpty) {
+                continue;
+              }
+
+              // Exclude pseudo "Sun" device/entity from device grid.
+              if (nameLower == 'sun' ||
+                  exposedEntities.any((e) {
+                    final eId = e['entity_id']?.toString() ?? '';
+                    return eId.startsWith('sun.');
+                  })) {
                 continue;
               }
 
