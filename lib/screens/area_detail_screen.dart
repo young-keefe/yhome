@@ -320,60 +320,24 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       ),
                       Expanded(
                         child: hasAnyDevicesToShow
-                            ? SingleChildScrollView(
+                            ? ListView(
                                 padding:
                                     ResponsiveUtils.getResponsiveHorizontalPadding(
                                   context,
                                 ),
-                                child: Column(
-                                  children: [
-                                    SizedBox(
-                                      height: ResponsiveUtils.getResponsiveSpacing(
-                                        context,
-                                        AppSpacing.s8,
-                                      ),
+                                children: [
+                                  SizedBox(
+                                    height: ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s8,
                                     ),
-                                    if (showThermostat) ...[
-                                      _buildThermostatSection(
-                                        viewModel: viewModel,
-                                        climateState: climateState,
-                                        climateEntityId: climateEntityId,
-                                      ),
-                                      SizedBox(
-                                        height:
-                                            ResponsiveUtils.getResponsiveSpacing(
-                                          context,
-                                          AppSpacing.s8,
-                                        ),
-                                      ),
-                                    ],
-                                    if (sliderDevices.isNotEmpty)
-                                      _SliderDevicesGrid(devices: sliderDevices),
-                                    SizedBox(
-                                      height: ResponsiveUtils.getResponsiveSpacing(
-                                        context,
-                                        AppSpacing.s8,
-                                      ),
+                                  ),
+                                  if (showThermostat) ...[
+                                    _buildThermostatSection(
+                                      viewModel: viewModel,
+                                      climateState: climateState,
+                                      climateEntityId: climateEntityId,
                                     ),
-                                    _DevicesGridHeader(onAdd: onAdd),
-                                    SizedBox(
-                                      height: ResponsiveUtils.getResponsiveSpacing(
-                                        context,
-                                        AppSpacing.s8,
-                                      ),
-                                    ),
-                                    if (toggleDevices.length > 1)
-                                      _ToggleDevicesGrid(
-                                        devices: toggleDevices,
-                                        onAdd: onAdd,
-                                        viewModel: viewModel,
-                                      )
-                                    else
-                                      _ToggleDevicesRow(
-                                        devices: toggleDevices,
-                                        onAdd: onAdd,
-                                        viewModel: viewModel,
-                                      ),
                                     SizedBox(
                                       height: ResponsiveUtils.getResponsiveSpacing(
                                         context,
@@ -381,7 +345,40 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                                       ),
                                     ),
                                   ],
-                                ),
+                                  if (sliderDevices.isNotEmpty)
+                                    _SliderDevicesGrid(devices: sliderDevices),
+                                  SizedBox(
+                                    height: ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s8,
+                                    ),
+                                  ),
+                                  _DevicesGridHeader(onAdd: onAdd),
+                                  SizedBox(
+                                    height: ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s8,
+                                    ),
+                                  ),
+                                  if (toggleDevices.length > 1)
+                                    _ToggleDevicesGrid(
+                                      devices: toggleDevices,
+                                      onAdd: onAdd,
+                                      viewModel: viewModel,
+                                    )
+                                  else
+                                    _ToggleDevicesRow(
+                                      devices: toggleDevices,
+                                      onAdd: onAdd,
+                                      viewModel: viewModel,
+                                    ),
+                                  SizedBox(
+                                    height: ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s8,
+                                    ),
+                                  ),
+                                ],
                               )
                             : _EmptyAreaState(onAdd: onAdd),
                       ),
