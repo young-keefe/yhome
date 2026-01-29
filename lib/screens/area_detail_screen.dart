@@ -201,10 +201,10 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               );
             };
 
-            // Thermostat (climate) entity for this area
+            // Thermostat (climate): show on every area if any area has a climate device
             String? climateEntityId;
             Map<String, dynamic>? climateState;
-            final climateDevices = devices.where((d) {
+            final climateDevices = viewModel.devices.where((d) {
               final deviceId = d['id']?.toString() ?? '';
               return deviceId.isNotEmpty && viewModel.isClimateDevice(deviceId);
             }).toList();
