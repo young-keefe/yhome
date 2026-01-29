@@ -212,8 +212,15 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               final allAreaIds =
                   areasService.areas.map((a) => a.areaId).toList();
               if (allAreaIds.isNotEmpty) {
-                devicesToSearch =
-                    viewModel.getDevicesForAreas(allAreaIds);
+                final merged = <Map<String, dynamic>>[];
+                final seenIds = <String>{};
+                for (final areaId in allAreaIds) {
+                  for (final d in viewModel.getDevicesForArea(areaId)) {
+                    final id = d['id']?.toString() ?? '';
+                    if (id.isNotEmpty && seenIds.add(id)) merged.add(d);
+                  }
+                }
+                devicesToSearch = merged;
               }
             }
             final climateDevices = devicesToSearch.where((d) {
@@ -302,10 +309,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
             final showThermostat =
                 climateEntityId != null && climateState != null;
 
-            // Show main content if thermostat (from any area) or this area has slider/toggle devices.
-            final hasAnyDevicesToShow = showThermostat ||
-                sliderDevices.isNotEmpty ||
-                toggleDevices.isNotEmpty;
+            // When this area has no devices, always show empty-area UI (thermostat + "No devices").
+            // When this area has devices, show the main ListView (thermostat + sliders + toggles).
+            final showEmptyAreaState = devices.isEmpty;
             final isBusy = _isBootstrapping ||
                 viewModel.isLoadingDevices ||
                 viewModel.isLoadingStates;
@@ -333,7 +339,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         onBack: () => Navigator.of(context).pop(),
                       ),
                       Expanded(
-                        child: hasAnyDevicesToShow
+                        child: !showEmptyAreaState
                             ? ListView(
                                 padding:
                                     ResponsiveUtils.getResponsiveHorizontalPadding(
@@ -3063,7 +3069,17 @@ class _EmptyAreaState extends StatelessWidget {
       final areasService = AreasService();
       final allAreaIds = areasService.areas.map((a) => a.areaId).toList();
       if (allAreaIds.isNotEmpty) {
-        devicesToSearch = viewModel.getDevicesForAreas(allAreaIds);
+        // Build list by merging getDevicesForArea(areaId) so we don't rely on
+        // getDevicesForAreas cache (which only has previously queried areas).
+        final merged = <Map<String, dynamic>>[];
+        final seenIds = <String>{};
+        for (final areaId in allAreaIds) {
+          for (final d in viewModel.getDevicesForArea(areaId)) {
+            final id = d['id']?.toString() ?? '';
+            if (id.isNotEmpty && seenIds.add(id)) merged.add(d);
+          }
+        }
+        devicesToSearch = merged;
       }
     }
     final climateDevices = devicesToSearch.where((d) {
