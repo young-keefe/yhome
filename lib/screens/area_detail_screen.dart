@@ -1478,15 +1478,19 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final minTemp = attributes['min_temp']?.toDouble() ?? 45.0;
     final maxTemp = attributes['max_temp']?.toDouble() ?? 95.0;
 
-    // Red arc: [minTemp, targetTempLow] only. Blue arc: [targetTempLow, targetTempHigh] only — no overlap.
-    // Match frontend: use a fixed scale [minTemp, maxTemp] for the red axis so moving blue does not move red.
-    // Frontend (ha-control-circular-slider) uses .min/.max (device range) for the whole circle; both thumbs use same scale.
-    const minGap = 1.0; // Never send low >= high; ecobee may correct to a spread.
+    // Arc 1 (red/heat): [min1, max1] with max1 = target_temp_low. When changing max1 it must be in [min1, max2].
+    // Arc 2 (blue/cool): [min2, max2] with min2 = target_temp_low, max2 = target_temp_high. When changing max2 it must be in [min2, max1] (max1 = device max).
+    // No overlap: enforce min gap so max1 < max2 (red setpoint < blue setpoint).
+    const minGap = 1.0;
     final serverHigh = attributes['target_temp_high']?.toDouble();
     final serverLow = attributes['target_temp_low']?.toDouble();
-    // Red axis: fixed full range [minTemp, maxTemp] so red thumb position does not change when blue is set.
-    final leftAxisMax = maxTemp;
-    // Blue axis: min = red value so blue arc draws from low to high; drag limits use current low.
+    // Red axis: [min1, max2] so arc 1 max (red thumb) is constrained between min1 and max2.
+    final leftAxisMax = hvacMode == 'heat_cool'
+        ? (_localTargetTempHigh != null
+            ? (serverHigh ?? maxTemp).clamp(minTemp, maxTemp).toDouble()
+            : (targetTempHigh ?? serverHigh ?? maxTemp).clamp(minTemp, maxTemp).toDouble())
+        : maxTemp;
+    // Blue axis: [min2, max1] so arc 2 max (blue thumb) is constrained between min2 and device max.
     final rightAxisMin = hvacMode == 'heat_cool'
         ? (_localTargetTempLow != null
             ? (serverLow ?? minTemp).clamp(minTemp, maxTemp).toDouble()
@@ -1587,12 +1591,12 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           SfRadialGauge(
             backgroundColor: Colors.transparent,
             axes: <RadialAxis>[
-              // Left arc (red): left semicircle only (180°→0°) so it never overlaps blue.
+              // Arc 1 (red/heat): [min1, max1] with max1 in [min1, max2].
               RadialAxis(
                 minimum: minTemp,
                 maximum: leftAxisMaxValid,
-                startAngle: hvacMode == 'heat_cool' ? 180 : 100,
-                endAngle: hvacMode == 'heat_cool' ? 0 : 80,
+                startAngle: 100,
+                endAngle: 80,
                 showTicks: false,
                 showLabels: false,
                 radiusFactor: 1.0,
@@ -1619,9 +1623,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
-                        // Red cannot go beyond blue; enforce min 1° gap so arcs don't overlap.
-                        final high = _localTargetTempHigh ?? targetTempHigh ?? maxTemp;
-                        setState(() => _localTargetTempLow = (v.clamp(minTemp, high - minGap) as num).toDouble());
+                        // Arc 1: max1 must be between min1 and max2 (no overlap).
+                        final max2 = _localTargetTempHigh ?? targetTempHigh ?? maxTemp;
+                        setState(() => _localTargetTempLow = (v.clamp(minTemp, max2 - minGap) as num).toDouble());
                       },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
@@ -1683,13 +1687,13 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 ],
               ),
 
-              // Right arc (blue): right semicircle only (0°→180°) so it never overlaps red.
+              // Arc 2 (blue/cool): [min2, max2] with max2 in [min2, max1] (max1 = device max).
               RadialAxis(
                 minimum: rightAxisMinValid,
                 maximum: maxTemp,
-                startAngle: hvacMode == 'heat_cool' ? 0 : 110,
-                endAngle: hvacMode == 'heat_cool' ? 180 : 80,
-                isInversed: hvacMode == 'heat_cool' ? false : true,
+                startAngle: 110,
+                endAngle: 80,
+                isInversed: true,
                 showTicks: false,
                 showLabels: false,
                 radiusFactor: 1.0,
@@ -1716,9 +1720,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
-                        // Blue cannot go below red; enforce min 1° gap so arcs don't overlap.
-                        final low = _localTargetTempLow ?? targetTempLow ?? minTemp;
-                        setState(() => _localTargetTempHigh = (v.clamp(low + minGap, maxTemp) as num).toDouble());
+                        // Arc 2: max2 must be between min2 and max1 (device max); no overlap.
+                        final min2 = _localTargetTempLow ?? targetTempLow ?? minTemp;
+                        setState(() => _localTargetTempHigh = (v.clamp(min2 + minGap, maxTemp) as num).toDouble());
                       },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
