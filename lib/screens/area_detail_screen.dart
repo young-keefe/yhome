@@ -1411,6 +1411,14 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final minTemp = attributes['min_temp']?.toDouble() ?? 45.0;
     final maxTemp = attributes['max_temp']?.toDouble() ?? 95.0;
 
+    // In Auto (heat_cool) mode: heating (red) max = cooling threshold; cooling (blue) min = heating threshold (no overlap).
+    final heatingAxisMax = hvacMode == 'heat_cool' && targetTempHigh != null
+        ? (targetTempHigh!.clamp(minTemp, maxTemp))
+        : maxTemp;
+    final coolingAxisMin = hvacMode == 'heat_cool' && targetTempLow != null
+        ? (targetTempLow!.clamp(minTemp, maxTemp))
+        : minTemp;
+
     // Desired UI:
     // - Outer gauge arcs (ranges + draggable thumbs) sit OUTSIDE the inner circle shadow.
     // - Inner circle has NO border, with a soft glow (~16px gap) and in-circle controls.
@@ -1503,10 +1511,10 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           SfRadialGauge(
             backgroundColor: Colors.transparent,
             axes: <RadialAxis>[
-              // Left arc (min -> value). Rounded start/end caps via RangePointer.cornerStyle.
+              // Left arc (min -> value). Red (heating): max = current cooling threshold so it cannot pass blue.
               RadialAxis(
                 minimum: minTemp,
-                maximum: maxTemp,
+                maximum: heatingAxisMax > minTemp ? heatingAxisMax : minTemp + 1,
                 startAngle: 100,
                 endAngle: 80,
                 showTicks: false,
@@ -1516,7 +1524,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 pointers: <GaugePointer>[
                   if (hvacMode == 'heat_cool' && targetTempLow != null) ...[
                     RangePointer(
-                      value: targetTempLow,
+                      value: targetTempLow!.clamp(minTemp, heatingAxisMax),
                       width: arcThickness,
                       sizeUnit: GaugeSizeUnit.logicalPixel,
                       color: leftArcBase,
@@ -1524,7 +1532,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       cornerStyle: CornerStyle.bothCurve,
                     ),
                     MarkerPointer(
-                      value: targetTempLow,
+                      value: targetTempLow!.clamp(minTemp, heatingAxisMax),
                       enableDragging: true,
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
@@ -1537,16 +1545,19 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       // half the arc thickness visually centers the marker on the stroke.
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
-                      onValueChanged: (v) =>
-                          setState(() => _localTargetTempLow = v),
+                      onValueChanged: (v) {
+                        final high = targetTempHigh ?? maxTemp;
+                        setState(() => _localTargetTempLow = v.clamp(minTemp, high));
+                      },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
+                        final clamped = (v).clamp(minTemp, targetTempHigh ?? maxTemp);
                         final currentHigh =
                             _localTargetTempHigh ??
                             attributes['target_temp_high']?.toDouble() ??
-                            (v + 10);
+                            (clamped + 10);
                         vm.callClimateService(entityId, 'set_temperature', {
-                          'target_temp_low': v,
+                          'target_temp_low': clamped,
                           'target_temp_high': currentHigh,
                         });
                       },
@@ -1584,9 +1595,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 ],
               ),
 
-              // Right arc (max -> value) using inverted axis.
+              // Right arc (max -> value) using inverted axis. Blue (cooling): min = current heating threshold so it cannot pass red.
               RadialAxis(
-                minimum: minTemp,
+                minimum: coolingAxisMin < maxTemp ? coolingAxisMin : maxTemp - 1,
                 maximum: maxTemp,
                 startAngle: 110,
                 endAngle: 80,
@@ -1598,7 +1609,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 pointers: <GaugePointer>[
                   if (hvacMode == 'heat_cool' && targetTempHigh != null) ...[
                     RangePointer(
-                      value: targetTempHigh,
+                      value: targetTempHigh!.clamp(coolingAxisMin, maxTemp),
                       width: arcThickness,
                       sizeUnit: GaugeSizeUnit.logicalPixel,
                       color: rightArcBase,
@@ -1606,7 +1617,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       cornerStyle: CornerStyle.bothCurve,
                     ),
                     MarkerPointer(
-                      value: targetTempHigh,
+                      value: targetTempHigh!.clamp(coolingAxisMin, maxTemp),
                       enableDragging: true,
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
@@ -1616,17 +1627,20 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       borderWidth: 2,
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
-                      onValueChanged: (v) =>
-                          setState(() => _localTargetTempHigh = v),
+                      onValueChanged: (v) {
+                        final low = targetTempLow ?? minTemp;
+                        setState(() => _localTargetTempHigh = v.clamp(low, maxTemp));
+                      },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
+                        final clamped = (v).clamp(targetTempLow ?? minTemp, maxTemp);
                         final currentLow =
                             _localTargetTempLow ??
                             attributes['target_temp_low']?.toDouble() ??
-                            (v - 10);
+                            (clamped - 10);
                         vm.callClimateService(entityId, 'set_temperature', {
                           'target_temp_low': currentLow,
-                          'target_temp_high': v,
+                          'target_temp_high': clamped,
                         });
                       },
                     ),
