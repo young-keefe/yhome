@@ -1479,15 +1479,14 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final maxTemp = attributes['max_temp']?.toDouble() ?? 95.0;
 
     // Red arc: [minTemp, targetTempLow] only. Blue arc: [targetTempLow, targetTempHigh] only — no overlap.
-    // Use server value for the other axis when one is being dragged so only one arc moves.
+    // Match frontend: use a fixed scale [minTemp, maxTemp] for the red axis so moving blue does not move red.
+    // Frontend (ha-control-circular-slider) uses .min/.max (device range) for the whole circle; both thumbs use same scale.
     const minGap = 1.0; // Never send low >= high; ecobee may correct to a spread.
     final serverHigh = attributes['target_temp_high']?.toDouble();
     final serverLow = attributes['target_temp_low']?.toDouble();
-    final leftAxisMax = hvacMode == 'heat_cool'
-        ? (_localTargetTempHigh != null
-            ? (serverHigh ?? maxTemp).clamp(minTemp, maxTemp).toDouble()
-            : (targetTempHigh ?? serverHigh ?? maxTemp).clamp(minTemp, maxTemp).toDouble())
-        : maxTemp;
+    // Red axis: fixed full range [minTemp, maxTemp] so red thumb position does not change when blue is set.
+    final leftAxisMax = maxTemp;
+    // Blue axis: min = red value so blue arc draws from low to high; drag limits use current low.
     final rightAxisMin = hvacMode == 'heat_cool'
         ? (_localTargetTempLow != null
             ? (serverLow ?? minTemp).clamp(minTemp, maxTemp).toDouble()
@@ -1588,12 +1587,12 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           SfRadialGauge(
             backgroundColor: Colors.transparent,
             axes: <RadialAxis>[
-              // Left arc (red): max = blue value so red stops at blue (e.g. at 65).
+              // Left arc (red): left semicircle only (180°→0°) so it never overlaps blue.
               RadialAxis(
                 minimum: minTemp,
                 maximum: leftAxisMaxValid,
-                startAngle: 100,
-                endAngle: 80,
+                startAngle: hvacMode == 'heat_cool' ? 180 : 100,
+                endAngle: hvacMode == 'heat_cool' ? 0 : 80,
                 showTicks: false,
                 showLabels: false,
                 radiusFactor: 1.0,
@@ -1684,13 +1683,13 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 ],
               ),
 
-              // Right arc (blue): min = red value so blue cannot go below red.
+              // Right arc (blue): right semicircle only (0°→180°) so it never overlaps red.
               RadialAxis(
                 minimum: rightAxisMinValid,
                 maximum: maxTemp,
-                startAngle: 110,
-                endAngle: 80,
-                isInversed: true,
+                startAngle: hvacMode == 'heat_cool' ? 0 : 110,
+                endAngle: hvacMode == 'heat_cool' ? 180 : 80,
+                isInversed: hvacMode == 'heat_cool' ? false : true,
                 showTicks: false,
                 showLabels: false,
                 radiusFactor: 1.0,
