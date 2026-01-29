@@ -1587,12 +1587,12 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           SfRadialGauge(
             backgroundColor: Colors.transparent,
             axes: <RadialAxis>[
-              // Arc 1 (red/heat): right semicircle; starts at bottom with 10° gap (175°), runs up the right.
+              // Arc 1 (red/heat): starts at 6 o'clock + 10° left side (100°), moves clockwise up to top (270°).
               RadialAxis(
                 minimum: minTemp,
                 maximum: leftAxisMaxValid,
-                startAngle: hvacMode == 'heat_cool' ? 175 : 100,
-                endAngle: hvacMode == 'heat_cool' ? 355 : 80,
+                startAngle: hvacMode == 'heat_cool' ? 100 : 100,
+                endAngle: hvacMode == 'heat_cool' ? 270 : 80,
                 isInversed: false,
                 showTicks: false,
                 showLabels: false,
@@ -1684,12 +1684,12 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 ],
               ),
 
-              // Arc 2 (blue/cool): left semicircle; starts at bottom with 10° gap (185°), runs up the left.
+              // Arc 2 (blue/cool): starts at 6 o'clock + 10° right side (80°), moves anti-clockwise up to top (270°).
               RadialAxis(
                 minimum: rightAxisMinValid,
                 maximum: maxTemp,
-                startAngle: hvacMode == 'heat_cool' ? 185 : 110,
-                endAngle: hvacMode == 'heat_cool' ? 5 : 80,
+                startAngle: hvacMode == 'heat_cool' ? 80 : 110,
+                endAngle: hvacMode == 'heat_cool' ? 270 : 80,
                 isInversed: hvacMode == 'heat_cool' ? true : true,
                 showTicks: false,
                 showLabels: false,
