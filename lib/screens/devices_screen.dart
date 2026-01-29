@@ -709,6 +709,11 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
   }
 
   void _showDeviceEditDialog(BuildContext context, Device device) {
+    if (kDebugMode) {
+      debugPrint(
+        '[DevicesScreen] _showDeviceEditDialog: device=${device.name} id=${device.id}',
+      );
+    }
     final viewModel = Provider.of<DevicesViewModel>(context, listen: false);
     showAppBottomSheet<void>(
       context,

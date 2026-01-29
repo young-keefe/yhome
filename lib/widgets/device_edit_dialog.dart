@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -47,11 +48,22 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
   }
 
   void _onNameFocusChange() {
+    if (kDebugMode) {
+      debugPrint(
+        '[DeviceEditDialog] _onNameFocusChange: hasFocus=${_nameFocusNode.hasFocus} '
+        'asBottomSheet=${widget.asBottomSheet} mounted=$mounted',
+      );
+    }
     if (_nameFocusNode.hasFocus && widget.asBottomSheet && mounted) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         Future.delayed(const Duration(milliseconds: 350), () {
           if (!mounted) return;
           final ctx = _nameFieldKey.currentContext;
+          if (kDebugMode) {
+            debugPrint(
+              '[DeviceEditDialog] scrollToName: nameFieldKey.currentContext=${ctx != null}',
+            );
+          }
           if (ctx != null) {
             Scrollable.ensureVisible(
               ctx,
@@ -93,6 +105,13 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
     final screenHeight = MediaQuery.of(context).size.height;
     final screenWidth = MediaQuery.of(context).size.width;
     const isDarkMode = false;
+    if (kDebugMode && widget.asBottomSheet) {
+      final viewInsets = MediaQuery.of(context).viewInsets.bottom;
+      debugPrint(
+        '[DeviceEditDialog] build: asBottomSheet=${widget.asBottomSheet} '
+        'size=${screenWidth}x$screenHeight viewInsets.bottom=$viewInsets _isEditMode=$_isEditMode',
+      );
+    }
 
     return PopScope(
       canPop: !_isEditMode,
@@ -155,6 +174,13 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
     }
     // Single scrollable column so sheet never overflows when keyboard shrinks available height.
     final viewInsets = MediaQuery.of(context).viewInsets;
+    if (kDebugMode) {
+      debugPrint(
+        '[DeviceEditDialog] _buildSheetContentWrapped: asBottomSheet=true '
+        'viewInsets.bottom=${viewInsets.bottom} size=${MediaQuery.of(context).size} '
+        '_isEditMode=$_isEditMode',
+      );
+    }
     return SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       child: Padding(
@@ -280,12 +306,23 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
             elevation: 8,
             onSelected: (value) {
               if (value == 'edit') {
+                if (kDebugMode) {
+                  debugPrint(
+                    '[DeviceEditDialog] Edit selected: setting _isEditMode=true, '
+                    'will requestFocus on name field',
+                  );
+                }
                 setState(() {
                   _isEditMode = true;
                 });
                 // Auto-focus name field when entering edit mode
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (!mounted) return;
+                  if (kDebugMode) {
+                    debugPrint(
+                      '[DeviceEditDialog] postFrameCallback: requesting focus on _nameFocusNode',
+                    );
+                  }
                   _nameFocusNode.requestFocus();
                 });
               } else if (value == 'delete') {

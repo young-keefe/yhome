@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -24,6 +25,13 @@ Future<T?> showAppBottomSheet<T>(
       const minHeightWhenKeyboard = 280.0;
       final height = (screenHeight * heightFraction - viewInsets)
           .clamp(minHeightWhenKeyboard, screenHeight);
+      if (kDebugMode) {
+        debugPrint(
+          '[BottomSheet] build: screenHeight=$screenHeight '
+          'viewInsets.bottom=$viewInsets heightFraction=$heightFraction '
+          'computedHeight=$height minHeight=$minHeightWhenKeyboard',
+        );
+      }
       final radius = BorderRadius.vertical(
         top: Radius.circular(
           ResponsiveUtils.getResponsiveSpacing(sheetContext, AppSpacing.s16),
