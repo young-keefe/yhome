@@ -380,18 +380,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                                       AppSpacing.s8,
                                     ),
                                   ),
-                                  if (toggleDevices.length > 1)
-                                    _ToggleDevicesGrid(
-                                      devices: toggleDevices,
-                                      onAdd: onAdd,
-                                      viewModel: viewModel,
-                                    )
-                                  else
-                                    _ToggleDevicesRow(
-                                      devices: toggleDevices,
-                                      onAdd: onAdd,
-                                      viewModel: viewModel,
-                                    ),
+                                  _ToggleDevicesGrid(
+                                    devices: toggleDevices,
+                                    onAdd: onAdd,
+                                    viewModel: viewModel,
+                                  ),
                                   SizedBox(
                                     height: ResponsiveUtils.getResponsiveSpacing(
                                       context,
@@ -2545,51 +2538,6 @@ class _ToggleDevicesGrid extends StatelessWidget {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       children: items,
-    );
-  }
-}
-
-class _ToggleDevicesRow extends StatelessWidget {
-  final List<Map<String, dynamic>> devices;
-  final VoidCallback onAdd;
-  final DashboardViewModel viewModel;
-
-  const _ToggleDevicesRow({
-    required this.devices,
-    required this.onAdd,
-    required this.viewModel,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final gap = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16);
-
-    // For 0–1 items, avoid a tiny 3-column grid; show a simple row instead.
-    if (devices.isEmpty) {
-      return _AddCard(onTap: onAdd);
-    }
-
-    // ListView gives unbounded height; Row with Expanded needs a bounded cross-axis
-    // so that _ToggleDeviceCard's Column (with Flexible) can layout.
-    final rowHeight = ResponsiveUtils.getResponsiveSpacing(context, 100);
-    return SizedBox(
-      height: rowHeight,
-      child: Row(
-        children: [
-          Expanded(
-            child: _ToggleDeviceCard(
-              key: ValueKey(
-                devices.first['_light_entity_id']?.toString() ??
-                    devices.first['id']?.toString(),
-              ),
-              device: devices.first,
-              viewModel: viewModel,
-            ),
-          ),
-          SizedBox(width: gap),
-          Expanded(child: _AddCard(onTap: onAdd)),
-        ],
-      ),
     );
   }
 }
