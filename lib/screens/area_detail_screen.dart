@@ -383,7 +383,16 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                                   ),
                                 ],
                               )
-                            : _EmptyAreaState(onAdd: onAdd),
+                            : _EmptyAreaState(
+                                onAdd: onAdd,
+                                viewModel: viewModel,
+                                buildThermostatSection: (vm, state, eid) =>
+                                    _buildThermostatSection(
+                                      viewModel: vm,
+                                      climateState: state,
+                                      climateEntityId: eid,
+                                    ),
+                              ),
                       ),
                       if (showThermostat)
                         _ThermostatModesBar(
@@ -3020,17 +3029,50 @@ class _AddCard extends StatelessWidget {
 
 class _EmptyAreaState extends StatelessWidget {
   final VoidCallback onAdd;
-  const _EmptyAreaState({required this.onAdd});
+  final DashboardViewModel viewModel;
+  final Widget Function(
+    DashboardViewModel viewModel,
+    Map<String, dynamic>? climateState,
+    String? climateEntityId,
+  ) buildThermostatSection;
+
+  const _EmptyAreaState({
+    required this.onAdd,
+    required this.viewModel,
+    required this.buildThermostatSection,
+  });
 
   @override
   Widget build(BuildContext context) {
+    // When area has no devices, still show thermostat if any area has a climate device
+    String? climateEntityId;
+    Map<String, dynamic>? climateState;
+    final climateDevices = viewModel.devices.where((d) {
+      final deviceId = d['id']?.toString() ?? '';
+      return deviceId.isNotEmpty && viewModel.isClimateDevice(deviceId);
+    }).toList();
+    if (climateDevices.isNotEmpty) {
+      final deviceId = climateDevices.first['id']?.toString() ?? '';
+      climateEntityId = viewModel.getFirstClimateEntityId(deviceId);
+      if (climateEntityId != null) {
+        final s = viewModel.getEntityState(climateEntityId);
+        if (s != null) {
+          final attrs = s['attributes'] as Map<String, dynamic>? ?? {};
+          if (attrs.containsKey('current_temperature') ||
+              attrs.containsKey('temperature')) {
+            climateState = s;
+          }
+        }
+      }
+    }
+
     final pad = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s24);
     final iconSize = ResponsiveUtils.getResponsiveIconSize(
       context,
       AppSpacing.s56,
     );
 
-    return Center(
+    final emptyContent = Center(
       child: Padding(
         padding: EdgeInsets.all(pad),
         child: Column(
@@ -3095,6 +3137,29 @@ class _EmptyAreaState extends StatelessWidget {
         ),
       ),
     );
+
+    if (climateEntityId != null && climateState != null) {
+      return SingleChildScrollView(
+        padding: ResponsiveUtils.getResponsiveHorizontalPadding(context),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)),
+            buildThermostatSection(viewModel, climateState, climateEntityId),
+            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)),
+            _ThermostatModesBar(
+              viewModel: viewModel,
+              climateState: climateState,
+              climateEntityId: climateEntityId,
+            ),
+            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16)),
+            emptyContent,
+          ],
+        ),
+      );
+    }
+
+    return emptyContent;
   }
 }
 
