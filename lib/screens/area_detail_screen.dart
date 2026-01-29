@@ -6,6 +6,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:provider/provider.dart';
 import 'package:syncfusion_flutter_gauges/gauges.dart';
 
+import '../services/areas_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/responsive_utils.dart';
 import '../viewmodels/dashboard_viewmodel.dart';
@@ -202,10 +203,20 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               );
             };
 
-            // Thermostat (climate): show on every area if any area has a climate device
+            // Thermostat: show only if any area has a climate device (search all areas, not just current).
             String? climateEntityId;
             Map<String, dynamic>? climateState;
-            final climateDevices = viewModel.devices.where((d) {
+            List<Map<String, dynamic>> devicesToSearch = viewModel.devices;
+            if (devicesToSearch.isEmpty) {
+              final areasService = AreasService();
+              final allAreaIds =
+                  areasService.areas.map((a) => a.areaId).toList();
+              if (allAreaIds.isNotEmpty) {
+                devicesToSearch =
+                    viewModel.getDevicesForAreas(allAreaIds);
+              }
+            }
+            final climateDevices = devicesToSearch.where((d) {
               final deviceId = d['id']?.toString() ?? '';
               return deviceId.isNotEmpty && viewModel.isClimateDevice(deviceId);
             }).toList();
@@ -287,11 +298,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               return true;
             }).toList();
 
+            // Show thermostat only when we found a climate device in any area.
             final showThermostat =
                 climateEntityId != null && climateState != null;
 
-            // Show main content (not empty state) if thermostat is available in any area,
-            // or if this area has slider/toggle devices.
+            // Show main content if thermostat (from any area) or this area has slider/toggle devices.
             final hasAnyDevicesToShow = showThermostat ||
                 sliderDevices.isNotEmpty ||
                 toggleDevices.isNotEmpty;
@@ -3044,10 +3055,18 @@ class _EmptyAreaState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // When area has no devices, still show thermostat if any area has a climate device
+    // Show thermostat only if any area has a climate device (search all areas).
     String? climateEntityId;
     Map<String, dynamic>? climateState;
-    final climateDevices = viewModel.devices.where((d) {
+    List<Map<String, dynamic>> devicesToSearch = viewModel.devices;
+    if (devicesToSearch.isEmpty) {
+      final areasService = AreasService();
+      final allAreaIds = areasService.areas.map((a) => a.areaId).toList();
+      if (allAreaIds.isNotEmpty) {
+        devicesToSearch = viewModel.getDevicesForAreas(allAreaIds);
+      }
+    }
+    final climateDevices = devicesToSearch.where((d) {
       final deviceId = d['id']?.toString() ?? '';
       return deviceId.isNotEmpty && viewModel.isClimateDevice(deviceId);
     }).toList();
