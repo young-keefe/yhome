@@ -1480,24 +1480,20 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
 
     // Arc 1 (red/heat): [min1, max1] with max1 = target_temp_low. When changing max1 it must be in [min1, max2].
     // Arc 2 (blue/cool): [min2, max2] with min2 = target_temp_low, max2 = target_temp_high. When changing max2 it must be in [min2, max1] (max1 = device max).
-    // No overlap: use fixed full scale for red so red arc never crosses blue; enforce min gap so max1 < max2.
-    const minGap = 1.0;
+    // When arcs overlap (user drags both together), allow equal setpoints so both display the same value (e.g. 71).
+    const minGap = 0.0;
     final serverHigh = attributes['target_temp_high']?.toDouble();
     final serverLow = attributes['target_temp_low']?.toDouble();
     // Red axis: fixed [minTemp, maxTemp] in heat_cool so red arc (64) stays on left and never crosses blue (77).
     final leftAxisMax = maxTemp;
-    // Blue axis: [min2, max2]. In heat_cool, cooling arc has min (64) at top and max (77) at bottom of right semicircle.
+    // Blue axis: [min2, max1] so arc 2 max (blue thumb) is constrained between min2 and device max.
     final rightAxisMin = hvacMode == 'heat_cool'
         ? (_localTargetTempLow != null
             ? (serverLow ?? minTemp).clamp(minTemp, maxTemp).toDouble()
             : (targetTempLow ?? serverLow ?? minTemp).clamp(minTemp, maxTemp).toDouble())
         : minTemp;
-    final rightAxisMax = hvacMode == 'heat_cool'
-        ? (_localTargetTempHigh ?? targetTempHigh ?? serverHigh ?? maxTemp).clamp(rightAxisMin + minGap, maxTemp).toDouble()
-        : maxTemp;
     final leftAxisMaxValid = leftAxisMax > minTemp ? leftAxisMax : minTemp + 1.0;
     final rightAxisMinValid = rightAxisMin < maxTemp ? rightAxisMin : maxTemp - 1.0;
-    final rightAxisMaxValid = rightAxisMax > rightAxisMinValid ? rightAxisMax : rightAxisMinValid + minGap;
 
     // Desired UI:
     // - Outer gauge arcs (ranges + draggable thumbs) sit OUTSIDE the inner circle shadow.
@@ -1591,12 +1587,13 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           SfRadialGauge(
             backgroundColor: Colors.transparent,
             axes: <RadialAxis>[
-              // Arc 1 (red/heat): left semicircle so red clearly represents left temp (heat setpoint).
+              // Arc 1 (red/heat): left semicircle (West: 90→270 isInversed) so red stays on left, fixed scale so thumb doesn't move when blue changes.
               RadialAxis(
                 minimum: minTemp,
                 maximum: leftAxisMaxValid,
-                startAngle: hvacMode == 'heat_cool' ? 180 : 100,
-                endAngle: hvacMode == 'heat_cool' ? 0 : 80,
+                startAngle: hvacMode == 'heat_cool' ? 90 : 100,
+                endAngle: hvacMode == 'heat_cool' ? 270 : 80,
+                isInversed: hvacMode == 'heat_cool',
                 showTicks: false,
                 showLabels: false,
                 radiusFactor: 1.0,
@@ -1636,9 +1633,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                                 attributes['target_temp_high']?.toDouble() ??
                                 (clamped + 10))
                                 .roundToDouble();
-                        // Never send low >= high; enforce min 1° gap so arcs don't overlap.
-                        if (lowRounded >= highRounded) {
-                          lowRounded = (highRounded - minGap).clamp(minTemp, maxTemp).roundToDouble();
+                        // When overlapping allow equal; otherwise keep low <= high.
+                        if (lowRounded > highRounded) {
+                          lowRounded = highRounded;
                         }
                         _tLog(
                           'thermostat:set_temperature (red arc drag end)',
@@ -1687,12 +1684,12 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 ],
               ),
 
-              // Arc 2 (blue/cool): right semicircle; cooling arc has min at top, max at bottom.
+              // Arc 2 (blue/cool): right semicircle (East: 270→90) so blue stays on right, opposite sweep to red.
               RadialAxis(
                 minimum: rightAxisMinValid,
-                maximum: hvacMode == 'heat_cool' ? rightAxisMaxValid : maxTemp,
-                startAngle: hvacMode == 'heat_cool' ? 0 : 110,
-                endAngle: hvacMode == 'heat_cool' ? 180 : 80,
+                maximum: maxTemp,
+                startAngle: hvacMode == 'heat_cool' ? 270 : 110,
+                endAngle: hvacMode == 'heat_cool' ? 90 : 80,
                 isInversed: hvacMode == 'heat_cool' ? false : true,
                 showTicks: false,
                 showLabels: false,
@@ -1701,7 +1698,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 pointers: <GaugePointer>[
                   if (hvacMode == 'heat_cool' && targetTempHigh != null) ...[
                     RangePointer(
-                      value: (targetTempHigh!.clamp(rightAxisMinValid, rightAxisMaxValid) as num).toDouble(),
+                      value: (targetTempHigh!.clamp(rightAxisMinValid, maxTemp) as num).toDouble(),
                       width: arcThickness,
                       sizeUnit: GaugeSizeUnit.logicalPixel,
                       color: rightArcBase,
@@ -1709,7 +1706,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       cornerStyle: CornerStyle.bothCurve,
                     ),
                     MarkerPointer(
-                      value: (targetTempHigh!.clamp(rightAxisMinValid, rightAxisMaxValid) as num).toDouble(),
+                      value: (targetTempHigh!.clamp(rightAxisMinValid, maxTemp) as num).toDouble(),
                       enableDragging: true,
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
@@ -1733,9 +1730,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                                 attributes['target_temp_low']?.toDouble() ??
                                 (clamped - 10))
                                 .roundToDouble();
-                        // Never send low >= high; enforce min 1° gap so arcs don't overlap.
-                        if (highRounded <= lowRounded) {
-                          highRounded = (lowRounded + minGap).clamp(minTemp, maxTemp).roundToDouble();
+                        // When overlapping allow equal; otherwise keep high >= low.
+                        if (highRounded < lowRounded) {
+                          highRounded = lowRounded;
                         }
                         _tLog(
                           'thermostat:set_temperature (blue arc drag end)',
@@ -1783,6 +1780,33 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                   ],
                 ],
               ),
+              // Current temperature as static dot on the arc (heat_cool only).
+              if (hvacMode == 'heat_cool') ...[
+                RadialAxis(
+                  minimum: minTemp,
+                  maximum: maxTemp,
+                  startAngle: 90,
+                  endAngle: 450,
+                  showTicks: false,
+                  showLabels: false,
+                  radiusFactor: 1.0,
+                  axisLineStyle: const AxisLineStyle(thickness: 0),
+                  pointers: <GaugePointer>[
+                    MarkerPointer(
+                      value: currentTemp.clamp(minTemp, maxTemp).toDouble(),
+                      enableDragging: false,
+                      markerType: MarkerType.circle,
+                      markerWidth: 10.0,
+                      markerHeight: 10.0,
+                      color: Colors.black38,
+                      borderColor: Colors.white,
+                      borderWidth: 1.5,
+                      markerOffset: (arcThickness / 2),
+                      offsetUnit: GaugeSizeUnit.logicalPixel,
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
 
@@ -1829,6 +1853,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
 
                 Widget temps() {
                   if (hvacMode == 'heat_cool') {
+                    // Left = red (heat setpoint), right = blue (cool setpoint). When arcs overlap, both show same value.
+                    final low = targetTempLow ?? currentTemp;
+                    final high = targetTempHigh ?? currentTemp;
+                    final leftVal = low;
+                    final rightVal = (low == high) ? low : high;
                     return SizedBox(
                       width: s - (pad * 2),
                       child: FittedBox(
@@ -1840,7 +1869,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                             GestureDetector(
                               onTap: () => setState(() => _activePointer = 'low'),
                               child: Text(
-                                '${(targetTempLow ?? currentTemp).toStringAsFixed(0)}°F',
+                                '${leftVal.toStringAsFixed(0)}°F',
                                 maxLines: 1,
                                 softWrap: false,
                                 overflow: TextOverflow.visible,
@@ -1862,7 +1891,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                             GestureDetector(
                               onTap: () => setState(() => _activePointer = 'high'),
                               child: Text(
-                                '${(targetTempHigh ?? currentTemp).toStringAsFixed(0)}°F',
+                                '${rightVal.toStringAsFixed(0)}°F',
                                 maxLines: 1,
                                 softWrap: false,
                                 overflow: TextOverflow.visible,
