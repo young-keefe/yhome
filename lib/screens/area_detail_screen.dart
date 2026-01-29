@@ -1358,12 +1358,37 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       final realTargetTempHigh = attributes['target_temp_high']?.toDouble();
       final realTargetTempLow = attributes['target_temp_low']?.toDouble();
 
+      // Log backend response when it changes — see if backend returns different values (e.g. other arc moving).
+      final backendLowChanged = realTargetTempLow != null &&
+          (_prevRealTargetTempLow == null || (realTargetTempLow - _prevRealTargetTempLow!).abs() > 0.01);
+      final backendHighChanged = realTargetTempHigh != null &&
+          (_prevRealTargetTempHigh == null || (realTargetTempHigh - _prevRealTargetTempHigh!).abs() > 0.01);
+      if (backendLowChanged || backendHighChanged) {
+        _tLog(
+          'thermostat:heat_cool state from backend (changed)',
+          data: {
+            'target_temp_low': realTargetTempLow,
+            'target_temp_high': realTargetTempHigh,
+            'prev_low': _prevRealTargetTempLow,
+            'prev_high': _prevRealTargetTempHigh,
+            'local_low': _localTargetTempLow,
+            'local_high': _localTargetTempHigh,
+          },
+        );
+      }
+
       // Detect external changes (value changed from web/other source)
       if (_prevRealTargetTempHigh != null &&
           realTargetTempHigh != null &&
           (_prevRealTargetTempHigh! - realTargetTempHigh).abs() > 0.5 &&
           _localTargetTempHigh != null) {
-        // Real value changed externally, clear local state (defer to avoid setState during build)
+        _tLog(
+          'thermostat:clearing local HIGH (backend high changed)',
+          data: {
+            'prev_high': _prevRealTargetTempHigh,
+            'backend_high': realTargetTempHigh,
+          },
+        );
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
             setState(() {
@@ -1376,7 +1401,13 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           realTargetTempLow != null &&
           (_prevRealTargetTempLow! - realTargetTempLow).abs() > 0.5 &&
           _localTargetTempLow != null) {
-        // Real value changed externally, clear local state (defer to avoid setState during build)
+        _tLog(
+          'thermostat:clearing local LOW (backend low changed)',
+          data: {
+            'prev_low': _prevRealTargetTempLow,
+            'backend_low': realTargetTempLow,
+          },
+        );
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
             setState(() {
@@ -1447,8 +1478,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final minTemp = attributes['min_temp']?.toDouble() ?? 45.0;
     final maxTemp = attributes['max_temp']?.toDouble() ?? 95.0;
 
-    // Red arc max = blue value (red cannot go beyond blue, e.g. stops at 65 if blue is 65).
-    // Blue arc min = red value (blue cannot go below red).
+    // Arc bounds: Arc one (red) min=device min, max=blue value — red must not go beyond blue (e.g. if blue=75, red stops at 75).
+    // Arc two (blue) min=red value, max=device max — blue must not go below red (e.g. if red max=70, blue cannot go below 70).
     // Use server value for the other axis when one is being dragged so only one arc moves at a time.
     final serverHigh = attributes['target_temp_high']?.toDouble();
     final serverLow = attributes['target_temp_low']?.toDouble();
@@ -1600,6 +1631,14 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                             _localTargetTempHigh ??
                             attributes['target_temp_high']?.toDouble() ??
                             (clamped + 10);
+                        _tLog(
+                          'thermostat:set_temperature (red arc drag end)',
+                          data: {
+                            'target_temp_low': clamped,
+                            'target_temp_high': currentHigh,
+                            'sent_low_only': false,
+                          },
+                        );
                         vm.callClimateService(entityId, 'set_temperature', {
                           'target_temp_low': clamped,
                           'target_temp_high': currentHigh,
@@ -1683,6 +1722,14 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                             _localTargetTempLow ??
                             attributes['target_temp_low']?.toDouble() ??
                             (clamped - 10);
+                        _tLog(
+                          'thermostat:set_temperature (blue arc drag end)',
+                          data: {
+                            'target_temp_low': currentLow,
+                            'target_temp_high': clamped,
+                            'sent_high_only': false,
+                          },
+                        );
                         vm.callClimateService(entityId, 'set_temperature', {
                           'target_temp_low': currentLow,
                           'target_temp_high': clamped,
