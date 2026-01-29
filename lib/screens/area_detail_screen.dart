@@ -1447,9 +1447,23 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final minTemp = attributes['min_temp']?.toDouble() ?? 45.0;
     final maxTemp = attributes['max_temp']?.toDouble() ?? 95.0;
 
-    // Fixed min/max for each arc - never change. Both arcs use full device range; thumbs are clamped so they don't cross.
-    final leftAxisMax = hvacMode == 'heat_cool' ? maxTemp : maxTemp;
-    final rightAxisMin = hvacMode == 'heat_cool' ? minTemp : minTemp;
+    // Red arc max = blue value (red cannot go beyond blue, e.g. stops at 65 if blue is 65).
+    // Blue arc min = red value (blue cannot go below red).
+    // Use server value for the other axis when one is being dragged so only one arc moves at a time.
+    final serverHigh = attributes['target_temp_high']?.toDouble();
+    final serverLow = attributes['target_temp_low']?.toDouble();
+    final leftAxisMax = hvacMode == 'heat_cool'
+        ? (_localTargetTempHigh != null
+            ? (serverHigh ?? maxTemp).clamp(minTemp, maxTemp).toDouble()
+            : (targetTempHigh ?? serverHigh ?? maxTemp).clamp(minTemp, maxTemp).toDouble())
+        : maxTemp;
+    final rightAxisMin = hvacMode == 'heat_cool'
+        ? (_localTargetTempLow != null
+            ? (serverLow ?? minTemp).clamp(minTemp, maxTemp).toDouble()
+            : (targetTempLow ?? serverLow ?? minTemp).clamp(minTemp, maxTemp).toDouble())
+        : minTemp;
+    final leftAxisMaxValid = leftAxisMax > minTemp ? leftAxisMax : minTemp + 1.0;
+    final rightAxisMinValid = rightAxisMin < maxTemp ? rightAxisMin : maxTemp - 1.0;
 
     // Desired UI:
     // - Outer gauge arcs (ranges + draggable thumbs) sit OUTSIDE the inner circle shadow.
@@ -1543,10 +1557,10 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           SfRadialGauge(
             backgroundColor: Colors.transparent,
             axes: <RadialAxis>[
-              // Left arc (heating): max = cooling threshold so red cannot pass blue.
+              // Left arc (red): max = blue value so red stops at blue (e.g. at 65).
               RadialAxis(
                 minimum: minTemp,
-                maximum: leftAxisMax,
+                maximum: leftAxisMaxValid,
                 startAngle: 100,
                 endAngle: 80,
                 showTicks: false,
@@ -1556,7 +1570,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 pointers: <GaugePointer>[
                   if (hvacMode == 'heat_cool' && targetTempLow != null) ...[
                     RangePointer(
-                      value: (targetTempLow!.clamp(minTemp, leftAxisMax) as num).toDouble(),
+                      value: (targetTempLow!.clamp(minTemp, leftAxisMaxValid) as num).toDouble(),
                       width: arcThickness,
                       sizeUnit: GaugeSizeUnit.logicalPixel,
                       color: leftArcBase,
@@ -1564,7 +1578,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       cornerStyle: CornerStyle.bothCurve,
                     ),
                     MarkerPointer(
-                      value: (targetTempLow!.clamp(minTemp, leftAxisMax) as num).toDouble(),
+                      value: (targetTempLow!.clamp(minTemp, leftAxisMaxValid) as num).toDouble(),
                       enableDragging: true,
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
@@ -1575,7 +1589,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
-                        final high = targetTempHigh ?? maxTemp;
+                        // Red cannot go beyond blue; use stable blue value so only red moves.
+                        final high = _localTargetTempHigh ?? targetTempHigh ?? maxTemp;
                         setState(() => _localTargetTempLow = (v.clamp(minTemp, high) as num).toDouble());
                       },
                       onValueChangeEnd: (v) {
@@ -1624,9 +1639,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 ],
               ),
 
-              // Right arc (cooling): min = heating threshold so blue cannot pass red.
+              // Right arc (blue): min = red value so blue cannot go below red.
               RadialAxis(
-                minimum: rightAxisMin,
+                minimum: rightAxisMinValid,
                 maximum: maxTemp,
                 startAngle: 110,
                 endAngle: 80,
@@ -1638,7 +1653,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 pointers: <GaugePointer>[
                   if (hvacMode == 'heat_cool' && targetTempHigh != null) ...[
                     RangePointer(
-                      value: (targetTempHigh!.clamp(rightAxisMin, maxTemp) as num).toDouble(),
+                      value: (targetTempHigh!.clamp(rightAxisMinValid, maxTemp) as num).toDouble(),
                       width: arcThickness,
                       sizeUnit: GaugeSizeUnit.logicalPixel,
                       color: rightArcBase,
@@ -1646,7 +1661,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       cornerStyle: CornerStyle.bothCurve,
                     ),
                     MarkerPointer(
-                      value: (targetTempHigh!.clamp(rightAxisMin, maxTemp) as num).toDouble(),
+                      value: (targetTempHigh!.clamp(rightAxisMinValid, maxTemp) as num).toDouble(),
                       enableDragging: true,
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
@@ -1657,7 +1672,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
-                        final low = targetTempLow ?? minTemp;
+                        // Blue cannot go below red; use stable red value so only blue moves.
+                        final low = _localTargetTempLow ?? targetTempLow ?? minTemp;
                         setState(() => _localTargetTempHigh = (v.clamp(low, maxTemp) as num).toDouble());
                       },
                       onValueChangeEnd: (v) {
