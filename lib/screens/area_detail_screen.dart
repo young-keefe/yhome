@@ -1447,16 +1447,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final minTemp = attributes['min_temp']?.toDouble() ?? 45.0;
     final maxTemp = attributes['max_temp']?.toDouble() ?? 95.0;
 
-    // Red (left) gauge max = blue value; blue (right) gauge min = red value. They must not cross (red <= blue).
-    final heatingAxisMax = hvacMode == 'heat_cool' && targetTempHigh != null
-        ? (targetTempHigh!.clamp(minTemp, maxTemp)).toDouble()
-        : maxTemp;
-    final coolingAxisMin = hvacMode == 'heat_cool' && targetTempLow != null
-        ? (targetTempLow!.clamp(minTemp, maxTemp)).toDouble()
-        : minTemp;
-    // Ensure valid axis ranges (max > min)
-    final leftAxisMax = heatingAxisMax > minTemp ? heatingAxisMax : minTemp + 1.0;
-    final rightAxisMin = coolingAxisMin < maxTemp ? coolingAxisMin : maxTemp - 1.0;
+    // Fixed min/max for each arc - never change. Both arcs use full device range; thumbs are clamped so they don't cross.
+    final leftAxisMax = hvacMode == 'heat_cool' ? maxTemp : maxTemp;
+    final rightAxisMin = hvacMode == 'heat_cool' ? minTemp : minTemp;
 
     // Desired UI:
     // - Outer gauge arcs (ranges + draggable thumbs) sit OUTSIDE the inner circle shadow.
