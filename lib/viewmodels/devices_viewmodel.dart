@@ -124,7 +124,10 @@ class DevicesViewModel extends ChangeNotifier {
     try {
       // Get area ID from area name
       final areasService = AreasService();
-      final area = areasService.getAreaByName(updatedDevice.area);
+      final isUnassigned =
+          updatedDevice.area.trim().isEmpty || updatedDevice.area == 'Unassigned';
+      final area =
+          isUnassigned ? null : areasService.getAreaByName(updatedDevice.area);
       final areaId = area?.areaId;
 
       // Prepare update payload
@@ -134,9 +137,13 @@ class DevicesViewModel extends ChangeNotifier {
         'device_id': updatedDevice.id,
       };
 
-      // Add area_id if area is found
+      // Update area assignment:
+      // - If selecting an area: send its area_id
+      // - If selecting "Unassigned" (or empty): clear area_id
       if (areaId != null && areaId.isNotEmpty) {
         updatePayload['area_id'] = areaId;
+      } else if (isUnassigned) {
+        updatePayload['area_id'] = null;
       }
 
       // Add name_by_user if device name is provided
@@ -151,18 +158,54 @@ class DevicesViewModel extends ChangeNotifier {
       );
 
       if (response != null && response['success'] == true) {
-        // Update local state
-    for (String room in _devicesByRoom.keys) {
-      final devices = _devicesByRoom[room]!;
-      final index = devices.indexWhere(
-        (device) => device.id == updatedDevice.id,
-      );
-      if (index != -1) {
-        devices[index] = updatedDevice;
+        // Update local state:
+        // remove from its old area bucket (if any) and add/update in the new area bucket.
+        String? oldRoomKey;
+        Device? oldDevice;
+
+        for (final entry in _devicesByRoom.entries) {
+          final idx = entry.value.indexWhere((d) => d.id == updatedDevice.id);
+          if (idx != -1) {
+            oldRoomKey = entry.key;
+            oldDevice = entry.value[idx];
+            entry.value.removeAt(idx);
+            break;
+          }
+        }
+
+        final targetRoomKey =
+            isUnassigned ? 'Unassigned' : updatedDevice.area;
+
+        final targetList =
+            _devicesByRoom.putIfAbsent(targetRoomKey, () => <Device>[]);
+
+        // If old room == new room, we removed then re-add (keeps move logic simple).
+        // Ensure we don't duplicate in target list.
+        targetList.removeWhere((d) => d.id == updatedDevice.id);
+        targetList.add(updatedDevice);
+
+        // If we removed the last device from an area bucket, keep the empty list
+        // (UI may rely on area keys existing), but for 'Unassigned' we can clean it up.
+        if (oldRoomKey != null &&
+            oldRoomKey == 'Unassigned' &&
+            (_devicesByRoom[oldRoomKey]?.isEmpty ?? false)) {
+          _devicesByRoom.remove(oldRoomKey);
+        }
+
+        // If something went wrong and we couldn't find the device locally, fall back
+        // to updating in-place for the (rare) case where lists are stale.
+        if (oldRoomKey == null && oldDevice == null) {
+          for (final entry in _devicesByRoom.entries) {
+            final idx =
+                entry.value.indexWhere((device) => device.id == updatedDevice.id);
+            if (idx != -1) {
+              entry.value[idx] = updatedDevice;
+              break;
+            }
+          }
+        }
+
         notifyListeners();
-        break;
-      }
-    }
         return true;
       } else {
         return false;

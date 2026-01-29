@@ -208,6 +208,11 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
                 setState(() {
                   _isEditMode = true;
                 });
+                // Auto-focus name field when entering edit mode
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted) return;
+                  _nameFocusNode.requestFocus();
+                });
               } else if (value == 'delete') {
                 _showDeleteConfirmation(context);
               } else if (value == 'disable') {
