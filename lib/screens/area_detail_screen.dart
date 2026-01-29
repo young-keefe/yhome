@@ -1200,33 +1200,41 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       } else if (hvacMode == 'heat_cool' &&
           targetTempLow != null &&
           targetTempHigh != null) {
-        // For heat_cool mode, increment both low and high by 1 degree
-        final newLow = (targetTempLow + 1.0).clamp(
-          minTemp ?? 45.0,
-          targetTempHigh - 1.0,
-        );
-        final newHigh = (targetTempHigh + 1.0).clamp(
-          newLow + 1.0,
-          maxTemp ?? 95.0,
-        );
-        _tLog(
-          'thermostat:set_temperature (increment range)',
-          data: {
-            'entityId': climateEntityId,
-            'hvacMode': hvacMode,
-            'from_low': targetTempLow,
-            'from_high': targetTempHigh,
-            'to_low': newLow,
-            'to_high': newHigh,
-            'min': minTemp,
-            'max': maxTemp,
-            'source': 'increment',
-          },
-        );
-        viewModel.callClimateService(climateEntityId, 'set_temperature', {
-          'target_temp_low': newLow,
-          'target_temp_high': newHigh,
-        });
+        // For heat_cool mode, increment only the active slider (no overlap: min 1° gap).
+        const gap = 1.0;
+        final minT = minTemp ?? 45.0;
+        final maxT = maxTemp ?? 95.0;
+        if (_activePointer == 'low') {
+          final newLow = (targetTempLow + 1.0).clamp(minT, targetTempHigh - gap);
+          _tLog(
+            'thermostat:set_temperature (increment low)',
+            data: {
+              'entityId': climateEntityId,
+              'from_low': targetTempLow,
+              'to_low': newLow,
+              'source': 'increment',
+            },
+          );
+          viewModel.callClimateService(climateEntityId, 'set_temperature', {
+            'target_temp_low': newLow,
+            'target_temp_high': targetTempHigh,
+          });
+        } else {
+          final newHigh = (targetTempHigh + 1.0).clamp(targetTempLow + gap, maxT);
+          _tLog(
+            'thermostat:set_temperature (increment high)',
+            data: {
+              'entityId': climateEntityId,
+              'from_high': targetTempHigh,
+              'to_high': newHigh,
+              'source': 'increment',
+            },
+          );
+          viewModel.callClimateService(climateEntityId, 'set_temperature', {
+            'target_temp_low': targetTempLow,
+            'target_temp_high': newHigh,
+          });
+        }
       }
     } else {
       // Fallback to old behavior for other cases
@@ -1278,33 +1286,41 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       } else if (hvacMode == 'heat_cool' &&
           targetTempLow != null &&
           targetTempHigh != null) {
-        // For heat_cool mode, decrement both low and high by 1 degree
-        final newHigh = (targetTempHigh - 1.0).clamp(
-          targetTempLow + 1.0,
-          maxTemp ?? 95.0,
-        );
-        final newLow = (targetTempLow - 1.0).clamp(
-          minTemp ?? 45.0,
-          newHigh - 1.0,
-        );
-        _tLog(
-          'thermostat:set_temperature (decrement range)',
-          data: {
-            'entityId': climateEntityId,
-            'hvacMode': hvacMode,
-            'from_low': targetTempLow,
-            'from_high': targetTempHigh,
-            'to_low': newLow,
-            'to_high': newHigh,
-            'min': minTemp,
-            'max': maxTemp,
-            'source': 'decrement',
-          },
-        );
-        viewModel.callClimateService(climateEntityId, 'set_temperature', {
-          'target_temp_low': newLow,
-          'target_temp_high': newHigh,
-        });
+        // For heat_cool mode, decrement only the active slider (no overlap: min 1° gap).
+        const gap = 1.0;
+        final minT = minTemp ?? 45.0;
+        final maxT = maxTemp ?? 95.0;
+        if (_activePointer == 'low') {
+          final newLow = (targetTempLow - 1.0).clamp(minT, targetTempHigh - gap);
+          _tLog(
+            'thermostat:set_temperature (decrement low)',
+            data: {
+              'entityId': climateEntityId,
+              'from_low': targetTempLow,
+              'to_low': newLow,
+              'source': 'decrement',
+            },
+          );
+          viewModel.callClimateService(climateEntityId, 'set_temperature', {
+            'target_temp_low': newLow,
+            'target_temp_high': targetTempHigh,
+          });
+        } else {
+          final newHigh = (targetTempHigh - 1.0).clamp(targetTempLow + gap, maxT);
+          _tLog(
+            'thermostat:set_temperature (decrement high)',
+            data: {
+              'entityId': climateEntityId,
+              'from_high': targetTempHigh,
+              'to_high': newHigh,
+              'source': 'decrement',
+            },
+          );
+          viewModel.callClimateService(climateEntityId, 'set_temperature', {
+            'target_temp_low': targetTempLow,
+            'target_temp_high': newHigh,
+          });
+        }
       }
     } else {
       // Fallback to old behavior for other cases
@@ -1433,12 +1449,14 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final minTemp = attributes['min_temp']?.toDouble() ?? 45.0;
     final maxTemp = attributes['max_temp']?.toDouble() ?? 95.0;
 
-    // Auto (heat_cool): red max = cooling threshold, blue min = heating threshold (no overlap).
+    // Minimum gap between red (low) and blue (high) so sliders never overlap.
+    const minGap = 1.0;
+    // Red slider: min = device min (45°F), max = blue value - gap. Blue slider: min = red value + gap, max = device max (92°F).
     final heatingAxisMax = hvacMode == 'heat_cool' && targetTempHigh != null
-        ? (targetTempHigh!.clamp(minTemp, maxTemp).toDouble())
+        ? (targetTempHigh! - minGap).clamp(minTemp, maxTemp - minGap).toDouble()
         : maxTemp;
     final coolingAxisMin = hvacMode == 'heat_cool' && targetTempLow != null
-        ? (targetTempLow!.clamp(minTemp, maxTemp).toDouble())
+        ? (targetTempLow! + minGap).clamp(minTemp + minGap, maxTemp).toDouble()
         : minTemp;
     // Ensure valid axis ranges (max > min)
     final leftAxisMax = heatingAxisMax > minTemp ? heatingAxisMax : minTemp + 1.0;
@@ -1569,11 +1587,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
                         final high = targetTempHigh ?? maxTemp;
-                        setState(() => _localTargetTempLow = (v.clamp(minTemp, high) as num).toDouble());
+                        setState(() => _localTargetTempLow = (v.clamp(minTemp, high - minGap) as num).toDouble());
                       },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
-                        final clamped = (v as num).clamp(minTemp, targetTempHigh ?? maxTemp).toDouble();
+                        final clamped = (v as num).clamp(minTemp, (targetTempHigh ?? maxTemp) - minGap).toDouble();
                         final currentHigh =
                             _localTargetTempHigh ??
                             attributes['target_temp_high']?.toDouble() ??
@@ -1651,11 +1669,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
                         final low = targetTempLow ?? minTemp;
-                        setState(() => _localTargetTempHigh = (v.clamp(low, maxTemp) as num).toDouble());
+                        setState(() => _localTargetTempHigh = (v.clamp(low + minGap, maxTemp) as num).toDouble());
                       },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
-                        final clamped = (v as num).clamp(targetTempLow ?? minTemp, maxTemp).toDouble();
+                        final clamped = (v as num).clamp((targetTempLow ?? minTemp) + minGap, maxTemp).toDouble();
                         final currentLow =
                             _localTargetTempLow ??
                             attributes['target_temp_low']?.toDouble() ??
@@ -1752,27 +1770,47 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                           mainAxisSize: MainAxisSize.min,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(
-                              '${(targetTempLow ?? currentTemp).toStringAsFixed(0)}°F',
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.visible,
-                              style: TextStyle(
-                                fontSize: topTempFont,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.black87,
+                            GestureDetector(
+                              onTap: () => setState(() => _activePointer = 'low'),
+                              child: Text(
+                                '${(targetTempLow ?? currentTemp).toStringAsFixed(0)}°F',
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.visible,
+                                style: TextStyle(
+                                  fontSize: topTempFont,
+                                  fontWeight: _activePointer == 'low'
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                  color: _activePointer == 'low'
+                                      ? Colors.black87
+                                      : Colors.black54,
+                                  decoration: _activePointer == 'low'
+                                      ? TextDecoration.underline
+                                      : null,
+                                ),
                               ),
                             ),
                             SizedBox(width: gapH),
-                            Text(
-                              '${(targetTempHigh ?? currentTemp).toStringAsFixed(0)}°F',
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.visible,
-                              style: TextStyle(
-                                fontSize: topTempFont,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.black87,
+                            GestureDetector(
+                              onTap: () => setState(() => _activePointer = 'high'),
+                              child: Text(
+                                '${(targetTempHigh ?? currentTemp).toStringAsFixed(0)}°F',
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.visible,
+                                style: TextStyle(
+                                  fontSize: topTempFont,
+                                  fontWeight: _activePointer == 'high'
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                  color: _activePointer == 'high'
+                                      ? Colors.black87
+                                      : Colors.black54,
+                                  decoration: _activePointer == 'high'
+                                      ? TextDecoration.underline
+                                      : null,
+                                ),
                               ),
                             ),
                           ],
