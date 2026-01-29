@@ -2569,21 +2569,27 @@ class _ToggleDevicesRow extends StatelessWidget {
       return _AddCard(onTap: onAdd);
     }
 
-    return Row(
-      children: [
-        Expanded(
-          child: _ToggleDeviceCard(
-            key: ValueKey(
-              devices.first['_light_entity_id']?.toString() ??
-                  devices.first['id']?.toString(),
+    // ListView gives unbounded height; Row with Expanded needs a bounded cross-axis
+    // so that _ToggleDeviceCard's Column (with Flexible) can layout.
+    final rowHeight = ResponsiveUtils.getResponsiveSpacing(context, 100);
+    return SizedBox(
+      height: rowHeight,
+      child: Row(
+        children: [
+          Expanded(
+            child: _ToggleDeviceCard(
+              key: ValueKey(
+                devices.first['_light_entity_id']?.toString() ??
+                    devices.first['id']?.toString(),
+              ),
+              device: devices.first,
+              viewModel: viewModel,
             ),
-            device: devices.first,
-            viewModel: viewModel,
           ),
-        ),
-        SizedBox(width: gap),
-        Expanded(child: _AddCard(onTap: onAdd)),
-      ],
+          SizedBox(width: gap),
+          Expanded(child: _AddCard(onTap: onAdd)),
+        ],
+      ),
     );
   }
 }
