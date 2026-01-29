@@ -1524,7 +1524,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 pointers: <GaugePointer>[
                   if (hvacMode == 'heat_cool' && targetTempLow != null) ...[
                     RangePointer(
-                      value: targetTempLow!.clamp(minTemp, heatingAxisMax),
+                      value: targetTempLow!.clamp(minTemp, heatingAxisMax).toDouble(),
                       width: arcThickness,
                       sizeUnit: GaugeSizeUnit.logicalPixel,
                       color: leftArcBase,
@@ -1532,7 +1532,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       cornerStyle: CornerStyle.bothCurve,
                     ),
                     MarkerPointer(
-                      value: targetTempLow!.clamp(minTemp, heatingAxisMax),
+                      value: targetTempLow!.clamp(minTemp, heatingAxisMax).toDouble(),
                       enableDragging: true,
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
@@ -1547,7 +1547,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
                         final high = targetTempHigh ?? maxTemp;
-                        setState(() => _localTargetTempLow = v.clamp(minTemp, high));
+                        setState(() => _localTargetTempLow = (v.clamp(minTemp, high) as num).toDouble());
                       },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
@@ -1609,7 +1609,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 pointers: <GaugePointer>[
                   if (hvacMode == 'heat_cool' && targetTempHigh != null) ...[
                     RangePointer(
-                      value: targetTempHigh!.clamp(coolingAxisMin, maxTemp),
+                      value: targetTempHigh!.clamp(coolingAxisMin, maxTemp).toDouble(),
                       width: arcThickness,
                       sizeUnit: GaugeSizeUnit.logicalPixel,
                       color: rightArcBase,
@@ -1617,7 +1617,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       cornerStyle: CornerStyle.bothCurve,
                     ),
                     MarkerPointer(
-                      value: targetTempHigh!.clamp(coolingAxisMin, maxTemp),
+                      value: targetTempHigh!.clamp(coolingAxisMin, maxTemp).toDouble(),
                       enableDragging: true,
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
@@ -1629,7 +1629,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
                         final low = targetTempLow ?? minTemp;
-                        setState(() => _localTargetTempHigh = v.clamp(low, maxTemp));
+                        setState(() => _localTargetTempHigh = (v.clamp(low, maxTemp) as num).toDouble());
                       },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
