@@ -1478,23 +1478,10 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final minTemp = attributes['min_temp']?.toDouble() ?? 45.0;
     final maxTemp = attributes['max_temp']?.toDouble() ?? 95.0;
 
-    // Arc bounds: Arc one (red) min=device min, max=blue value — red must not go beyond blue (e.g. if blue=75, red stops at 75).
-    // Arc two (blue) min=red value, max=device max — blue must not go below red (e.g. if red max=70, blue cannot go below 70).
-    // Use server value for the other axis when one is being dragged so only one arc moves at a time.
-    final serverHigh = attributes['target_temp_high']?.toDouble();
-    final serverLow = attributes['target_temp_low']?.toDouble();
-    final leftAxisMax = hvacMode == 'heat_cool'
-        ? (_localTargetTempHigh != null
-            ? (serverHigh ?? maxTemp).clamp(minTemp, maxTemp).toDouble()
-            : (targetTempHigh ?? serverHigh ?? maxTemp).clamp(minTemp, maxTemp).toDouble())
-        : maxTemp;
-    final rightAxisMin = hvacMode == 'heat_cool'
-        ? (_localTargetTempLow != null
-            ? (serverLow ?? minTemp).clamp(minTemp, maxTemp).toDouble()
-            : (targetTempLow ?? serverLow ?? minTemp).clamp(minTemp, maxTemp).toDouble())
-        : minTemp;
-    final leftAxisMaxValid = leftAxisMax > minTemp ? leftAxisMax : minTemp + 1.0;
-    final rightAxisMinValid = rightAxisMin < maxTemp ? rightAxisMin : maxTemp - 1.0;
+    // Fixed full range for both axes so the other arc never moves when one is dragged (no scale change).
+    // Thumbs are clamped in onValueChanged so red cannot go beyond blue and blue cannot go below red.
+    final leftAxisMaxValid = hvacMode == 'heat_cool' ? maxTemp : maxTemp;
+    final rightAxisMinValid = hvacMode == 'heat_cool' ? minTemp : minTemp;
 
     // Desired UI:
     // - Outer gauge arcs (ranges + draggable thumbs) sit OUTSIDE the inner circle shadow.
@@ -1627,21 +1614,23 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
                         final clamped = (v as num).clamp(minTemp, targetTempHigh ?? maxTemp).toDouble();
+                        final lowRounded = clamped.roundToDouble();
                         final currentHigh =
                             _localTargetTempHigh ??
                             attributes['target_temp_high']?.toDouble() ??
                             (clamped + 10);
+                        final highRounded = currentHigh.roundToDouble();
                         _tLog(
                           'thermostat:set_temperature (red arc drag end)',
                           data: {
-                            'target_temp_low': clamped,
-                            'target_temp_high': currentHigh,
+                            'target_temp_low': lowRounded,
+                            'target_temp_high': highRounded,
                             'sent_low_only': false,
                           },
                         );
                         vm.callClimateService(entityId, 'set_temperature', {
-                          'target_temp_low': clamped,
-                          'target_temp_high': currentHigh,
+                          'target_temp_low': lowRounded,
+                          'target_temp_high': highRounded,
                         });
                       },
                     ),
@@ -1718,21 +1707,23 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
                         final clamped = (v as num).clamp(targetTempLow ?? minTemp, maxTemp).toDouble();
+                        final highRounded = clamped.roundToDouble();
                         final currentLow =
                             _localTargetTempLow ??
                             attributes['target_temp_low']?.toDouble() ??
                             (clamped - 10);
+                        final lowRounded = currentLow.roundToDouble();
                         _tLog(
                           'thermostat:set_temperature (blue arc drag end)',
                           data: {
-                            'target_temp_low': currentLow,
-                            'target_temp_high': clamped,
+                            'target_temp_low': lowRounded,
+                            'target_temp_high': highRounded,
                             'sent_high_only': false,
                           },
                         );
                         vm.callClimateService(entityId, 'set_temperature', {
-                          'target_temp_low': currentLow,
-                          'target_temp_high': clamped,
+                          'target_temp_low': lowRounded,
+                          'target_temp_high': highRounded,
                         });
                       },
                     ),
