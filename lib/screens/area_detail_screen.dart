@@ -108,6 +108,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
 
       // Devices can be empty briefly during initial websocket bootstrap.
       // Refresh once so this screen doesn't render stale/empty states.
+      // Always refresh when current area has no devices so we still get thermostat from other areas.
       final currentAreaDevices = vm.getDevicesForArea(widget.areaId);
       setState(() => _isBootstrapping = true);
       try {
@@ -289,6 +290,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
             final showThermostat =
                 climateEntityId != null && climateState != null;
 
+            // Show main content (not empty state) if thermostat is available in any area,
+            // or if this area has slider/toggle devices.
             final hasAnyDevicesToShow = showThermostat ||
                 sliderDevices.isNotEmpty ||
                 toggleDevices.isNotEmpty;
@@ -1411,13 +1414,16 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final minTemp = attributes['min_temp']?.toDouble() ?? 45.0;
     final maxTemp = attributes['max_temp']?.toDouble() ?? 95.0;
 
-    // In Auto (heat_cool) mode: heating (red) max = cooling threshold; cooling (blue) min = heating threshold (no overlap).
+    // Auto (heat_cool): red max = cooling threshold, blue min = heating threshold (no overlap).
     final heatingAxisMax = hvacMode == 'heat_cool' && targetTempHigh != null
-        ? (targetTempHigh!.clamp(minTemp, maxTemp))
+        ? (targetTempHigh!.clamp(minTemp, maxTemp).toDouble())
         : maxTemp;
     final coolingAxisMin = hvacMode == 'heat_cool' && targetTempLow != null
-        ? (targetTempLow!.clamp(minTemp, maxTemp))
+        ? (targetTempLow!.clamp(minTemp, maxTemp).toDouble())
         : minTemp;
+    // Ensure valid axis ranges (max > min)
+    final leftAxisMax = heatingAxisMax > minTemp ? heatingAxisMax : minTemp + 1.0;
+    final rightAxisMin = coolingAxisMin < maxTemp ? coolingAxisMin : maxTemp - 1.0;
 
     // Desired UI:
     // - Outer gauge arcs (ranges + draggable thumbs) sit OUTSIDE the inner circle shadow.
@@ -1511,10 +1517,10 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           SfRadialGauge(
             backgroundColor: Colors.transparent,
             axes: <RadialAxis>[
-              // Left arc (min -> value). Red (heating): max = current cooling threshold so it cannot pass blue.
+              // Left arc (heating): max = cooling threshold so red cannot pass blue.
               RadialAxis(
                 minimum: minTemp,
-                maximum: heatingAxisMax > minTemp ? heatingAxisMax : minTemp + 1,
+                maximum: leftAxisMax,
                 startAngle: 100,
                 endAngle: 80,
                 showTicks: false,
@@ -1524,7 +1530,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 pointers: <GaugePointer>[
                   if (hvacMode == 'heat_cool' && targetTempLow != null) ...[
                     RangePointer(
-                      value: targetTempLow!.clamp(minTemp, heatingAxisMax).toDouble(),
+                      value: (targetTempLow!.clamp(minTemp, leftAxisMax) as num).toDouble(),
                       width: arcThickness,
                       sizeUnit: GaugeSizeUnit.logicalPixel,
                       color: leftArcBase,
@@ -1532,7 +1538,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       cornerStyle: CornerStyle.bothCurve,
                     ),
                     MarkerPointer(
-                      value: targetTempLow!.clamp(minTemp, heatingAxisMax).toDouble(),
+                      value: (targetTempLow!.clamp(minTemp, leftAxisMax) as num).toDouble(),
                       enableDragging: true,
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
@@ -1540,9 +1546,6 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       color: leftArcBase,
                       borderColor: Colors.white,
                       borderWidth: 2,
-                      // Center thumb on the RangePointer stroke.
-                      // Syncfusion draws pointer thickness relative to the axis radius; shifting inward by
-                      // half the arc thickness visually centers the marker on the stroke.
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
@@ -1551,7 +1554,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
-                        final clamped = (v).clamp(minTemp, targetTempHigh ?? maxTemp);
+                        final clamped = (v as num).clamp(minTemp, targetTempHigh ?? maxTemp).toDouble();
                         final currentHigh =
                             _localTargetTempHigh ??
                             attributes['target_temp_high']?.toDouble() ??
@@ -1595,9 +1598,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 ],
               ),
 
-              // Right arc (max -> value) using inverted axis. Blue (cooling): min = current heating threshold so it cannot pass red.
+              // Right arc (cooling): min = heating threshold so blue cannot pass red.
               RadialAxis(
-                minimum: coolingAxisMin < maxTemp ? coolingAxisMin : maxTemp - 1,
+                minimum: rightAxisMin,
                 maximum: maxTemp,
                 startAngle: 110,
                 endAngle: 80,
@@ -1609,7 +1612,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 pointers: <GaugePointer>[
                   if (hvacMode == 'heat_cool' && targetTempHigh != null) ...[
                     RangePointer(
-                      value: targetTempHigh!.clamp(coolingAxisMin, maxTemp).toDouble(),
+                      value: (targetTempHigh!.clamp(rightAxisMin, maxTemp) as num).toDouble(),
                       width: arcThickness,
                       sizeUnit: GaugeSizeUnit.logicalPixel,
                       color: rightArcBase,
@@ -1617,7 +1620,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       cornerStyle: CornerStyle.bothCurve,
                     ),
                     MarkerPointer(
-                      value: targetTempHigh!.clamp(coolingAxisMin, maxTemp).toDouble(),
+                      value: (targetTempHigh!.clamp(rightAxisMin, maxTemp) as num).toDouble(),
                       enableDragging: true,
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
@@ -1633,7 +1636,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
-                        final clamped = (v).clamp(targetTempLow ?? minTemp, maxTemp);
+                        final clamped = (v as num).clamp(targetTempLow ?? minTemp, maxTemp).toDouble();
                         final currentLow =
                             _localTargetTempLow ??
                             attributes['target_temp_low']?.toDouble() ??
