@@ -8,6 +8,7 @@ Future<T?> showAppBottomSheet<T>(
   required WidgetBuilder builder,
   bool isDismissible = true,
   bool enableDrag = true,
+  double heightFraction = 0.4,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -16,7 +17,11 @@ Future<T?> showAppBottomSheet<T>(
     enableDrag: enableDrag,
     backgroundColor: Colors.transparent,
     builder: (sheetContext) {
-      final height = MediaQuery.of(sheetContext).size.height * 0.4;
+      final screenHeight = MediaQuery.of(sheetContext).size.height;
+      final viewInsets = MediaQuery.of(sheetContext).viewInsets.bottom;
+      // When keyboard opens, shrink sheet so it sits above keyboard (moves up)
+      final height = (screenHeight * heightFraction - viewInsets)
+          .clamp(200.0, screenHeight);
       final radius = BorderRadius.vertical(
         top: Radius.circular(
           ResponsiveUtils.getResponsiveSpacing(sheetContext, AppSpacing.s16),

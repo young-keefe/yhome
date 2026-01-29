@@ -714,6 +714,7 @@ class _DevicesScreenContentState extends State<_DevicesScreenContent> {
       context,
       isDismissible: false,
       enableDrag: false,
+      heightFraction: 0.55,
       builder: (sheetContext) => DeviceEditDialog(
         device: device,
         viewModel: viewModel,
