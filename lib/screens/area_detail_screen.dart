@@ -1478,10 +1478,23 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final minTemp = attributes['min_temp']?.toDouble() ?? 45.0;
     final maxTemp = attributes['max_temp']?.toDouble() ?? 95.0;
 
-    // Fixed full range for both axes so the other arc never moves when one is dragged (no scale change).
-    // Thumbs are clamped in onValueChanged so red cannot go beyond blue and blue cannot go below red.
-    final leftAxisMaxValid = hvacMode == 'heat_cool' ? maxTemp : maxTemp;
-    final rightAxisMinValid = hvacMode == 'heat_cool' ? minTemp : minTemp;
+    // Red arc: [minTemp, targetTempLow] only. Blue arc: [targetTempLow, targetTempHigh] only — no overlap.
+    // Use server value for the other axis when one is being dragged so only one arc moves.
+    const minGap = 1.0; // Never send low >= high; ecobee may correct to a spread.
+    final serverHigh = attributes['target_temp_high']?.toDouble();
+    final serverLow = attributes['target_temp_low']?.toDouble();
+    final leftAxisMax = hvacMode == 'heat_cool'
+        ? (_localTargetTempHigh != null
+            ? (serverHigh ?? maxTemp).clamp(minTemp, maxTemp).toDouble()
+            : (targetTempHigh ?? serverHigh ?? maxTemp).clamp(minTemp, maxTemp).toDouble())
+        : maxTemp;
+    final rightAxisMin = hvacMode == 'heat_cool'
+        ? (_localTargetTempLow != null
+            ? (serverLow ?? minTemp).clamp(minTemp, maxTemp).toDouble()
+            : (targetTempLow ?? serverLow ?? minTemp).clamp(minTemp, maxTemp).toDouble())
+        : minTemp;
+    final leftAxisMaxValid = leftAxisMax > minTemp ? leftAxisMax : minTemp + 1.0;
+    final rightAxisMinValid = rightAxisMin < maxTemp ? rightAxisMin : maxTemp - 1.0;
 
     // Desired UI:
     // - Outer gauge arcs (ranges + draggable thumbs) sit OUTSIDE the inner circle shadow.
@@ -1607,19 +1620,23 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
-                        // Red cannot go beyond blue; use stable blue value so only red moves.
+                        // Red cannot go beyond blue; enforce min 1° gap so arcs don't overlap.
                         final high = _localTargetTempHigh ?? targetTempHigh ?? maxTemp;
-                        setState(() => _localTargetTempLow = (v.clamp(minTemp, high) as num).toDouble());
+                        setState(() => _localTargetTempLow = (v.clamp(minTemp, high - minGap) as num).toDouble());
                       },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
                         final clamped = (v as num).clamp(minTemp, targetTempHigh ?? maxTemp).toDouble();
-                        final lowRounded = clamped.roundToDouble();
-                        final currentHigh =
-                            _localTargetTempHigh ??
-                            attributes['target_temp_high']?.toDouble() ??
-                            (clamped + 10);
-                        final highRounded = currentHigh.roundToDouble();
+                        double lowRounded = clamped.roundToDouble();
+                        double highRounded =
+                            (_localTargetTempHigh ??
+                                attributes['target_temp_high']?.toDouble() ??
+                                (clamped + 10))
+                                .roundToDouble();
+                        // Never send low >= high; enforce min 1° gap so arcs don't overlap.
+                        if (lowRounded >= highRounded) {
+                          lowRounded = (highRounded - minGap).clamp(minTemp, maxTemp).roundToDouble();
+                        }
                         _tLog(
                           'thermostat:set_temperature (red arc drag end)',
                           data: {
@@ -1700,19 +1717,23 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
-                        // Blue cannot go below red; use stable red value so only blue moves.
+                        // Blue cannot go below red; enforce min 1° gap so arcs don't overlap.
                         final low = _localTargetTempLow ?? targetTempLow ?? minTemp;
-                        setState(() => _localTargetTempHigh = (v.clamp(low, maxTemp) as num).toDouble());
+                        setState(() => _localTargetTempHigh = (v.clamp(low + minGap, maxTemp) as num).toDouble());
                       },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
                         final clamped = (v as num).clamp(targetTempLow ?? minTemp, maxTemp).toDouble();
-                        final highRounded = clamped.roundToDouble();
-                        final currentLow =
-                            _localTargetTempLow ??
-                            attributes['target_temp_low']?.toDouble() ??
-                            (clamped - 10);
-                        final lowRounded = currentLow.roundToDouble();
+                        double highRounded = clamped.roundToDouble();
+                        double lowRounded =
+                            (_localTargetTempLow ??
+                                attributes['target_temp_low']?.toDouble() ??
+                                (clamped - 10))
+                                .roundToDouble();
+                        // Never send low >= high; enforce min 1° gap so arcs don't overlap.
+                        if (highRounded <= lowRounded) {
+                          highRounded = (lowRounded + minGap).clamp(minTemp, maxTemp).roundToDouble();
+                        }
                         _tLog(
                           'thermostat:set_temperature (blue arc drag end)',
                           data: {
