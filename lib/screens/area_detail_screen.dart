@@ -1200,12 +1200,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       } else if (hvacMode == 'heat_cool' &&
           targetTempLow != null &&
           targetTempHigh != null) {
-        // For heat_cool mode, increment only the active slider (no overlap: min 1° gap).
-        const gap = 1.0;
+        // For heat_cool mode, increment only the active slider. Red max = blue value; blue min = red value (no cross-over).
         final minT = minTemp ?? 45.0;
         final maxT = maxTemp ?? 95.0;
         if (_activePointer == 'low') {
-          final newLow = (targetTempLow + 1.0).clamp(minT, targetTempHigh - gap);
+          final newLow = (targetTempLow + 1.0).clamp(minT, targetTempHigh);
           _tLog(
             'thermostat:set_temperature (increment low)',
             data: {
@@ -1220,7 +1219,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
             'target_temp_high': targetTempHigh,
           });
         } else {
-          final newHigh = (targetTempHigh + 1.0).clamp(targetTempLow + gap, maxT);
+          final newHigh = (targetTempHigh + 1.0).clamp(targetTempLow, maxT);
           _tLog(
             'thermostat:set_temperature (increment high)',
             data: {
@@ -1286,12 +1285,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       } else if (hvacMode == 'heat_cool' &&
           targetTempLow != null &&
           targetTempHigh != null) {
-        // For heat_cool mode, decrement only the active slider (no overlap: min 1° gap).
-        const gap = 1.0;
+        // For heat_cool mode, decrement only the active slider. Red max = blue value; blue min = red value (no cross-over).
         final minT = minTemp ?? 45.0;
         final maxT = maxTemp ?? 95.0;
         if (_activePointer == 'low') {
-          final newLow = (targetTempLow - 1.0).clamp(minT, targetTempHigh - gap);
+          final newLow = (targetTempLow - 1.0).clamp(minT, targetTempHigh);
           _tLog(
             'thermostat:set_temperature (decrement low)',
             data: {
@@ -1306,7 +1304,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
             'target_temp_high': targetTempHigh,
           });
         } else {
-          final newHigh = (targetTempHigh - 1.0).clamp(targetTempLow + gap, maxT);
+          final newHigh = (targetTempHigh - 1.0).clamp(targetTempLow, maxT);
           _tLog(
             'thermostat:set_temperature (decrement high)',
             data: {
@@ -1449,14 +1447,12 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final minTemp = attributes['min_temp']?.toDouble() ?? 45.0;
     final maxTemp = attributes['max_temp']?.toDouble() ?? 95.0;
 
-    // Minimum gap between red (low) and blue (high) so sliders never overlap.
-    const minGap = 1.0;
-    // Red slider: min = device min (45°F), max = blue value - gap. Blue slider: min = red value + gap, max = device max (92°F).
+    // Red (left) gauge max = blue value; blue (right) gauge min = red value. They must not cross (red <= blue).
     final heatingAxisMax = hvacMode == 'heat_cool' && targetTempHigh != null
-        ? (targetTempHigh! - minGap).clamp(minTemp, maxTemp - minGap).toDouble()
+        ? (targetTempHigh!.clamp(minTemp, maxTemp)).toDouble()
         : maxTemp;
     final coolingAxisMin = hvacMode == 'heat_cool' && targetTempLow != null
-        ? (targetTempLow! + minGap).clamp(minTemp + minGap, maxTemp).toDouble()
+        ? (targetTempLow!.clamp(minTemp, maxTemp)).toDouble()
         : minTemp;
     // Ensure valid axis ranges (max > min)
     final leftAxisMax = heatingAxisMax > minTemp ? heatingAxisMax : minTemp + 1.0;
@@ -1587,11 +1583,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
                         final high = targetTempHigh ?? maxTemp;
-                        setState(() => _localTargetTempLow = (v.clamp(minTemp, high - minGap) as num).toDouble());
+                        setState(() => _localTargetTempLow = (v.clamp(minTemp, high) as num).toDouble());
                       },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
-                        final clamped = (v as num).clamp(minTemp, (targetTempHigh ?? maxTemp) - minGap).toDouble();
+                        final clamped = (v as num).clamp(minTemp, targetTempHigh ?? maxTemp).toDouble();
                         final currentHigh =
                             _localTargetTempHigh ??
                             attributes['target_temp_high']?.toDouble() ??
@@ -1669,11 +1665,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
                         final low = targetTempLow ?? minTemp;
-                        setState(() => _localTargetTempHigh = (v.clamp(low + minGap, maxTemp) as num).toDouble());
+                        setState(() => _localTargetTempHigh = (v.clamp(low, maxTemp) as num).toDouble());
                       },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
-                        final clamped = (v as num).clamp((targetTempLow ?? minTemp) + minGap, maxTemp).toDouble();
+                        final clamped = (v as num).clamp(targetTempLow ?? minTemp, maxTemp).toDouble();
                         final currentLow =
                             _localTargetTempLow ??
                             attributes['target_temp_low']?.toDouble() ??
