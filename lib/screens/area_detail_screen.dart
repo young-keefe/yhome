@@ -1684,13 +1684,13 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 ],
               ),
 
-              // Arc 2 (blue/cool): starts at 6 o'clock + 10° right side (80°), moves anti-clockwise up to top (270°).
+              // Arc 2 (blue/cool): starts at 80° (6 o'clock + 10° right side), moves anti-clockwise up to top (270°).
               RadialAxis(
                 minimum: rightAxisMinValid,
                 maximum: maxTemp,
                 startAngle: hvacMode == 'heat_cool' ? 80 : 110,
                 endAngle: hvacMode == 'heat_cool' ? 270 : 80,
-                isInversed: hvacMode == 'heat_cool' ? true : true,
+                isInversed: hvacMode == 'heat_cool' ? false : true,
                 showTicks: false,
                 showLabels: false,
                 radiusFactor: 1.0,
