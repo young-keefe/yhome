@@ -19,9 +19,11 @@ Future<T?> showAppBottomSheet<T>(
     builder: (sheetContext) {
       final screenHeight = MediaQuery.of(sheetContext).size.height;
       final viewInsets = MediaQuery.of(sheetContext).viewInsets.bottom;
-      // When keyboard opens, shrink sheet so it sits above keyboard (moves up)
+      // When keyboard opens, shrink sheet so it sits above keyboard but keep
+      // enough height so the sheet stays visible (min 280px).
+      const minHeightWhenKeyboard = 280.0;
       final height = (screenHeight * heightFraction - viewInsets)
-          .clamp(200.0, screenHeight);
+          .clamp(minHeightWhenKeyboard, screenHeight);
       final radius = BorderRadius.vertical(
         top: Radius.circular(
           ResponsiveUtils.getResponsiveSpacing(sheetContext, AppSpacing.s16),

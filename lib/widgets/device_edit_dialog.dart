@@ -83,7 +83,7 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
         }
       },
       child: widget.asBottomSheet
-          ? _buildSheetContent(context, screenWidth, screenHeight, isDarkMode)
+          ? _buildSheetContentWrapped(context, screenWidth, screenHeight, isDarkMode)
           : Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.symmetric(
@@ -117,6 +117,52 @@ class _DeviceEditDialogState extends State<DeviceEditDialog> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// When shown as bottom sheet, wrap in scroll so content never overflows when keyboard is open.
+  Widget _buildSheetContentWrapped(
+    BuildContext context,
+    double screenWidth,
+    double screenHeight,
+    bool isDarkMode,
+  ) {
+    if (!widget.asBottomSheet) {
+      return _buildSheetContent(context, screenWidth, screenHeight, isDarkMode);
+    }
+    // Single scrollable column so sheet never overflows when keyboard shrinks available height.
+    return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildHeader(context, screenWidth, screenHeight, isDarkMode),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.06),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildInputField(
+                  context: context,
+                  label: 'Name',
+                  controller: _nameController,
+                  screenWidth: screenWidth,
+                  isDarkMode: isDarkMode,
+                ),
+                SizedBox(height: screenHeight * 0.02),
+                _buildAreaDropdown(
+                  context: context,
+                  screenWidth: screenWidth,
+                  isDarkMode: isDarkMode,
+                ),
+              ],
+            ),
+          ),
+          _isEditMode
+              ? _buildSaveButton(context, screenWidth, screenHeight, isDarkMode)
+              : _buildExitButton(context, screenWidth, screenHeight, isDarkMode),
+        ],
       ),
     );
   }
