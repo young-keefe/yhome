@@ -38,11 +38,15 @@ Future<T?> showAppBottomSheet<T>(
         ),
       );
 
-      return SafeArea(
-        top: false,
-        child: Container(
-          height: height,
-          width: double.infinity,
+      // When keyboard is open, push the sheet up so it sits above the keyboard
+      // instead of behind it (we already shrunk height; position must move up).
+      return Padding(
+        padding: EdgeInsets.only(bottom: viewInsets),
+        child: SafeArea(
+          top: false,
+          child: Container(
+            height: height,
+            width: double.infinity,
           padding: EdgeInsets.all(
             ResponsiveUtils.getResponsiveSpacing(sheetContext, AppSpacing.s20),
           ),
@@ -87,6 +91,7 @@ Future<T?> showAppBottomSheet<T>(
               Expanded(child: builder(sheetContext)),
             ],
           ),
+        ),
         ),
       );
     },
