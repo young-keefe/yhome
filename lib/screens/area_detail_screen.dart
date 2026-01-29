@@ -2570,9 +2570,8 @@ class _ToggleDevicesRow extends StatelessWidget {
     }
 
     // ListView gives unbounded height; Row with Expanded needs a bounded cross-axis
-    // so that _ToggleDeviceCard's Column can layout. Use enough height so device
-    // name and on/off switch don't overlap (match grid tile layout).
-    final rowHeight = ResponsiveUtils.getResponsiveSpacing(context, 130);
+    // so that _ToggleDeviceCard's Column (with Flexible) can layout.
+    final rowHeight = ResponsiveUtils.getResponsiveSpacing(context, 100);
     return SizedBox(
       height: rowHeight,
       child: Row(
@@ -2731,127 +2730,85 @@ class _ToggleDeviceCardState extends State<_ToggleDeviceCard> {
                   AppSpacing.s28,
                 ),
               ),
+              // Reduced spacing between icon and text.
               SizedBox(
                 height: ResponsiveUtils.getResponsiveSpacing(
                   context,
                   AppSpacing.s2,
                 ),
               ),
-              // Name and toggle side-by-side so they never overlap (like grid tile).
-              if (showTogglePill && hasToggleState)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        name,
-                        style: AppTextStyles.bodyWithFontSize(
-                          color: AppTheme.createProfileTitleColor,
-                          fontSize: 12,
-                        ),
-                        textScaler: const TextScaler.linear(1.0),
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+              Flexible(
+                child: Align(
+                  alignment: Alignment.center,
+                  child: Text(
+                    name,
+                    style: AppTextStyles.bodyWithFontSize(
+                      color: AppTheme.createProfileTitleColor,
+                      fontSize: 12,
                     ),
-                    SizedBox(
-                      width: ResponsiveUtils.getResponsiveSpacing(
-                        context,
-                        AppSpacing.s4,
-                      ),
-                    ),
-                    isLockDomain
-                        ? _LockUnlockPill(
-                            isLocked: isLocked,
-                            isLoading: _isBusy,
-                            height: ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s28,
-                            ),
-                          )
-                        : _OnOffSwitchPill(
-                            isOn: isOn,
-                            isLoading: _isBusy,
-                            height: ResponsiveUtils.getResponsiveSpacing(
-                              context,
-                              AppSpacing.s28,
-                            ),
-                          ),
-                  ],
-                )
-              else ...[
-                Flexible(
-                  child: Align(
-                    alignment: Alignment.center,
-                    child: Text(
-                      name,
-                      style: AppTextStyles.bodyWithFontSize(
-                        color: AppTheme.createProfileTitleColor,
-                        fontSize: 12,
-                      ),
-                      textScaler: const TextScaler.linear(1.0),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    textScaler: const TextScaler.linear(1.0),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                SizedBox(
-                  height: ResponsiveUtils.getResponsiveSpacing(
-                    context,
-                    AppSpacing.s8,
-                  ),
+              ),
+              SizedBox(
+                height: ResponsiveUtils.getResponsiveSpacing(
+                  context,
+                  AppSpacing.s8,
                 ),
-                if (showTogglePill)
-                  (hasToggleState
-                      ? Padding(
-                          padding: const EdgeInsets.only(right: 5),
-                          child: Align(
+              ),
+              // Full-width switch/status (no positioned layout).
+              if (showTogglePill)
+                (hasToggleState
+                    ? Padding(
+                        padding: const EdgeInsets.only(right: 5),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: FractionallySizedBox(
+                            // For locks: full width; for lights/switches: keep compact.
+                            widthFactor: isLockDomain ? 1.0 : 0.7,
                             alignment: Alignment.centerRight,
-                            child: FractionallySizedBox(
-                              widthFactor: isLockDomain ? 1.0 : 0.7,
-                              alignment: Alignment.centerRight,
-                              child: isLockDomain
-                                  ? _LockUnlockPill(
-                                      isLocked: isLocked,
-                                      isLoading: _isBusy,
-                                      height: ResponsiveUtils.getResponsiveSpacing(
-                                        context,
-                                        AppSpacing.s28,
-                                      ),
-                                    )
-                                  : _OnOffSwitchPill(
-                                      isOn: isOn,
-                                      isLoading: _isBusy,
-                                      height: ResponsiveUtils.getResponsiveSpacing(
-                                        context,
-                                        AppSpacing.s28,
-                                      ),
+                            child: isLockDomain
+                                ? _LockUnlockPill(
+                                    isLocked: isLocked,
+                                    isLoading: _isBusy,
+                                    height: ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s28,
                                     ),
-                            ),
+                                  )
+                                : _OnOffSwitchPill(
+                                    isOn: isOn,
+                                    isLoading: _isBusy,
+                                    height: ResponsiveUtils.getResponsiveSpacing(
+                                      context,
+                                      AppSpacing.s28,
+                                    ),
+                                  ),
                           ),
-                        )
-                      : const SizedBox.shrink())
-                else
-                  (statusText.isEmpty
-                      ? const SizedBox.shrink()
-                      : Align(
-                          alignment: Alignment.center,
-                          child: Text(
-                            statusText,
-                            style: AppTextStyles.bodySmall(
-                              color: AppTheme.createProfileHintColor
-                                  .withValues(alpha: 0.8),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            softWrap: false,
-                            textAlign: TextAlign.center,
+                        ),
+                      )
+                    : const SizedBox.shrink())
+              else
+                (statusText.isEmpty
+                    ? const SizedBox.shrink()
+                    : Align(
+                        alignment: Alignment.center,
+                        child: Text(
+                          statusText,
+                          style: AppTextStyles.bodySmall(
+                            color: AppTheme.createProfileHintColor
+                                .withValues(alpha: 0.8),
                           ),
-                        )),
-              ],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          softWrap: false,
+                          textAlign: TextAlign.center,
+                        ),
+                      )),
             ],
           ),
         ),
