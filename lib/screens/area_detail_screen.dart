@@ -1585,6 +1585,20 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                     ),
                 ],
                 pointers: <GaugePointer>[
+                  // Current temperature marker (non-draggable)
+                  if (hvacMode != 'off')
+                    MarkerPointer(
+                      value: currentTemp.clamp(minTemp, maxTemp).toDouble(),
+                      enableDragging: false,
+                      markerType: MarkerType.circle,
+                      markerWidth: thumbDiameter * 0.6,
+                      markerHeight: thumbDiameter * 0.6,
+                      color: AppTheme.createProfileHintColor.withValues(alpha: 0.7),
+                      borderColor: Colors.white,
+                      borderWidth: 1.5,
+                      markerOffset: (arcThickness / 2),
+                      offsetUnit: GaugeSizeUnit.logicalPixel,
+                    ),
                   if (hvacMode == 'heat_cool' && targetTempLow != null) ...[
                     MarkerPointer(
                       value: targetTempLow!.clamp(minTemp, targetTempHigh ?? maxTemp).toDouble(),
