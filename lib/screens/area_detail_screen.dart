@@ -1625,10 +1625,10 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 ],
               ),
 
-              // Blue arc (cool): min=max_temp (92), max=target_temp_low (64) reversed. From min toward max (right side) temp decreases. heat_cool: 80°→270°.
+              // Blue arc (cool): axis [target_temp_low, max_temp] (64–92) with isInversed so 92 at 80°, 64 at 270°. Arc from 92 down to thumb (target_temp_high) via GaugeRange.
               RadialAxis(
-                minimum: hvacMode == 'heat_cool' ? rightAxisMin : rightAxisMin,
-                maximum: hvacMode == 'heat_cool' ? rightAxisMax : maxTemp,
+                minimum: hvacMode == 'heat_cool' ? rightAxisMax : rightAxisMin,
+                maximum: hvacMode == 'heat_cool' ? rightAxisMin : maxTemp,
                 startAngle: hvacMode == 'heat_cool' ? 80 : 110,
                 endAngle: hvacMode == 'heat_cool' ? 270 : 80,
                 isInversed: hvacMode == 'heat_cool' ? true : true,
@@ -1636,16 +1636,18 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 showLabels: false,
                 radiusFactor: 1.0,
                 axisLineStyle: const AxisLineStyle(thickness: 0),
+                ranges: [
+                  if (hvacMode == 'heat_cool' && targetTempHigh != null)
+                    GaugeRange(
+                      startValue: (targetTempHigh!.clamp(rightAxisMax, rightAxisMin) as num).toDouble(),
+                      endValue: rightAxisMin,
+                      color: rightArcBase,
+                      startWidth: arcThickness,
+                      endWidth: arcThickness,
+                    ),
+                ],
                 pointers: <GaugePointer>[
                   if (hvacMode == 'heat_cool' && targetTempHigh != null) ...[
-                    RangePointer(
-                      value: (targetTempHigh!.clamp(rightAxisMax, rightAxisMin) as num).toDouble(),
-                      width: arcThickness,
-                      sizeUnit: GaugeSizeUnit.logicalPixel,
-                      color: rightArcBase,
-                      gradient: rightArcGradient,
-                      cornerStyle: CornerStyle.bothCurve,
-                    ),
                     MarkerPointer(
                       value: (targetTempHigh!.clamp(rightAxisMax, rightAxisMin) as num).toDouble(),
                       enableDragging: true,
