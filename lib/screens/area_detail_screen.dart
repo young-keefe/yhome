@@ -1546,8 +1546,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       endValue: targetTemp.clamp(minTemp, maxTemp).toDouble(),
                       gradient: SweepGradient(
                         colors: [
-                          leftArcBase,
                           leftArcBase.withValues(alpha: 0.1),
+                          leftArcBase,
                         ],
                         stops: const [0.0, 1.0],
                       ),
@@ -1561,8 +1561,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       endValue: maxTemp,
                       gradient: SweepGradient(
                         colors: [
-                          rightArcBase.withValues(alpha: 0.1),
                           rightArcBase,
+                          rightArcBase.withValues(alpha: 0.1),
                         ],
                         stops: const [0.0, 1.0],
                       ),
@@ -1575,8 +1575,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       endValue: maxTemp,
                       gradient: SweepGradient(
                         colors: [
-                          rightArcBase.withValues(alpha: 0.1),
                           rightArcBase,
+                          rightArcBase.withValues(alpha: 0.1),
                         ],
                         stops: const [0.0, 1.0],
                       ),
