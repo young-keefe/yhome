@@ -249,6 +249,14 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       attrs.containsKey('temperature')) {
                     climateState = s;
                     _tLog(
+                      'thermostat:state from viewModel',
+                      data: {
+                        'entityId': climateEntityId,
+                        'state': s['state'],
+                        'note': 'This is what getEntityState returned for UI.',
+                      },
+                    );
+                    _tLog(
                       'thermostat:get ok',
                       data: {
                         'deviceId': deviceId,
@@ -1103,6 +1111,15 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               child: GestureDetector(
                 onTap: () {
                   if (climateEntityId != null && !isActive) {
+                    _tLog(
+                      'thermostat:set_hvac_mode (HVACModeButtons)',
+                      data: {
+                        'entityId': climateEntityId,
+                        'from': currentMode,
+                        'to': mode,
+                        'source': 'HVACModeButtons',
+                      },
+                    );
                     viewModel.callClimateService(
                       climateEntityId!,
                       'set_hvac_mode',
@@ -3566,6 +3583,16 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
                           'from': hvacModeRaw,
                           'to': modeToSet,
                           'hvac_modes': hvacModesRaw,
+                          'supported': supported,
+                        },
+                      );
+                      _tLog(
+                        'thermostat:set_hvac_mode calling',
+                        data: {
+                          'entityId': entityId,
+                          'currentState': hvacModeRaw,
+                          'requestedMode': modeToSet,
+                          'payload': {'hvac_mode': modeToSet},
                         },
                       );
 
@@ -3584,12 +3611,14 @@ class _ThermostatModesBarState extends State<_ThermostatModesBar> {
                           {'hvac_mode': modeToSet},
                         );
                         _tLog(
-                          'thermostat:service result',
+                          'thermostat:set_hvac_mode result',
                           data: {
-                            'pill': modeToSet,
-                            'service': 'set_hvac_mode',
+                            'entityId': entityId,
+                            'requestedMode': modeToSet,
                             'ok': ok,
-                            'hvac_mode': modeToSet,
+                            'note': ok
+                                ? 'Success: UI should update when HA sends state_changed.'
+                                : 'Failed: check Dashboard/Climate logs for response/error.',
                           },
                         );
                         if (!ok && mounted) {

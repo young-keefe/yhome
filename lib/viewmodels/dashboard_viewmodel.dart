@@ -2479,7 +2479,15 @@ class DashboardViewModel extends ChangeNotifier {
         );
       }
 
-      if (response != null && response['success'] == true) {
+      final success = response != null && response['success'] == true;
+      if (!success && kDebugMode) {
+        developer.log(
+          'callClimateService not success | service: $service, entityId: $entityId, success: ${response?['success']}, result: ${response?['result']}, error: ${response?['error']}',
+          name: 'Dashboard/Climate',
+        );
+      }
+
+      if (success) {
         // Don't call _fetchAllStates() here - let the subscription handle updates
         // The subscription will automatically receive the state change event
         // This ensures we get real-time updates from both app and web changes
