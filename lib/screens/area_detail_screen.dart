@@ -1525,12 +1525,18 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 radiusFactor: 1.0,
                 axisLineStyle: const AxisLineStyle(thickness: 0),
                 ranges: <GaugeRange>[
-                  // Red (heating) range: left side, min up to heating setpoint
+                  // Red (heating) range: left side, gradient 0.1 → 1.0 alpha
                   if (hvacMode == 'heat_cool' && targetTempLow != null)
                     GaugeRange(
                       startValue: minTemp,
                       endValue: targetTempLow!.clamp(minTemp, maxTemp).toDouble(),
-                      color: leftArcBase,
+                      gradient: SweepGradient(
+                        colors: [
+                          leftArcBase.withValues(alpha: 0.1),
+                          leftArcBase,
+                        ],
+                        stops: const [0.0, 1.0],
+                      ),
                       startWidth: arcThickness,
                       endWidth: arcThickness,
                     )
@@ -1538,16 +1544,28 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                     GaugeRange(
                       startValue: minTemp,
                       endValue: targetTemp.clamp(minTemp, maxTemp).toDouble(),
-                      color: leftArcBase,
+                      gradient: SweepGradient(
+                        colors: [
+                          leftArcBase.withValues(alpha: 0.1),
+                          leftArcBase,
+                        ],
+                        stops: const [0.0, 1.0],
+                      ),
                       startWidth: arcThickness,
                       endWidth: arcThickness,
                     ),
-                  // Blue (cooling) range: right side, cooling setpoint up to max
+                  // Blue (cooling) range: right side, gradient 0.1 → 1.0 alpha
                   if (hvacMode == 'heat_cool' && targetTempHigh != null)
                     GaugeRange(
                       startValue: targetTempHigh!.clamp(minTemp, maxTemp).toDouble(),
                       endValue: maxTemp,
-                      color: rightArcBase,
+                      gradient: SweepGradient(
+                        colors: [
+                          rightArcBase.withValues(alpha: 0.1),
+                          rightArcBase,
+                        ],
+                        stops: const [0.0, 1.0],
+                      ),
                       startWidth: arcThickness,
                       endWidth: arcThickness,
                     )
@@ -1555,7 +1573,13 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                     GaugeRange(
                       startValue: targetTemp.clamp(minTemp, maxTemp).toDouble(),
                       endValue: maxTemp,
-                      color: rightArcBase,
+                      gradient: SweepGradient(
+                        colors: [
+                          rightArcBase.withValues(alpha: 0.1),
+                          rightArcBase,
+                        ],
+                        stops: const [0.0, 1.0],
+                      ),
                       startWidth: arcThickness,
                       endWidth: arcThickness,
                     ),
