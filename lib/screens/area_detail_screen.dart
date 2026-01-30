@@ -1200,17 +1200,17 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       } else if (hvacMode == 'heat_cool' &&
           targetTempLow != null &&
           targetTempHigh != null) {
-        // For heat_cool mode, increment both low and high by 1 degree
-        final newLow = (targetTempLow + 1.0).clamp(
-          minTemp ?? 45.0,
-          targetTempHigh - 1.0,
-        );
-        final newHigh = (targetTempHigh + 1.0).clamp(
-          newLow + 1.0,
-          maxTemp ?? 95.0,
-        );
+        // For heat_cool mode, increment only the active slider (default: red/heating).
+        final minT = minTemp ?? 45.0;
+        final maxT = maxTemp ?? 95.0;
+        final newLow = _activePointer == 'low'
+            ? (targetTempLow + 1.0).clamp(minT, targetTempHigh - 1.0)
+            : targetTempLow;
+        final newHigh = _activePointer == 'high'
+            ? (targetTempHigh + 1.0).clamp(targetTempLow + 1.0, maxT)
+            : targetTempHigh;
         _tLog(
-          'thermostat:set_temperature (increment range)',
+          'thermostat:set_temperature (increment ${_activePointer})',
           data: {
             'entityId': climateEntityId,
             'hvacMode': hvacMode,
@@ -1218,8 +1218,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
             'from_high': targetTempHigh,
             'to_low': newLow,
             'to_high': newHigh,
-            'min': minTemp,
-            'max': maxTemp,
+            'active': _activePointer,
             'source': 'increment',
           },
         );
@@ -1278,17 +1277,17 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       } else if (hvacMode == 'heat_cool' &&
           targetTempLow != null &&
           targetTempHigh != null) {
-        // For heat_cool mode, decrement both low and high by 1 degree
-        final newHigh = (targetTempHigh - 1.0).clamp(
-          targetTempLow + 1.0,
-          maxTemp ?? 95.0,
-        );
-        final newLow = (targetTempLow - 1.0).clamp(
-          minTemp ?? 45.0,
-          newHigh - 1.0,
-        );
+        // For heat_cool mode, decrement only the active slider (default: red/heating).
+        final minT = minTemp ?? 45.0;
+        final maxT = maxTemp ?? 95.0;
+        final newLow = _activePointer == 'low'
+            ? (targetTempLow - 1.0).clamp(minT, targetTempHigh - 1.0)
+            : targetTempLow;
+        final newHigh = _activePointer == 'high'
+            ? (targetTempHigh - 1.0).clamp(targetTempLow + 1.0, maxT)
+            : targetTempHigh;
         _tLog(
-          'thermostat:set_temperature (decrement range)',
+          'thermostat:set_temperature (decrement ${_activePointer})',
           data: {
             'entityId': climateEntityId,
             'hvacMode': hvacMode,
@@ -1296,8 +1295,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
             'from_high': targetTempHigh,
             'to_low': newLow,
             'to_high': newHigh,
-            'min': minTemp,
-            'max': maxTemp,
+            'active': _activePointer,
             'source': 'decrement',
           },
         );
@@ -1777,27 +1775,47 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                           mainAxisSize: MainAxisSize.min,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(
-                              '${(targetTempLow ?? currentTemp).toStringAsFixed(0)}°F',
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.visible,
-                              style: TextStyle(
-                                fontSize: topTempFont,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.black87,
+                            GestureDetector(
+                              onTap: () => setState(() => _activePointer = 'low'),
+                              child: Text(
+                                '${(targetTempLow ?? currentTemp).toStringAsFixed(0)}°F',
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.visible,
+                                style: TextStyle(
+                                  fontSize: topTempFont,
+                                  fontWeight: _activePointer == 'low'
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                  color: _activePointer == 'low'
+                                      ? Colors.black87
+                                      : Colors.black54,
+                                  decoration: _activePointer == 'low'
+                                      ? TextDecoration.underline
+                                      : null,
+                                ),
                               ),
                             ),
                             SizedBox(width: gapH),
-                            Text(
-                              '${(targetTempHigh ?? currentTemp).toStringAsFixed(0)}°F',
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.visible,
-                              style: TextStyle(
-                                fontSize: topTempFont,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.black87,
+                            GestureDetector(
+                              onTap: () => setState(() => _activePointer = 'high'),
+                              child: Text(
+                                '${(targetTempHigh ?? currentTemp).toStringAsFixed(0)}°F',
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.visible,
+                                style: TextStyle(
+                                  fontSize: topTempFont,
+                                  fontWeight: _activePointer == 'high'
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                  color: _activePointer == 'high'
+                                      ? Colors.black87
+                                      : Colors.black54,
+                                  decoration: _activePointer == 'high'
+                                      ? TextDecoration.underline
+                                      : null,
+                                ),
                               ),
                             ),
                           ],
