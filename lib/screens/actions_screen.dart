@@ -923,15 +923,26 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   if ((hasToggle || isLight) && !hasMediaControls)
                     GestureDetector(
                       onTap: () {
-                        // Get latest actions from cache if available, otherwise use current supportedActions
-                        List<String> latestActions = supportedActions;
-                        final deviceId = primaryEntity?['di']?.toString();
-                        if (deviceId != null && _deviceAutomationActions.containsKey(deviceId)) {
-                          latestActions = _deviceAutomationActions[deviceId]!;
+                        // Always look up actions by this row's device id so the correct device's actions are shown
+                        final deviceIdForActions = deviceState.deviceId;
+                        List<String> latestActions = [];
+                        if (deviceIdForActions != null &&
+                            deviceIdForActions.isNotEmpty &&
+                            _deviceAutomationActions.containsKey(deviceIdForActions)) {
+                          latestActions = List.from(_deviceAutomationActions[deviceIdForActions]!);
                         }
                         final seen = <String>{};
                         final uniqueActions = latestActions.where((a) => seen.add(a)).toList();
                         if (uniqueActions.isEmpty) {
+                          if (deviceIdForActions != null && deviceIdForActions.isNotEmpty) {
+                            _fetchDeviceAutomationActions(deviceIdForActions).then((fetched) {
+                              if (mounted) {
+                                setState(() {
+                                  _deviceAutomationActions[deviceIdForActions] = fetched;
+                                });
+                              }
+                            });
+                          }
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text('No actions available for this device')),
                           );
@@ -941,7 +952,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                           context,
                           actionKey: primaryEntityId!,
                           deviceState: deviceState,
-                          supportedActions: latestActions,
+                          supportedActions: uniqueActions,
                           domain: domain,
                           screenHeight: screenHeight,
                           screenWidth: screenWidth,
@@ -962,11 +973,11 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                           children: [
                             Builder(
                               builder: (context) {
-                                // Get latest actions from cache if available, otherwise use current supportedActions
+                                final deviceIdForLabel = deviceState.deviceId;
                                 List<String> latestActions = supportedActions;
-                                final deviceId = primaryEntity?['di']?.toString();
-                                if (deviceId != null && _deviceAutomationActions.containsKey(deviceId)) {
-                                  latestActions = _deviceAutomationActions[deviceId]!;
+                                if (deviceIdForLabel != null &&
+                                    _deviceAutomationActions.containsKey(deviceIdForLabel)) {
+                                  latestActions = _deviceAutomationActions[deviceIdForLabel]!;
                                 }
                                 return Text(
                                   _getCurrentActionLabel(primaryEntityId!, deviceState, latestActions, domain),
@@ -990,15 +1001,25 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   if (hasMediaControls)
                     GestureDetector(
                       onTap: () {
-                        // Get latest actions from cache if available, otherwise use current supportedActions
-                        List<String> latestActions = supportedActions;
-                        final deviceId = primaryEntity?['di']?.toString();
-                        if (deviceId != null && _deviceAutomationActions.containsKey(deviceId)) {
-                          latestActions = _deviceAutomationActions[deviceId]!;
+                        final deviceIdForActions = deviceState.deviceId;
+                        List<String> latestActions = [];
+                        if (deviceIdForActions != null &&
+                            deviceIdForActions.isNotEmpty &&
+                            _deviceAutomationActions.containsKey(deviceIdForActions)) {
+                          latestActions = List.from(_deviceAutomationActions[deviceIdForActions]!);
                         }
                         final seen = <String>{};
                         final uniqueActions = latestActions.where((a) => seen.add(a)).toList();
                         if (uniqueActions.isEmpty) {
+                          if (deviceIdForActions != null && deviceIdForActions.isNotEmpty) {
+                            _fetchDeviceAutomationActions(deviceIdForActions).then((fetched) {
+                              if (mounted) {
+                                setState(() {
+                                  _deviceAutomationActions[deviceIdForActions] = fetched;
+                                });
+                              }
+                            });
+                          }
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text('No actions available for this device')),
                           );
@@ -1008,7 +1029,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                           context,
                           actionKey: primaryEntityId!,
                           deviceState: deviceState,
-                          supportedActions: latestActions,
+                          supportedActions: uniqueActions,
                           domain: domain,
                           screenHeight: screenHeight,
                           screenWidth: screenWidth,
@@ -1029,11 +1050,11 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                           children: [
                             Builder(
                               builder: (context) {
-                                // Get latest actions from cache if available, otherwise use current supportedActions
+                                final deviceIdForLabel = deviceState.deviceId;
                                 List<String> latestActions = supportedActions;
-                                final deviceId = primaryEntity?['di']?.toString();
-                                if (deviceId != null && _deviceAutomationActions.containsKey(deviceId)) {
-                                  latestActions = _deviceAutomationActions[deviceId]!;
+                                if (deviceIdForLabel != null &&
+                                    _deviceAutomationActions.containsKey(deviceIdForLabel)) {
+                                  latestActions = _deviceAutomationActions[deviceIdForLabel]!;
                                 }
                                 return Text(
                                   _getCurrentActionLabel(primaryEntityId!, deviceState, latestActions, domain),
