@@ -1511,15 +1511,15 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Outer arcs + thumbs: single RadialAxis with GaugeRanges (same colors as before)
+          // Outer arcs + thumbs: single RadialAxis with GaugeRanges (angles match old dashboard)
           SfRadialGauge(
             backgroundColor: Colors.transparent,
             axes: <RadialAxis>[
               RadialAxis(
                 minimum: minTemp,
                 maximum: maxTemp,
-                startAngle: 100,
-                endAngle: 280,
+                startAngle: 120,
+                endAngle: 60,
                 showTicks: false,
                 showLabels: false,
                 radiusFactor: 1.0,
