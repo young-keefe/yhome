@@ -22,6 +22,7 @@ import '../widgets/device_capabilities_dialog.dart';
 import '../widgets/light_control_widget.dart';
 import '../widgets/slider_widgets.dart';
 import 'area_detail_screen.dart';
+import 'dashboard_screen.dart';
 import 'login_screen.dart';
 
 class NewDashboardScreen extends StatelessWidget {
@@ -405,45 +406,54 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                   AppSpacing.s12,
                 ),
               ),
-              // Greeting
+              // Greeting (double-tap to open dashboard_screen.dart)
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Hello, $userName',
-                      style:
-                          AppTextStyles.h3(
-                            color: AppTheme.createProfileTitleColor,
-                          ).copyWith(
-                            fontWeight: FontWeight.bold,
-                            fontSize: ResponsiveUtils.getResponsiveFontSize(
-                              context,
-                              24,
-                            ),
-                          ),
-                    ),
-                    SizedBox(
-                      height: ResponsiveUtils.getResponsiveSpacing(
-                        context,
-                        AppSpacing.s4,
+                child: GestureDetector(
+                  onDoubleTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DashboardScreen(),
                       ),
-                    ),
-                    Text(
-                      'Good to see you again!',
-                      style:
-                          AppTextStyles.body(
-                            color: AppTheme.createProfileTitleColor.withOpacity(
-                              0.7,
+                    );
+                  },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Hello, $userName',
+                        style:
+                            AppTextStyles.h3(
+                              color: AppTheme.createProfileTitleColor,
+                            ).copyWith(
+                              fontWeight: FontWeight.bold,
+                              fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                context,
+                                24,
+                              ),
                             ),
-                          ).copyWith(
-                            fontSize: ResponsiveUtils.getResponsiveFontSize(
-                              context,
-                              14,
+                      ),
+                      SizedBox(
+                        height: ResponsiveUtils.getResponsiveSpacing(
+                          context,
+                          AppSpacing.s4,
+                        ),
+                      ),
+                      Text(
+                        'Good to see you again!',
+                        style:
+                            AppTextStyles.body(
+                              color: AppTheme.createProfileTitleColor.withOpacity(
+                                0.7,
+                              ),
+                            ).copyWith(
+                              fontSize: ResponsiveUtils.getResponsiveFontSize(
+                                context,
+                                14,
+                              ),
                             ),
-                          ),
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
               // Cloud Icon
