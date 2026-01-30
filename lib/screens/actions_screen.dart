@@ -624,6 +624,41 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           );
         }
 
+        // Expand devices with multiple light entities into one row per light (same as device conditions)
+        final rows = <Map<String, dynamic>>[];
+        for (final device in devices) {
+          final entities = viewModel.getEntitiesForDevice(device.id);
+          if (entities.isEmpty) continue;
+          final lightEntities = entities
+              .where((e) => (e['ei']?.toString() ?? '').startsWith('light.'))
+              .toList();
+          if (lightEntities.length > 1) {
+            for (final entity in lightEntities) {
+              final entityId = entity['ei']?.toString() ?? '';
+              if (entityId.isEmpty) continue;
+              final rawName = entity['en']?.toString() ?? entityId.split('.').last.replaceAll('_', ' ');
+              final displayName = (rawName.isEmpty) ? device.name : rawName;
+              rows.add({
+                'device': device,
+                'entity': entity,
+                'entityId': entityId,
+                'displayName': displayName,
+              });
+            }
+          } else {
+            rows.add({'device': device, 'entity': null, 'entityId': null, 'displayName': null});
+          }
+        }
+
+        if (rows.isEmpty) {
+          return Center(
+            child: Text(
+              'No devices available',
+              style: AppTextStyles.body(color: AppTheme.createProfileTitleColor),
+            ),
+          );
+        }
+
         return Container(
           margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
           decoration: BoxDecoration(
@@ -638,9 +673,13 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
             borderRadius: BorderRadius.circular(screenWidth * 0.03),
             child: ListView.builder(
               padding: EdgeInsets.zero,
-              itemCount: devices.length,
+              itemCount: rows.length,
               itemBuilder: (context, index) {
-                final device = devices[index];
+                final row = rows[index];
+                final device = row['device'] as DeviceItem;
+                final entityOverride = row['entity'] as Map<String, dynamic>?;
+                final entityIdOverride = row['entityId'] as String?;
+                final displayNameOverride = row['displayName'] as String?;
                 return _buildDeviceActionItem(
                   context,
                   device,
@@ -648,7 +687,10 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   screenHeight,
                   screenWidth,
                   isDarkMode,
-                  index < devices.length - 1,
+                  index < rows.length - 1,
+                  entityOverride: entityOverride,
+                  entityIdOverride: entityIdOverride,
+                  displayNameOverride: displayNameOverride,
                 );
               },
             ),
@@ -665,53 +707,61 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     double screenHeight,
     double screenWidth,
     bool isDarkMode,
-    bool showDivider,
-  ) {
+    bool showDivider, {
+    Map<String, dynamic>? entityOverride,
+    String? entityIdOverride,
+    String? displayNameOverride,
+  }) {
     // Get entities for this device
     final entities = viewModel.getEntitiesForDevice(device.id);
     if (entities.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    // Get the primary controllable entity (light > media_player > switch > fan > other)
-    // Priority: light > media_player > switch > fan > other
+    // When row is for a specific entity (e.g. one of 3 lights), use it; otherwise pick primary
     Map<String, dynamic>? primaryEntity;
     String? primaryEntityId;
-    
-    for (var entity in entities) {
-      final entityId = entity['ei']?.toString() ?? '';
-      if (entityId.startsWith('light.')) {
-        primaryEntity = entity;
-        primaryEntityId = entityId;
-        break;
-      }
-    }
-    
-    if (primaryEntity == null) {
+    final String displayName;
+
+    if (entityOverride != null && entityIdOverride != null && entityIdOverride.isNotEmpty) {
+      primaryEntity = entityOverride;
+      primaryEntityId = entityIdOverride;
+      displayName = displayNameOverride ?? device.name;
+    } else {
+      // Get the primary controllable entity (light > media_player > switch > fan > other)
       for (var entity in entities) {
         final entityId = entity['ei']?.toString() ?? '';
-        if (entityId.startsWith('media_player.')) {
+        if (entityId.startsWith('light.')) {
           primaryEntity = entity;
           primaryEntityId = entityId;
           break;
         }
       }
-    }
-    
-    if (primaryEntity == null) {
-      for (var entity in entities) {
-        final entityId = entity['ei']?.toString() ?? '';
-        if (entityId.startsWith('switch.') || entityId.startsWith('fan.')) {
-          primaryEntity = entity;
-          primaryEntityId = entityId;
-          break;
+      if (primaryEntity == null) {
+        for (var entity in entities) {
+          final entityId = entity['ei']?.toString() ?? '';
+          if (entityId.startsWith('media_player.')) {
+            primaryEntity = entity;
+            primaryEntityId = entityId;
+            break;
+          }
         }
       }
-    }
-    
-    if (primaryEntity == null && entities.isNotEmpty) {
-      primaryEntity = entities.first;
-      primaryEntityId = primaryEntity['ei']?.toString();
+      if (primaryEntity == null) {
+        for (var entity in entities) {
+          final entityId = entity['ei']?.toString() ?? '';
+          if (entityId.startsWith('switch.') || entityId.startsWith('fan.')) {
+            primaryEntity = entity;
+            primaryEntityId = entityId;
+            break;
+          }
+        }
+      }
+      if (primaryEntity == null && entities.isNotEmpty) {
+        primaryEntity = entities.first;
+        primaryEntityId = primaryEntity['ei']?.toString();
+      }
+      displayName = device.name;
     }
 
     if (primaryEntity == null || primaryEntityId == null) {
@@ -829,7 +879,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
       
       deviceState = DeviceStateItem(
         id: primaryEntityId,
-        name: device.name,
+        name: displayName,
         location: device.location,
         entityId: primaryEntityId,
         deviceId: deviceId,
@@ -869,7 +919,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          device.name,
+                          displayName,
                           style: AppTextStyles.body(
                             color: AppTheme.createProfileTitleColor,
                           ).copyWith(fontWeight: FontWeight.w500),
@@ -893,6 +943,14 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                         final deviceId = primaryEntity?['di']?.toString();
                         if (deviceId != null && _deviceAutomationActions.containsKey(deviceId)) {
                           latestActions = _deviceAutomationActions[deviceId]!;
+                        }
+                        final seen = <String>{};
+                        final uniqueActions = latestActions.where((a) => seen.add(a)).toList();
+                        if (uniqueActions.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('No actions available for this device')),
+                          );
+                          return;
                         }
                         _showActionSelectionDialog(
                           context,
@@ -952,6 +1010,14 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                         final deviceId = primaryEntity?['di']?.toString();
                         if (deviceId != null && _deviceAutomationActions.containsKey(deviceId)) {
                           latestActions = _deviceAutomationActions[deviceId]!;
+                        }
+                        final seen = <String>{};
+                        final uniqueActions = latestActions.where((a) => seen.add(a)).toList();
+                        if (uniqueActions.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('No actions available for this device')),
+                          );
+                          return;
                         }
                         _showActionSelectionDialog(
                           context,
@@ -1355,7 +1421,15 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                 height: 1,
               ),
               Flexible(
-                child: SingleChildScrollView(
+                child: uniqueActions.isEmpty
+                    ? Padding(
+                        padding: EdgeInsets.all(screenWidth * 0.08),
+                        child: Text(
+                          'No actions available',
+                          style: AppTextStyles.body(color: AppTheme.createProfileHintColor),
+                        ),
+                      )
+                    : SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
