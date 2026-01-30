@@ -1642,6 +1642,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       startValue: (targetTempHigh!.clamp(rightAxisMax, rightAxisMin) as num).toDouble(),
                       endValue: rightAxisMin,
                       color: rightArcBase,
+                      gradient: rightArcGradient,
                       startWidth: arcThickness,
                       endWidth: arcThickness,
                     ),
