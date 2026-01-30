@@ -1631,8 +1631,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
-                        final high = targetTempHigh ?? maxTemp;
-                        setState(() => _localTargetTempLow = (v.clamp(minTemp, high) as num).toDouble());
+                        setState(() {
+                          _activePointer = 'low';
+                          final high = targetTempHigh ?? maxTemp;
+                          _localTargetTempLow = (v.clamp(minTemp, high) as num).toDouble();
+                        });
                       },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
@@ -1681,8 +1684,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
-                        final low = targetTempLow ?? minTemp;
-                        setState(() => _localTargetTempHigh = (v.clamp(low, maxTemp) as num).toDouble());
+                        setState(() {
+                          _activePointer = 'high';
+                          final low = targetTempLow ?? minTemp;
+                          _localTargetTempHigh = (v.clamp(low, maxTemp) as num).toDouble();
+                        });
                       },
                       onValueChangeEnd: (v) {
                         if (entityId == null || vm == null) return;
