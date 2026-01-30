@@ -1320,34 +1320,46 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
         '_selectedActions[$actionKey]=${_selectedActions[actionKey]}',
       );
     }
+    // Deduplicate actions while preserving order (e.g. remove repeated "SET CONFIG PARAMETER")
+    final seen = <String>{};
+    final uniqueActions = supportedActions.where((a) => seen.add(a)).toList();
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        decoration: BoxDecoration(
-          color: AppTheme.backgroundWhite,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(screenWidth * 0.05),
-            topRight: Radius.circular(screenWidth * 0.05),
+      isScrollControlled: true,
+      builder: (context) => ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: screenHeight * 0.8),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppTheme.backgroundWhite,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(screenWidth * 0.05),
+              topRight: Radius.circular(screenWidth * 0.05),
+            ),
           ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: EdgeInsets.all(screenWidth * 0.05),
-              child: Text(
-                'Select Action',
-                style: AppTextStyles.h4(
-                  color: AppTheme.createProfileTitleColor,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: EdgeInsets.all(screenWidth * 0.05),
+                child: Text(
+                  'Select Action',
+                  style: AppTextStyles.h4(
+                    color: AppTheme.createProfileTitleColor,
+                  ),
                 ),
               ),
-            ),
-            Divider(
-              color: AppTheme.createProfileHintColor,
-              height: 1,
-            ),
-            ...supportedActions.map((action) {
+              Divider(
+                color: AppTheme.createProfileHintColor,
+                height: 1,
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+            ...uniqueActions.map((action) {
               final isSelected = _selectedActions[actionKey] == action;
               return GestureDetector(
               onTap: () {
@@ -1418,7 +1430,12 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
               );
             }).toList(),
             SizedBox(height: screenHeight * 0.02),
-          ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
