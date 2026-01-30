@@ -1525,24 +1525,18 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 radiusFactor: 1.0,
                 axisLineStyle: const AxisLineStyle(thickness: 0),
                 ranges: <GaugeRange>[
-                  // Red (heating) range: full color when range contains currentTemp, else dimmed filter
+                  // Red (heating) range
                   if (hvacMode == 'heat_cool' && targetTempLow != null) ...[
                     () {
                       final endVal = targetTempLow!.clamp(minTemp, maxTemp).toDouble();
-                      final containsCurrent = currentTemp >= minTemp && currentTemp <= endVal;
                       return GaugeRange(
                         startValue: minTemp,
                         endValue: endVal,
                         gradient: SweepGradient(
-                          colors: containsCurrent
-                              ? [
-                                  leftArcBase.withValues(alpha: 0.1),
-                                  leftArcBase,
-                                ]
-                              : [
-                                  leftArcBase.withValues(alpha: 0.15),
-                                  leftArcBase.withValues(alpha: 0.2),
-                                ],
+                          colors: [
+                            leftArcBase.withValues(alpha: 0.1),
+                            leftArcBase,
+                          ],
                           stops: const [0.0, 1.0],
                         ),
                         startWidth: arcThickness,
@@ -1552,20 +1546,14 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                   ] else if (hvacMode == 'heat') ...[
                     () {
                       final endVal = targetTemp.clamp(minTemp, maxTemp).toDouble();
-                      final containsCurrent = currentTemp >= minTemp && currentTemp <= endVal;
                       return GaugeRange(
                         startValue: minTemp,
                         endValue: endVal,
                         gradient: SweepGradient(
-                          colors: containsCurrent
-                              ? [
-                                  leftArcBase.withValues(alpha: 0.1),
-                                  leftArcBase,
-                                ]
-                              : [
-                                  leftArcBase.withValues(alpha: 0.15),
-                                  leftArcBase.withValues(alpha: 0.2),
-                                ],
+                          colors: [
+                            leftArcBase.withValues(alpha: 0.1),
+                            leftArcBase,
+                          ],
                           stops: const [0.0, 1.0],
                         ),
                         startWidth: arcThickness,
@@ -1573,24 +1561,18 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       );
                     }(),
                   ],
-                  // Blue (cooling) range: full color when range contains currentTemp, else dimmed filter
+                  // Blue (cooling) range
                   if (hvacMode == 'heat_cool' && targetTempHigh != null) ...[
                     () {
                       final startVal = targetTempHigh!.clamp(minTemp, maxTemp).toDouble();
-                      final containsCurrent = currentTemp >= startVal && currentTemp <= maxTemp;
                       return GaugeRange(
                         startValue: startVal,
                         endValue: maxTemp,
                         gradient: SweepGradient(
-                          colors: containsCurrent
-                              ? [
-                                  rightArcBase,
-                                  rightArcBase.withValues(alpha: 0.1),
-                                ]
-                              : [
-                                  rightArcBase.withValues(alpha: 0.2),
-                                  rightArcBase.withValues(alpha: 0.15),
-                                ],
+                          colors: [
+                            rightArcBase,
+                            rightArcBase.withValues(alpha: 0.1),
+                          ],
                           stops: const [0.0, 1.0],
                         ),
                         startWidth: arcThickness,
@@ -1600,20 +1582,14 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                   ] else if (hvacMode == 'cool') ...[
                     () {
                       final startVal = targetTemp.clamp(minTemp, maxTemp).toDouble();
-                      final containsCurrent = currentTemp >= startVal && currentTemp <= maxTemp;
                       return GaugeRange(
                         startValue: startVal,
                         endValue: maxTemp,
                         gradient: SweepGradient(
-                          colors: containsCurrent
-                              ? [
-                                  rightArcBase,
-                                  rightArcBase.withValues(alpha: 0.1),
-                                ]
-                              : [
-                                  rightArcBase.withValues(alpha: 0.2),
-                                  rightArcBase.withValues(alpha: 0.15),
-                                ],
+                          colors: [
+                            rightArcBase,
+                            rightArcBase.withValues(alpha: 0.1),
+                          ],
                           stops: const [0.0, 1.0],
                         ),
                         startWidth: arcThickness,
