@@ -26,6 +26,9 @@ class HomeAssistantWebSocket {
   int _pendingMessages = 0;
   bool _isAuthenticated = false;
   String? _storedAccessToken;
+
+  /// True when the singleton has an open, authenticated connection.
+  bool get isConnected => _channel != null && _isAuthenticated;
   final Map<int, Completer<Map<String, dynamic>?>> _pendingResponses = {};
 
   // Callback for ZHA events

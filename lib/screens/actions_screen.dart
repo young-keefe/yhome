@@ -113,7 +113,8 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
       AppTheme.updateStatusBarStyle();
 
       final viewModel = Provider.of<SelectDevicesViewModel>(context, listen: false);
-      viewModel.fetchEntities().then((_) async {
+      // Keep websocket connected so _fetchEntityRegistryMap and _prefetchDeviceAutomationActions can reuse it
+      viewModel.fetchEntities(disconnectAfter: false).then((_) async {
         if (!mounted) return;
         await _fetchEntityRegistryMap();
         if (!mounted) return;
@@ -121,27 +122,33 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           _loadExistingActions();
         }
         // Pre-fetch device automation actions for every device we show (so Light 1, etc. have actions when tapped)
-        _prefetchDeviceAutomationActions();
+        await _prefetchDeviceAutomationActions(HomeAssistantWebSocket());
+        if (!mounted) return;
+        HomeAssistantWebSocket().disconnect();
       });
     });
   }
 
   /// Fetch config/entity_registry/list to build entity_id (full) -> id (registry UUID) map
   /// so we can match device_automation actions (API returns entity_id as registry UUID).
+  /// Uses existing websocket connection when available (e.g. after fetchEntities(disconnectAfter: false)).
   Future<void> _fetchEntityRegistryMap() async {
     try {
-      final loginViewModel = Provider.of<LoginViewModel>(context, listen: false);
-      final tokenData = await loginViewModel.getStoredTokenData();
-      if (tokenData == null) {
-        if (kDebugMode) debugPrint('ActionsScreen _fetchEntityRegistryMap: no token');
-        return;
-      }
-
       final websocket = HomeAssistantWebSocket();
-      final connected = await websocket.connect(tokenData['access_token'] as String);
-      if (!connected) {
-        if (kDebugMode) debugPrint('ActionsScreen _fetchEntityRegistryMap: websocket not connected');
-        return;
+      bool shouldDisconnect = false;
+      if (!websocket.isConnected) {
+        final loginViewModel = Provider.of<LoginViewModel>(context, listen: false);
+        final tokenData = await loginViewModel.getStoredTokenData();
+        if (tokenData == null) {
+          if (kDebugMode) debugPrint('ActionsScreen _fetchEntityRegistryMap: no token');
+          return;
+        }
+        final connected = await websocket.connect(tokenData['access_token'] as String);
+        if (!connected) {
+          if (kDebugMode) debugPrint('ActionsScreen _fetchEntityRegistryMap: websocket not connected');
+          return;
+        }
+        shouldDisconnect = true;
       }
 
       final response = await websocket.sendCommand('config/entity_registry/list', {});
@@ -184,7 +191,9 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
         await _fetchEntityRegistryMapViaGetEntries(websocket);
       }
 
-      websocket.disconnect();
+      if (shouldDisconnect) {
+        websocket.disconnect();
+      }
 
       if (kDebugMode) {
         final sample = _entityIdToRegistryId.entries.take(2).map((e) => '${e.key}=>${e.value}').join(', ');
@@ -250,13 +259,15 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
 
   /// Pre-fetch device automation actions for every device we display (same list as _buildActionsList).
   /// Fetches actions per device_id so each device (including 3-Load Relay lights) has actions ready.
-  Future<void> _prefetchDeviceAutomationActions() async {
+  /// [websocket] when non-null and connected is reused (e.g. from fetchEntities(disconnectAfter: false)).
+  Future<void> _prefetchDeviceAutomationActions([HomeAssistantWebSocket? websocket]) async {
     final viewModel = Provider.of<SelectDevicesViewModel>(context, listen: false);
     final allDevices = viewModel.devices;
     final devices = widget.selectedDevices.isNotEmpty
         ? allDevices.where((d) => widget.selectedDevices.any((s) => s.id == d.id)).toList()
         : allDevices;
 
+    final ws = websocket ?? HomeAssistantWebSocket();
     final Set<String> fetchedDeviceIds = {};
 
     for (var device in devices) {
@@ -304,7 +315,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
             'ActionsScreen _prefetchDeviceAutomationActions: fetching deviceId=$deviceId deviceName="${device.name}"',
           );
         }
-        final actions = await _fetchDeviceAutomationActions(deviceId);
+        final actions = await _fetchDeviceAutomationActions(deviceId, ws);
         _deviceAutomationActions[deviceId] = actions;
         if (kDebugMode) {
           final entityIds = actions.map((a) => a['entity_id']?.toString() ?? '').where((s) => s.isNotEmpty).toSet().toList();
@@ -1418,36 +1429,40 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
   /// Fetch device automation actions from Home Assistant backend API.
   /// Returns full action objects (entity_id, type, domain, device_id) so we can filter by entity
   /// and show labels like "Turn off Light 1" per light (frontend: localizeDeviceAutomationAction).
-  Future<List<Map<String, dynamic>>> _fetchDeviceAutomationActions(String deviceId) async {
+  /// When [websocket] is non-null and connected, it is reused and not disconnected.
+  Future<List<Map<String, dynamic>>> _fetchDeviceAutomationActions(String deviceId, [HomeAssistantWebSocket? websocket]) async {
     try {
-      final loginViewModel = Provider.of<LoginViewModel>(
-        context,
-        listen: false,
-      );
-      final tokenData = await loginViewModel.getStoredTokenData();
-      
-      if (tokenData == null) {
-        return [];
+      final ws = websocket ?? HomeAssistantWebSocket();
+      bool shouldDisconnect = false;
+      if (!ws.isConnected) {
+        final loginViewModel = Provider.of<LoginViewModel>(
+          context,
+          listen: false,
+        );
+        final tokenData = await loginViewModel.getStoredTokenData();
+        if (tokenData == null) {
+          return [];
+        }
+        final accessToken = tokenData['access_token'] as String;
+        final connected = await ws.connect(accessToken);
+        if (!connected) {
+          return [];
+        }
+        shouldDisconnect = true;
       }
-      
-      final accessToken = tokenData['access_token'] as String;
-      final websocket = HomeAssistantWebSocket();
-      final connected = await websocket.connect(accessToken);
-      
-      if (!connected) {
-        return [];
-      }
-      
+
       // Fetch device automation actions using device_automation/action/list
       // Frontend returns DeviceAction[] with entity_id, type, domain, device_id per action
-      final response = await websocket.sendCommand(
+      final response = await ws.sendCommand(
         'device_automation/action/list',
         {
           'device_id': deviceId,
         },
       );
-      
-      websocket.disconnect();
+
+      if (shouldDisconnect) {
+        ws.disconnect();
+      }
       
       if (response != null && response['success'] == true) {
         final actions = response['result'] as List<dynamic>?;

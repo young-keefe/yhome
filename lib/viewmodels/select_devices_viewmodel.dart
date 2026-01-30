@@ -81,8 +81,9 @@ class SelectDevicesViewModel extends ChangeNotifier {
     return serverManager.getApiBaseUrl();
   }
 
-  /// Fetch devices from Home Assistant device registry (like web UI)
-  Future<void> fetchEntities() async {
+  /// Fetch devices from Home Assistant device registry (like web UI).
+  /// When [disconnectAfter] is false, the websocket is left connected for the caller to reuse (e.g. ActionsScreen).
+  Future<void> fetchEntities({bool disconnectAfter = true}) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -376,8 +377,10 @@ class SelectDevicesViewModel extends ChangeNotifier {
       } else {
         _error = 'Failed to fetch devices: ${deviceResponse?['error'] ?? 'Unknown error'}';
       }
-      
-      websocket.disconnect();
+
+      if (disconnectAfter) {
+        websocket.disconnect();
+      }
     } catch (e) {
       _error = 'Error fetching devices: $e';
     } finally {
