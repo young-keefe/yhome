@@ -1433,16 +1433,23 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final minTemp = attributes['min_temp']?.toDouble() ?? 45.0;
     final maxTemp = attributes['max_temp']?.toDouble() ?? 95.0;
 
-    // Auto (heat_cool): red max = cooling threshold, blue min = heating threshold (no overlap).
+    // heat_cool: red arc min=min_temp, max=target_temp_high (red can't cross blue).
+    // Blue arc min=max_temp, max=target_temp_low (reversed: 92 at start, 64 at end; blue can't cross red).
+    // Whole circle scale: min 45, max 92.
     final heatingAxisMax = hvacMode == 'heat_cool' && targetTempHigh != null
         ? (targetTempHigh!.clamp(minTemp, maxTemp).toDouble())
         : maxTemp;
-    final coolingAxisMin = hvacMode == 'heat_cool' && targetTempLow != null
-        ? (targetTempLow!.clamp(minTemp, maxTemp).toDouble())
+    final coolingAxisMin = hvacMode == 'heat_cool'
+        ? maxTemp
         : minTemp;
-    // Ensure valid axis ranges (max > min)
+    final coolingAxisMax = hvacMode == 'heat_cool' && targetTempLow != null
+        ? (targetTempLow!.clamp(minTemp, maxTemp).toDouble())
+        : maxTemp;
     final leftAxisMax = heatingAxisMax > minTemp ? heatingAxisMax : minTemp + 1.0;
-    final rightAxisMin = coolingAxisMin < maxTemp ? coolingAxisMin : maxTemp - 1.0;
+    final rightAxisMin = hvacMode == 'heat_cool' ? maxTemp : (coolingAxisMin < maxTemp ? coolingAxisMin : maxTemp - 1.0);
+    final rightAxisMax = hvacMode == 'heat_cool'
+        ? (coolingAxisMax < rightAxisMin ? coolingAxisMax : minTemp)
+        : maxTemp;
 
     // Desired UI:
     // - Outer gauge arcs (ranges + draggable thumbs) sit OUTSIDE the inner circle shadow.
@@ -1536,12 +1543,13 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
           SfRadialGauge(
             backgroundColor: Colors.transparent,
             axes: <RadialAxis>[
-              // Left arc (heating): max = cooling threshold so red cannot pass blue.
+              // Red arc (heat): min=min_temp, max=target_temp_high. From min toward max (left side) temp increases. heat_cool: 100°→270° clockwise.
               RadialAxis(
                 minimum: minTemp,
                 maximum: leftAxisMax,
-                startAngle: 100,
-                endAngle: 80,
+                startAngle: hvacMode == 'heat_cool' ? 100 : 100,
+                endAngle: hvacMode == 'heat_cool' ? 270 : 80,
+                isInversed: false,
                 showTicks: false,
                 showLabels: false,
                 radiusFactor: 1.0,
@@ -1617,13 +1625,13 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 ],
               ),
 
-              // Right arc (cooling): min = heating threshold so blue cannot pass red.
+              // Blue arc (cool): min=max_temp (92), max=target_temp_low (64) reversed. From min toward max (right side) temp decreases. heat_cool: 80°→270°.
               RadialAxis(
-                minimum: rightAxisMin,
-                maximum: maxTemp,
-                startAngle: 110,
-                endAngle: 80,
-                isInversed: true,
+                minimum: hvacMode == 'heat_cool' ? rightAxisMin : rightAxisMin,
+                maximum: hvacMode == 'heat_cool' ? rightAxisMax : maxTemp,
+                startAngle: hvacMode == 'heat_cool' ? 80 : 110,
+                endAngle: hvacMode == 'heat_cool' ? 270 : 80,
+                isInversed: hvacMode == 'heat_cool' ? true : true,
                 showTicks: false,
                 showLabels: false,
                 radiusFactor: 1.0,
@@ -1631,7 +1639,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 pointers: <GaugePointer>[
                   if (hvacMode == 'heat_cool' && targetTempHigh != null) ...[
                     RangePointer(
-                      value: (targetTempHigh!.clamp(rightAxisMin, maxTemp) as num).toDouble(),
+                      value: (targetTempHigh!.clamp(rightAxisMax, rightAxisMin) as num).toDouble(),
                       width: arcThickness,
                       sizeUnit: GaugeSizeUnit.logicalPixel,
                       color: rightArcBase,
@@ -1639,7 +1647,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       cornerStyle: CornerStyle.bothCurve,
                     ),
                     MarkerPointer(
-                      value: (targetTempHigh!.clamp(rightAxisMin, maxTemp) as num).toDouble(),
+                      value: (targetTempHigh!.clamp(rightAxisMax, rightAxisMin) as num).toDouble(),
                       enableDragging: true,
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
