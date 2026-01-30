@@ -1478,8 +1478,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       stops: const [0.1, 1.0],
     );
     final rightArcGradient = SweepGradient(
-      colors: [rightArcBase.withValues(alpha: 0.1), rightArcBase],
-      stops: const [1.0, 0.1],
+      colors: [rightArcBase.withValues(alpha: 0.11), rightArcBase],
+      stops: const [0.1, 1.0],
     );
 
     // What to show as the center label in the thermostat circle (HVAC only).
