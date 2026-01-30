@@ -1445,7 +1445,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       AppSpacing.s12,
     );
     const arcThickness = 6.0;
-    const thumbDiameter = 18.0;
+    const thumbDiameter = 22.0;
     final gaugeSize =
         circleSize +
         ((gapAfterShadow + arcThickness + (thumbDiameter / 2)) * 2);
@@ -1609,7 +1609,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerHeight: thumbDiameter * 0.6,
                       color: AppTheme.createProfileHintColor.withValues(alpha: 0.7),
                       borderColor: Colors.white,
-                      borderWidth: 1.5,
+                      borderWidth: 2,
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                     ),
@@ -1620,9 +1620,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
                       markerHeight: thumbDiameter,
-                      color: leftArcBase,
-                      borderColor: Colors.white,
-                      borderWidth: 2,
+                      color: Colors.white,
+                      borderColor: leftArcBase,
+                      borderWidth: 4,
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
@@ -1649,9 +1649,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
                       markerHeight: thumbDiameter,
-                      color: leftArcBase,
-                      borderColor: Colors.white,
-                      borderWidth: 2,
+                      color: Colors.white,
+                      borderColor: leftArcBase,
+                      borderWidth: 4,
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) =>
@@ -1670,9 +1670,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
                       markerHeight: thumbDiameter,
-                      color: rightArcBase,
-                      borderColor: Colors.white,
-                      borderWidth: 2,
+                      color: Colors.white,
+                      borderColor: rightArcBase,
+                      borderWidth: 4,
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) {
@@ -1699,9 +1699,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
                       markerHeight: thumbDiameter,
-                      color: rightArcBase,
-                      borderColor: Colors.white,
-                      borderWidth: 2,
+                      color: Colors.white,
+                      borderColor: rightArcBase,
+                      borderWidth: 4,
                       markerOffset: (arcThickness / 2),
                       offsetUnit: GaugeSizeUnit.logicalPixel,
                       onValueChanged: (v) =>
