@@ -132,39 +132,118 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     try {
       final loginViewModel = Provider.of<LoginViewModel>(context, listen: false);
       final tokenData = await loginViewModel.getStoredTokenData();
-      if (tokenData == null) return;
+      if (tokenData == null) {
+        if (kDebugMode) debugPrint('ActionsScreen _fetchEntityRegistryMap: no token');
+        return;
+      }
 
       final websocket = HomeAssistantWebSocket();
       final connected = await websocket.connect(tokenData['access_token'] as String);
-      if (!connected) return;
+      if (!connected) {
+        if (kDebugMode) debugPrint('ActionsScreen _fetchEntityRegistryMap: websocket not connected');
+        return;
+      }
 
       final response = await websocket.sendCommand('config/entity_registry/list', {});
-      websocket.disconnect();
+
+      if (kDebugMode) {
+        debugPrint(
+          'ActionsScreen _fetchEntityRegistryMap: response=${response != null}, '
+          'success=${response?['success']}, resultType=${response?['result']?.runtimeType}',
+        );
+      }
 
       if (response != null && response['success'] == true) {
-        final list = response['result'] as List<dynamic>?;
-        if (list != null) {
+        final rawResult = response['result'];
+        List<dynamic>? list;
+        if (rawResult is List<dynamic>) {
+          list = rawResult;
+        } else if (rawResult is Map<String, dynamic> && rawResult.containsKey('entities')) {
+          list = rawResult['entities'] as List<dynamic>?;
+        }
+
+        if (list != null && list.isNotEmpty) {
           _entityIdToRegistryId.clear();
           for (final e in list) {
-            if (e is Map<String, dynamic>) {
-              final entityId = e['entity_id']?.toString();
-              final id = e['id']?.toString();
-              if (entityId != null && id != null && entityId.isNotEmpty && id.isNotEmpty) {
-                _entityIdToRegistryId[entityId] = id;
-              }
+            if (e is! Map<String, dynamic>) continue;
+            // API may use entity_id/id (full) or ei (abbrev for entity_id); id is registry UUID
+            final entityId = e['entity_id']?.toString() ?? e['ei']?.toString();
+            final id = e['id']?.toString();
+            if (entityId != null && id != null && entityId.isNotEmpty && id.isNotEmpty) {
+              _entityIdToRegistryId[entityId] = id;
             }
           }
-          if (kDebugMode) {
-            debugPrint(
-              'ActionsScreen _fetchEntityRegistryMap: loaded ${_entityIdToRegistryId.length} entity_id->registry_id mappings',
-            );
-          }
-          if (mounted) setState(() {});
+        } else if (kDebugMode) {
+          debugPrint(
+            'ActionsScreen _fetchEntityRegistryMap: empty list, rawResult keys=${rawResult is Map ? (rawResult as Map).keys.toList() : "not map"}',
+          );
         }
       }
+
+      if (_entityIdToRegistryId.isEmpty && mounted) {
+        await _fetchEntityRegistryMapViaGetEntries(websocket);
+      }
+
+      websocket.disconnect();
+
+      if (kDebugMode) {
+        final sample = _entityIdToRegistryId.entries.take(2).map((e) => '${e.key}=>${e.value}').join(', ');
+        debugPrint(
+          'ActionsScreen _fetchEntityRegistryMap: loaded ${_entityIdToRegistryId.length} mappings sample=$sample',
+        );
+      }
+      if (mounted) setState(() {});
     } catch (e, st) {
       if (kDebugMode) {
         debugPrint('ActionsScreen _fetchEntityRegistryMap: error=$e\n$st');
+      }
+    }
+  }
+
+  /// Fallback: build map via config/entity_registry/get_entries for entity ids we need.
+  /// Caller must have websocket connected; we do not disconnect.
+  Future<void> _fetchEntityRegistryMapViaGetEntries(HomeAssistantWebSocket websocket) async {
+    try {
+      final viewModel = Provider.of<SelectDevicesViewModel>(context, listen: false);
+      final devices = widget.selectedDevices.isNotEmpty
+          ? viewModel.devices.where((d) => widget.selectedDevices.any((s) => s.id == d.id)).toList()
+          : viewModel.devices;
+      final Set<String> entityIds = {};
+      for (final device in devices) {
+        for (final entity in viewModel.getEntitiesForDevice(device.id)) {
+          final ei = entity['ei']?.toString();
+          if (ei != null && ei.isNotEmpty) entityIds.add(ei);
+        }
+      }
+      if (entityIds.isEmpty) return;
+
+      final response = await websocket.sendCommand(
+        'config/entity_registry/get_entries',
+        {'entity_ids': entityIds.toList()},
+      );
+      if (response == null || response['success'] != true) return;
+
+      final result = response['result'];
+      if (result is! Map<String, dynamic>) return;
+
+      for (final entry in result.entries) {
+        final entityId = entry.key;
+        final value = entry.value;
+        if (value is Map<String, dynamic>) {
+          final id = value['id']?.toString();
+          if (id != null && id.isNotEmpty) {
+            _entityIdToRegistryId[entityId] = id;
+          }
+        }
+      }
+      if (kDebugMode) {
+        debugPrint(
+          'ActionsScreen _fetchEntityRegistryMapViaGetEntries: loaded ${_entityIdToRegistryId.length} from get_entries',
+        );
+      }
+    } catch (e, st) {
+      if (kDebugMode) {
+        debugPrint('ActionsScreen _fetchEntityRegistryMapViaGetEntries: error=$e\n$st');
       }
     }
   }

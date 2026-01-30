@@ -91,8 +91,9 @@ class _SelectStatesScreenContentState
   final Map<String, String> _selectedActions = {};
   bool _hasLoadedActions = false; // Track if we've loaded actions from edit data
   
-  // Store fetched device automation actions for each device
-  final Map<String, List<String>> _deviceAutomationActions = {};
+  // Store fetched device automation actions per device (full objects with entity_id, type) - same as actions_screen
+  final Map<String, List<Map<String, dynamic>>> _deviceAutomationActions = {};
+  final Map<String, String> _entityIdToRegistryId = {};
 
   @override
   void initState() {
@@ -105,145 +106,120 @@ class _SelectStatesScreenContentState
     });
   }
   
-  /// Pre-fetch device automation actions for all devices
+  /// Fetch entity registry map (entity_id -> registry id) for matching API action entity_ids.
+  Future<void> _fetchEntityRegistryMap(HomeAssistantWebSocket websocket) async {
+    try {
+      final viewModel = Provider.of<SelectStatesViewModel>(context, listen: false);
+      final entityIds = viewModel.deviceStates.map((s) => s.id).where((id) => id.isNotEmpty).toSet().toList();
+      if (entityIds.isEmpty) return;
+
+      final response = await websocket.sendCommand(
+        'config/entity_registry/get_entries',
+        {'entity_ids': entityIds},
+      );
+      if (response == null || response['success'] != true) return;
+
+      final result = response['result'];
+      if (result is! Map<String, dynamic>) return;
+
+      for (final entry in result.entries) {
+        final entityId = entry.key;
+        final value = entry.value;
+        if (value is Map<String, dynamic>) {
+          final id = value['id']?.toString();
+          if (id != null && id.isNotEmpty) _entityIdToRegistryId[entityId] = id;
+        }
+      }
+    } catch (_) {}
+  }
+
+  /// Pre-fetch device automation actions (full objects) and entity registry - same approach as actions_screen.
   Future<void> _prefetchDeviceAutomationActions() async {
     final viewModel = Provider.of<SelectStatesViewModel>(context, listen: false);
-    
-    // Wait for device states to be loaded
+
     if (viewModel.isLoading || viewModel.deviceStates.isEmpty) {
-      // Retry after a delay if not loaded yet
       Future.delayed(const Duration(milliseconds: 500), () {
-        if (mounted) {
-          _prefetchDeviceAutomationActions();
-        }
+        if (mounted) _prefetchDeviceAutomationActions();
       });
       return;
     }
-    
-    // Fetch actions for each device
+
+    final loginViewModel = Provider.of<LoginViewModel>(context, listen: false);
+    final tokenData = await loginViewModel.getStoredTokenData();
+    if (tokenData == null) return;
+
+    final websocket = HomeAssistantWebSocket();
+    final connected = await websocket.connect(tokenData['access_token'] as String);
+    if (!connected) return;
+
+    await _fetchEntityRegistryMap(websocket);
+
+    final Set<String> fetchedDeviceIds = {};
     for (var deviceState in viewModel.deviceStates) {
       final deviceId = deviceState.deviceId;
-      if (deviceId != null && !_deviceAutomationActions.containsKey(deviceId)) {
+      if (deviceId != null && deviceId.isNotEmpty && fetchedDeviceIds.add(deviceId)) {
         final actions = await _fetchDeviceAutomationActions(deviceId);
-        
-        // If no actions fetched, use minimal fallback
-        if (actions.isEmpty) {
-          _deviceAutomationActions[deviceId] = ['turn_on', 'turn_off', 'toggle'];
-        } else {
-          // Remove duplicates before storing
-          _deviceAutomationActions[deviceId] = actions.toSet().toList();
-        }
-        
-        if (mounted) {
-          setState(() {});
-        }
+        _deviceAutomationActions[deviceId] = actions;
       }
     }
+    websocket.disconnect();
+    if (mounted) setState(() {});
   }
-  
-  /// Fetch device automation actions from backend
-  Future<List<String>> _fetchDeviceAutomationActions(String deviceId) async {
+
+  /// Fetch device automation actions (full objects with entity_id, type) - same as actions_screen.
+  Future<List<Map<String, dynamic>>> _fetchDeviceAutomationActions(String deviceId) async {
     try {
-      final loginViewModel = Provider.of<LoginViewModel>(
-        context,
-        listen: false,
-      );
+      final loginViewModel = Provider.of<LoginViewModel>(context, listen: false);
       final tokenData = await loginViewModel.getStoredTokenData();
-      
-      if (tokenData == null) {
-        return [];
-      }
-      
-      final accessToken = tokenData['access_token'] as String;
+      if (tokenData == null) return [];
+
       final websocket = HomeAssistantWebSocket();
-      final connected = await websocket.connect(accessToken);
-      
-      if (!connected) {
-        return [];
-      }
-      
-      // Fetch device automation actions using device_automation/action/list
-      // Following frontend approach: uses device_automation/action/list API for all domains
+      final connected = await websocket.connect(tokenData['access_token'] as String);
+      if (!connected) return [];
+
       final response = await websocket.sendCommand(
         'device_automation/action/list',
-        {
-          'device_id': deviceId,
-        },
+        {'device_id': deviceId},
       );
-      
       websocket.disconnect();
-      
+
       if (response != null && response['success'] == true) {
         final actions = response['result'] as List<dynamic>?;
         if (actions != null && actions.isNotEmpty) {
-          // Extract action types from the response
-          final actionTypes = <String>[];
+          final list = <Map<String, dynamic>>[];
           for (final action in actions) {
-            if (action is Map<String, dynamic>) {
-              final actionType = action['type']?.toString();
-              if (actionType != null && !actionTypes.contains(actionType)) {
-                actionTypes.add(actionType);
-              }
+            if (action is Map<String, dynamic> && action['type'] != null && action['type'].toString().isNotEmpty) {
+              list.add(Map<String, dynamic>.from(action));
             }
           }
-          // Remove duplicates by converting to Set and back to List
-          return actionTypes.toSet().toList();
-        } else {
-          return [];
+          return list;
         }
-      } else {
-        return [];
       }
-    } catch (e) {
+      return [];
+    } catch (_) {
       return [];
     }
   }
 
-  /// Get supported actions/services for a device based on domain
-  /// Fetches from backend API instead of hardcoding
-  List<String> _getSupportedActions(String domain, String? deviceId) {
-    List<String> actions;
-    
-    // Try to get actions from backend API first
-    if (deviceId != null && _deviceAutomationActions.containsKey(deviceId)) {
-      // Use cached actions from API - frontend uses whatever API returns, no domain filtering
-      actions = List<String>.from(_deviceAutomationActions[deviceId]!);
-    } else {
-      // No cached actions - use minimal generic fallback while fetching in background
-      // Frontend doesn't use domain-specific fallbacks - it waits for API response or shows empty
-      // We use a minimal fallback here for better UX during initial load
-      actions = ['turn_on', 'turn_off', 'toggle'];
-      
-      // Fetch device automation actions in background for ALL device types
-      // API will return the correct actions for each device based on backend capabilities
-      if (deviceId != null) {
-        _fetchDeviceAutomationActions(deviceId).then((fetchedActions) {
-          if (mounted) {
-            setState(() {
-              // Store fetched actions - they will be used on next rebuild
-              // Frontend uses whatever API returns, no domain-specific filtering
-              if (fetchedActions.isNotEmpty) {
-                // Remove duplicates before storing
-                _deviceAutomationActions[deviceId] = fetchedActions.toSet().toList();
-              } else {
-                // Keep fallback if API returns empty
-                _deviceAutomationActions[deviceId] = ['turn_on', 'turn_off', 'toggle'];
-              }
-            });
-          }
-        });
-      }
+  /// Get supported action types for this row - filter by entity_id / registry id (same as actions_screen).
+  List<String> _getSupportedActions(String domain, String? deviceId, String entityId) {
+    if (deviceId == null || !_deviceAutomationActions.containsKey(deviceId)) {
+      return ['turn_on', 'turn_off', 'toggle'];
     }
-    
-    // Remove duplicates by converting to Set and back to List
-    actions = actions.toSet().toList();
-    
-    // For automation flow, remove toggle and keep only on/off options
+    final allActions = _deviceAutomationActions[deviceId]!;
+    final registryId = _entityIdToRegistryId[entityId];
+    final filtered = allActions.where((action) {
+      final actionEntityId = action['entity_id']?.toString() ?? '';
+      return actionEntityId.isEmpty ||
+          actionEntityId == entityId ||
+          (registryId != null && registryId.isNotEmpty && actionEntityId == registryId);
+    });
+    final types = filtered.map((a) => a['type']?.toString()).whereType<String>().toSet().toList();
+    if (types.isEmpty) return ['turn_on', 'turn_off', 'toggle'];
     if (widget.isAutomationFlow) {
-      actions = actions.where((action) => action != 'toggle').toList();
+      return types.where((a) => a != 'toggle').toList();
     }
-    
-    return actions;
+    return types;
   }
 
   /// Get current action label to display
@@ -817,7 +793,7 @@ class _SelectStatesScreenContentState
                   if (hasToggle || hasSlider)
                     GestureDetector(
                       onTap: () {
-                        final supportedActions = _getSupportedActions(deviceState.domain, deviceState.deviceId);
+                        final supportedActions = _getSupportedActions(deviceState.domain, deviceState.deviceId, deviceState.id);
                         _showActionSelectionDialog(
                           context,
                           deviceState,
@@ -844,7 +820,7 @@ class _SelectStatesScreenContentState
                             Text(
                               _getCurrentActionLabel(
                                 deviceState,
-                                _getSupportedActions(deviceState.domain, deviceState.deviceId),
+                                _getSupportedActions(deviceState.domain, deviceState.deviceId, deviceState.id),
                                 deviceState.domain,
                               ),
                             style: AppTextStyles.bodySmall(
@@ -1095,7 +1071,7 @@ class _SelectStatesScreenContentState
                     } else {
                       // If no actionType is set, infer from the current label that would be shown
                       // This handles the case where user sees "TOGGLE" as default but hasn't explicitly selected it
-                      final supportedActions = _getSupportedActions(deviceState.domain, deviceState.deviceId);
+                      final supportedActions = _getSupportedActions(deviceState.domain, deviceState.deviceId, deviceState.id);
                       final currentLabel = _getCurrentActionLabel(deviceState, supportedActions, deviceState.domain);
                       
                       // Infer action type from the label that would be shown
