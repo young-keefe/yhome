@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
@@ -436,8 +437,11 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
         }
       }
       
-      for (var key in _deviceStatesMap.keys) {
-        final state = _deviceStatesMap[key]!;
+      if (kDebugMode) {
+        debugPrint(
+          'ActionsScreen _loadExistingActions: _deviceStatesMap.keys=${_deviceStatesMap.keys.toList()} '
+          '_selectedActions=$_selectedActions',
+        );
       }
       
       setState(() {});
@@ -597,11 +601,19 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           );
         }
 
-        // Get all devices with their entities
+        // Get devices: show only selected devices when user came from trigger screen, else all devices
         final allDevices = viewModel.devices;
-        
-        // Show all devices, including those selected in Device Trigger(s) screen
-        final devices = allDevices;
+        final devices = widget.selectedDevices.isNotEmpty
+            ? allDevices
+                .where((d) => widget.selectedDevices.any((s) => s.id == d.id))
+                .toList()
+            : allDevices;
+        if (kDebugMode) {
+          debugPrint(
+            'ActionsScreen _buildActionsList: selectedDevices=${widget.selectedDevices.length}, '
+            'allDevices=${allDevices.length}, filtered devices=${devices.length}',
+          );
+        }
         
         if (devices.isEmpty) {
           return Center(
@@ -703,7 +715,21 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     }
 
     if (primaryEntity == null || primaryEntityId == null) {
+      if (kDebugMode) {
+        debugPrint(
+          'ActionsScreen _buildDeviceActionItem: device=${device.id} "${device.name}" '
+          'has no primaryEntity, entities=${entities.length}',
+        );
+      }
       return const SizedBox.shrink();
+    }
+
+    if (kDebugMode) {
+      debugPrint(
+        'ActionsScreen _buildDeviceActionItem: device=${device.id} "${device.name}" '
+        'primaryEntityId=$primaryEntityId _selectedActions[$primaryEntityId]=${_selectedActions[primaryEntityId]} '
+        '_selectedActions.keys=${_selectedActions.keys.toList()}',
+      );
     }
 
     // Determine device type and get current state
@@ -775,11 +801,8 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
       }
     }
 
-    // Get or create device state
+    // Get or create device state (key is primaryEntityId for this device)
     DeviceStateItem deviceState;
-    if (_selectedActions.containsKey(primaryEntityId)) {
-    }
-    
     if (_deviceStatesMap.containsKey(primaryEntityId)) {
       // Use existing device state (from loaded actions in edit mode)
       deviceState = _deviceStatesMap[primaryEntityId]!;
@@ -818,6 +841,8 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
       
       _deviceStatesMap[primaryEntityId] = deviceState;
     }
+    // Ensure selection key is in sync (deviceState.id must match primaryEntityId)
+    assert(deviceState.id == primaryEntityId, 'deviceState.id must match primaryEntityId');
 
     return Column(
       children: [
@@ -871,12 +896,13 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                         }
                         _showActionSelectionDialog(
                           context,
-                          deviceState,
-                          latestActions,
-                          domain,
-                          screenHeight,
-                          screenWidth,
-                          isDarkMode,
+                          actionKey: primaryEntityId!,
+                          deviceState: deviceState,
+                          supportedActions: latestActions,
+                          domain: domain,
+                          screenHeight: screenHeight,
+                          screenWidth: screenWidth,
+                          isDarkMode: isDarkMode,
                         );
                       },
                       child: Container(
@@ -900,7 +926,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                                   latestActions = _deviceAutomationActions[deviceId]!;
                                 }
                                 return Text(
-                                  _getCurrentActionLabel(deviceState, latestActions, domain),
+                                  _getCurrentActionLabel(primaryEntityId!, deviceState, latestActions, domain),
                                   style: AppTextStyles.bodySmall(
                                     color: AppTheme.createProfileTitleColor,
                                   ).copyWith(fontWeight: FontWeight.w500),
@@ -929,12 +955,13 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                         }
                         _showActionSelectionDialog(
                           context,
-                          deviceState,
-                          latestActions,
-                          domain,
-                          screenHeight,
-                          screenWidth,
-                          isDarkMode,
+                          actionKey: primaryEntityId!,
+                          deviceState: deviceState,
+                          supportedActions: latestActions,
+                          domain: domain,
+                          screenHeight: screenHeight,
+                          screenWidth: screenWidth,
+                          isDarkMode: isDarkMode,
                         );
                       },
                       child: Container(
@@ -958,7 +985,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                                   latestActions = _deviceAutomationActions[deviceId]!;
                                 }
                                 return Text(
-                                  _getCurrentActionLabel(deviceState, latestActions, domain),
+                                  _getCurrentActionLabel(primaryEntityId!, deviceState, latestActions, domain),
                                   style: AppTextStyles.bodySmall(
                                     color: AppTheme.createProfileTitleColor,
                                   ).copyWith(fontWeight: FontWeight.w500),
@@ -1211,13 +1238,15 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
   }
 
   /// Get current action label to display
+  /// [actionKey] must be primaryEntityId for this device so selection is keyed per-entity.
   String _getCurrentActionLabel(
+    String actionKey,
     DeviceStateItem deviceState,
     List<String> supportedActions,
     String domain,
   ) {
     // Check _selectedActions first, then fallback to deviceState.actionType (for loaded actions)
-    final selectedActionFromMap = _selectedActions[deviceState.id];
+    final selectedActionFromMap = _selectedActions[actionKey];
     final selectedAction = selectedActionFromMap ?? deviceState.actionType;
     if (selectedAction != null && selectedAction.isNotEmpty) {
       return selectedAction.replaceAll('_', ' ').toUpperCase();
@@ -1274,15 +1303,23 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
   }
 
   /// Show action selection dialog
+  /// [actionKey] must be primaryEntityId for this device so selection is stored per-entity.
   void _showActionSelectionDialog(
-    BuildContext context,
-    DeviceStateItem deviceState,
-    List<String> supportedActions,
-    String domain,
-    double screenHeight,
-    double screenWidth,
-    bool isDarkMode,
-  ) {
+    BuildContext context, {
+    required String actionKey,
+    required DeviceStateItem deviceState,
+    required List<String> supportedActions,
+    required String domain,
+    required double screenHeight,
+    required double screenWidth,
+    required bool isDarkMode,
+  }) {
+    if (kDebugMode) {
+      debugPrint(
+        'ActionsScreen _showActionSelectionDialog: actionKey=$actionKey deviceState.id=${deviceState.id} '
+        '_selectedActions[$actionKey]=${_selectedActions[actionKey]}',
+      );
+    }
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -1311,12 +1348,18 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
               height: 1,
             ),
             ...supportedActions.map((action) {
-              final isSelected = _selectedActions[deviceState.id] == action;
+              final isSelected = _selectedActions[actionKey] == action;
               return GestureDetector(
               onTap: () {
                 setState(() {
-                  _selectedActions[deviceState.id] = action;
+                  _selectedActions[actionKey] = action;
                   deviceState.actionType = action; // Store action type in device state
+                  if (kDebugMode) {
+                    debugPrint(
+                      'ActionsScreen action selected: actionKey=$actionKey action=$action '
+                      '_selectedActions.keys=${_selectedActions.keys.toList()}',
+                    );
+                  }
                   
                   // Update device state based on action
                   if (action == 'toggle') {
