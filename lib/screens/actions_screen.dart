@@ -150,14 +150,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
         
         if (deviceId != null && !_deviceAutomationActions.containsKey(deviceId)) {
           final actions = await _fetchDeviceAutomationActions(deviceId);
-          
-          // If no actions fetched, use fallback
-          if (actions.isEmpty) {
-            _deviceAutomationActions[deviceId] = ['turn_on', 'turn_off', 'toggle'];
-          } else {
-            _deviceAutomationActions[deviceId] = actions;
-          }
-          
+          _deviceAutomationActions[deviceId] = actions;
           if (mounted) {
             setState(() {});
           }
@@ -810,40 +803,29 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           (e['ei']?.toString() ?? '').startsWith('remote.')
         );
     
-    // For ALL device types, try to use cached actions first
+    // Use only actions from device (device_automation/action/list API) - no fallback
     if (deviceId != null && _deviceAutomationActions.containsKey(deviceId)) {
-      // Use cached actions from API - frontend uses whatever API returns, no domain filtering
       final fetchedActions = _deviceAutomationActions[deviceId]!;
-      
-      // For Android TV Remote devices, filter to only include turn_on, turn_off, toggle (as per user requirement)
-      // This is a user-specific requirement, not a frontend pattern
+
       if (domain == 'media_player' && hasRemoteEntity) {
-        supportedActions = fetchedActions.where((action) => 
-          action == 'turn_on' || action == 'turn_off' || action == 'toggle'
-        ).toList();
-        
-        // If filtering removed all actions, use all fetched actions
+        supportedActions = fetchedActions
+            .where((action) =>
+                action == 'turn_on' || action == 'turn_off' || action == 'toggle')
+            .toList();
         if (supportedActions.isEmpty) {
           supportedActions = fetchedActions;
         }
       } else {
-        // For all other device types, use ALL actions returned by API (matching frontend behavior)
         supportedActions = fetchedActions;
       }
     } else {
-      // No cached actions - use minimal generic fallback while fetching in background
-      // Frontend doesn't use domain-specific fallbacks - it waits for API response or shows empty
-      // We use a minimal fallback here for better UX during initial load
-      supportedActions = ['turn_on', 'turn_off', 'toggle'];
-      
-      // Fetch device automation actions in background for ALL device types
-      // API will return the correct actions for each device based on backend capabilities
+      // No cached actions yet - fetch for this device; use empty until API returns
+      supportedActions = [];
+
       if (deviceId != null) {
         _fetchDeviceAutomationActions(deviceId).then((fetchedActions) {
           if (mounted) {
             setState(() {
-              // Store fetched actions - they will be used on next rebuild
-              // Frontend uses whatever API returns, no domain-specific filtering
               _deviceAutomationActions[deviceId] = fetchedActions;
             });
           }
