@@ -3500,18 +3500,36 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                     GaugeRange(
                       startValue: minTemp,
                       endValue: targetTempLow!,
-                      color: thermostatState < 1
-                          ? getThemoStateOffColor()
-                          : AppTheme.thermostatLeftSliderColor,
+                      gradient: SweepGradient(
+                        colors: [
+                          (thermostatState < 1
+                                  ? getThemoStateOffColor()
+                                  : AppTheme.thermostatLeftSliderColor)
+                              .withValues(alpha: 0.1),
+                          thermostatState < 1
+                              ? getThemoStateOffColor()
+                              : AppTheme.thermostatLeftSliderColor,
+                        ],
+                        stops: const [0.0, 1.0],
+                      ),
                       startWidth: 12,
                       endWidth: 12,
                     ),
                     GaugeRange(
                       startValue: targetTempHigh!,
                       endValue: maxTemp,
-                      color: thermostatState < 1
-                          ? getThemoStateOffColor()
-                          : AppTheme.thermostatRightSliderColor,
+                      gradient: SweepGradient(
+                        colors: [
+                          (thermostatState < 1
+                                  ? getThemoStateOffColor()
+                                  : AppTheme.thermostatRightSliderColor)
+                              .withValues(alpha: 0.1),
+                          thermostatState < 1
+                              ? getThemoStateOffColor()
+                              : AppTheme.thermostatRightSliderColor,
+                        ],
+                        stops: const [0.0, 1.0],
+                      ),
                       startWidth: 12,
                       endWidth: 12,
                     ),
@@ -3520,9 +3538,18 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                     GaugeRange(
                       startValue: minTemp,
                       endValue: targetTemp,
-                      color: thermostatState < 1
-                          ? getThemoStateOffColor()
-                          : AppTheme.thermostatLeftSliderColor,
+                      gradient: SweepGradient(
+                        colors: [
+                          (thermostatState < 1
+                                  ? getThemoStateOffColor()
+                                  : AppTheme.thermostatLeftSliderColor)
+                              .withValues(alpha: 0.1),
+                          thermostatState < 1
+                              ? getThemoStateOffColor()
+                              : AppTheme.thermostatLeftSliderColor,
+                        ],
+                        stops: const [0.0, 1.0],
+                      ),
                       startWidth: 12,
                       endWidth: 12,
                     ),
@@ -3532,9 +3559,18 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                     GaugeRange(
                       startValue: targetTemp,
                       endValue: maxTemp,
-                      color: thermostatState < 1
-                          ? getThemoStateOffColor()
-                          : AppTheme.thermostatRightSliderColor,
+                      gradient: SweepGradient(
+                        colors: [
+                          (thermostatState < 1
+                                  ? getThemoStateOffColor()
+                                  : AppTheme.thermostatRightSliderColor)
+                              .withValues(alpha: 0.1),
+                          thermostatState < 1
+                              ? getThemoStateOffColor()
+                              : AppTheme.thermostatRightSliderColor,
+                        ],
+                        stops: const [0.0, 1.0],
+                      ),
                       startWidth: 12,
                       endWidth: 12,
                     ),
@@ -3544,14 +3580,26 @@ class _DashboardScreenContentState extends State<_DashboardScreenContent>
                     GaugeRange(
                       startValue: minTemp,
                       endValue: currentTemp,
-                      color: getThemoStateOffColor(),
+                      gradient: SweepGradient(
+                        colors: [
+                          getThemoStateOffColor().withValues(alpha: 0.1),
+                          getThemoStateOffColor(),
+                        ],
+                        stops: const [0.0, 1.0],
+                      ),
                       startWidth: 12,
                       endWidth: 12,
                     ),
                     GaugeRange(
                       startValue: targetTemp,
                       endValue: maxTemp,
-                      color: getThemoStateOffColor(),
+                      gradient: SweepGradient(
+                        colors: [
+                          getThemoStateOffColor().withValues(alpha: 0.1),
+                          getThemoStateOffColor(),
+                        ],
+                        stops: const [0.0, 1.0],
+                      ),
                       startWidth: 12,
                       endWidth: 12,
                     ),
