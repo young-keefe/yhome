@@ -1331,6 +1331,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
         climateState?['attributes'] as Map<String, dynamic>? ?? {};
     final currentTemp = attributes['current_temperature']?.toDouble() ?? 22.0;
     final hvacMode = climateState?['state']?.toString().toLowerCase() ?? 'off';
+    // hvac_action: what the thermostat is currently doing (idle, heating, cooling)
+    final hvacAction = attributes['hvac_action']?.toString().toLowerCase() ?? 'idle';
 
     // Handle temperature based on HVAC mode
     // For heat_cool mode, use target_temp_high and target_temp_low
@@ -1453,6 +1455,11 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     // Arc base colors (same as before: red heating, blue cooling)
     const leftArcBase = Color(0xFFCA4C4E);
     const rightArcBase = Color(0xFF308CC5);
+    final hvacActionLabel = hvacAction == 'heating'
+        ? 'Heating'
+        : hvacAction == 'cooling'
+            ? 'Cooling'
+            : null;
 
     // What to show as the center label in the thermostat circle (HVAC only).
     String centerModeLabel() {
@@ -1751,6 +1758,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
               builder: (context, constraints) {
                 final s = constraints.maxWidth;
                 final pad = s * 0.12;
+                final stateFont = s * 0.055;
                 final topTempFont = s * 0.08;
                 final singleTempFont = s * 0.08;
                 final modeFont = s * 0.08;
@@ -1824,6 +1832,22 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                           mainAxisSize: MainAxisSize.min,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
+                            if (hvacActionLabel != null)
+                              Padding(
+                                padding: EdgeInsets.only(bottom: gapV1),
+                                child: Text(
+                                  hvacActionLabel!,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    fontSize: stateFont,
+                                    fontWeight: FontWeight.w500,
+                                    color: hvacActionLabel == 'Heating'
+                                        ? leftArcBase
+                                        : rightArcBase,
+                                  ),
+                                ),
+                              ),
                             temps(),
                             SizedBox(height: gapV1),
                             Text(
