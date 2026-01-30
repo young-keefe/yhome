@@ -1546,8 +1546,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                       endValue: targetTemp.clamp(minTemp, maxTemp).toDouble(),
                       gradient: SweepGradient(
                         colors: [
-                          leftArcBase.withValues(alpha: 0.1),
                           leftArcBase,
+                          leftArcBase.withValues(alpha: 0.1),
                         ],
                         stops: const [0.0, 1.0],
                       ),
