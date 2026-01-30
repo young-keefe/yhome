@@ -1433,17 +1433,6 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
     final minTemp = attributes['min_temp']?.toDouble() ?? 45.0;
     final maxTemp = attributes['max_temp']?.toDouble() ?? 95.0;
 
-    // Auto (heat_cool): red max = cooling threshold, blue min = heating threshold (no overlap).
-    final heatingAxisMax = hvacMode == 'heat_cool' && targetTempHigh != null
-        ? (targetTempHigh!.clamp(minTemp, maxTemp).toDouble())
-        : maxTemp;
-    final coolingAxisMin = hvacMode == 'heat_cool' && targetTempLow != null
-        ? (targetTempLow!.clamp(minTemp, maxTemp).toDouble())
-        : minTemp;
-    // Ensure valid axis ranges (max > min)
-    final leftAxisMax = heatingAxisMax > minTemp ? heatingAxisMax : minTemp + 1.0;
-    final rightAxisMin = coolingAxisMin < maxTemp ? coolingAxisMin : maxTemp - 1.0;
-
     // Desired UI:
     // - Outer gauge arcs (ranges + draggable thumbs) sit OUTSIDE the inner circle shadow.
     // - Inner circle has NO border, with a soft glow (~16px gap) and in-circle controls.
@@ -1461,19 +1450,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
         circleSize +
         ((gapAfterShadow + arcThickness + (thumbDiameter / 2)) * 2);
 
-    // Arc base colors (requested)
+    // Arc base colors (same as before: red heating, blue cooling)
     const leftArcBase = Color(0xFFCA4C4E);
     const rightArcBase = Color(0xFF308CC5);
-
-    // Arc gradients (start -> end)
-    final leftArcGradient = SweepGradient(
-      colors: [leftArcBase.withValues(alpha: 0.11), leftArcBase],
-      stops: const [0.0, 1.0],
-    );
-    final rightArcGradient = SweepGradient(
-      colors: [rightArcBase.withValues(alpha: 0.1), rightArcBase],
-      stops: const [0.0, 1.0],
-    );
 
     // What to show as the center label in the thermostat circle (HVAC only).
     String centerModeLabel() {
@@ -1532,32 +1511,59 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Outer arcs + thumbs
+          // Outer arcs + thumbs: single RadialAxis with GaugeRanges (same colors as before)
           SfRadialGauge(
             backgroundColor: Colors.transparent,
             axes: <RadialAxis>[
-              // Left arc (heating): max = cooling threshold so red cannot pass blue.
               RadialAxis(
                 minimum: minTemp,
-                maximum: leftAxisMax,
+                maximum: maxTemp,
                 startAngle: 100,
-                endAngle: 80,
+                endAngle: 280,
                 showTicks: false,
                 showLabels: false,
                 radiusFactor: 1.0,
                 axisLineStyle: const AxisLineStyle(thickness: 0),
+                ranges: <GaugeRange>[
+                  // Red (heating) range: left side, min up to heating setpoint
+                  if (hvacMode == 'heat_cool' && targetTempLow != null)
+                    GaugeRange(
+                      startValue: minTemp,
+                      endValue: targetTempLow!.clamp(minTemp, maxTemp).toDouble(),
+                      color: leftArcBase,
+                      startWidth: arcThickness,
+                      endWidth: arcThickness,
+                    )
+                  else if (hvacMode == 'heat')
+                    GaugeRange(
+                      startValue: minTemp,
+                      endValue: targetTemp.clamp(minTemp, maxTemp).toDouble(),
+                      color: leftArcBase,
+                      startWidth: arcThickness,
+                      endWidth: arcThickness,
+                    ),
+                  // Blue (cooling) range: right side, cooling setpoint up to max
+                  if (hvacMode == 'heat_cool' && targetTempHigh != null)
+                    GaugeRange(
+                      startValue: targetTempHigh!.clamp(minTemp, maxTemp).toDouble(),
+                      endValue: maxTemp,
+                      color: rightArcBase,
+                      startWidth: arcThickness,
+                      endWidth: arcThickness,
+                    )
+                  else if (hvacMode == 'cool')
+                    GaugeRange(
+                      startValue: targetTemp.clamp(minTemp, maxTemp).toDouble(),
+                      endValue: maxTemp,
+                      color: rightArcBase,
+                      startWidth: arcThickness,
+                      endWidth: arcThickness,
+                    ),
+                ],
                 pointers: <GaugePointer>[
                   if (hvacMode == 'heat_cool' && targetTempLow != null) ...[
-                    RangePointer(
-                      value: (targetTempLow!.clamp(minTemp, leftAxisMax) as num).toDouble(),
-                      width: arcThickness,
-                      sizeUnit: GaugeSizeUnit.logicalPixel,
-                      color: leftArcBase,
-                      gradient: leftArcGradient,
-                      cornerStyle: CornerStyle.bothCurve,
-                    ),
                     MarkerPointer(
-                      value: (targetTempLow!.clamp(minTemp, leftAxisMax) as num).toDouble(),
+                      value: targetTempLow!.clamp(minTemp, targetTempHigh ?? maxTemp).toDouble(),
                       enableDragging: true,
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
@@ -1584,15 +1590,7 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         });
                       },
                     ),
-                  ] else if (hvacMode == 'heat') ...[
-                    RangePointer(
-                      value: targetTemp,
-                      width: arcThickness,
-                      sizeUnit: GaugeSizeUnit.logicalPixel,
-                      color: leftArcBase,
-                      gradient: leftArcGradient,
-                      cornerStyle: CornerStyle.bothCurve,
-                    ),
+                  ] else if (hvacMode == 'heat')
                     MarkerPointer(
                       value: targetTemp,
                       enableDragging: true,
@@ -1613,33 +1611,9 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         });
                       },
                     ),
-                  ],
-                ],
-              ),
-
-              // Right arc (cooling): min = heating threshold so blue cannot pass red.
-              RadialAxis(
-                minimum: rightAxisMin,
-                maximum: maxTemp,
-                startAngle: 110,
-                endAngle: 80,
-                isInversed: true,
-                showTicks: false,
-                showLabels: false,
-                radiusFactor: 1.0,
-                axisLineStyle: const AxisLineStyle(thickness: 0),
-                pointers: <GaugePointer>[
-                  if (hvacMode == 'heat_cool' && targetTempHigh != null) ...[
-                    RangePointer(
-                      value: (targetTempHigh!.clamp(rightAxisMin, maxTemp) as num).toDouble(),
-                      width: arcThickness,
-                      sizeUnit: GaugeSizeUnit.logicalPixel,
-                      color: rightArcBase,
-                      gradient: rightArcGradient,
-                      cornerStyle: CornerStyle.bothCurve,
-                    ),
+                  if (hvacMode == 'heat_cool' && targetTempHigh != null)
                     MarkerPointer(
-                      value: (targetTempHigh!.clamp(rightAxisMin, maxTemp) as num).toDouble(),
+                      value: targetTempHigh!.clamp(targetTempLow ?? minTemp, maxTemp).toDouble(),
                       enableDragging: true,
                       markerType: MarkerType.circle,
                       markerWidth: thumbDiameter,
@@ -1665,16 +1639,8 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                           'target_temp_high': clamped,
                         });
                       },
-                    ),
-                  ] else if (hvacMode == 'cool') ...[
-                    RangePointer(
-                      value: targetTemp,
-                      width: arcThickness,
-                      sizeUnit: GaugeSizeUnit.logicalPixel,
-                      color: rightArcBase,
-                      gradient: rightArcGradient,
-                      cornerStyle: CornerStyle.bothCurve,
-                    ),
+                    )
+                  else if (hvacMode == 'cool')
                     MarkerPointer(
                       value: targetTemp,
                       enableDragging: true,
@@ -1695,7 +1661,6 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                         });
                       },
                     ),
-                  ],
                 ],
               ),
             ],
