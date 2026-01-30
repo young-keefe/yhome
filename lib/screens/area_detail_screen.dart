@@ -1625,13 +1625,13 @@ class _AreaDetailScreenState extends State<AreaDetailScreen> {
                 ],
               ),
 
-              // Blue arc (cool): axis [target_temp_low, max_temp] (64–92) with isInversed so 92 at 80°, 64 at 270°. Arc from 92 down to thumb (target_temp_high) via GaugeRange.
+              // Blue arc (cool): right semicircle (270°→90° through 0°). Axis [64, 92]; 64 at 270°, 92 at 90°. Arc from thumb (target_temp_high) to 92 via GaugeRange.
               RadialAxis(
                 minimum: hvacMode == 'heat_cool' ? rightAxisMax : rightAxisMin,
                 maximum: hvacMode == 'heat_cool' ? rightAxisMin : maxTemp,
-                startAngle: hvacMode == 'heat_cool' ? 80 : 110,
-                endAngle: hvacMode == 'heat_cool' ? 270 : 80,
-                isInversed: hvacMode == 'heat_cool' ? true : true,
+                startAngle: hvacMode == 'heat_cool' ? 270 : 110,
+                endAngle: hvacMode == 'heat_cool' ? 90 : 80,
+                isInversed: hvacMode == 'heat_cool' ? false : true,
                 showTicks: false,
                 showLabels: false,
                 radiusFactor: 1.0,
