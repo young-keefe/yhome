@@ -114,7 +114,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
         if (widget.isEditMode && widget.editAutomationId != null) {
           _loadExistingActions();
         }
-        // Pre-fetch device automation actions for every device we show (so Light 1, etc. have actions when tapped)
+        // Pre-fetch device automation actions for every device we show (so each device has actions when tapped)
         _prefetchDeviceAutomationActions();
       });
     });
@@ -638,30 +638,12 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           );
         }
 
-        // Expand devices with multiple light entities into one row per light (same as device conditions)
+        // One row per device (multi-light devices like 3-Load Relay show as single device with device name and its actions)
         final rows = <Map<String, dynamic>>[];
         for (final device in devices) {
           final entities = viewModel.getEntitiesForDevice(device.id);
           if (entities.isEmpty) continue;
-          final lightEntities = entities
-              .where((e) => (e['ei']?.toString() ?? '').startsWith('light.'))
-              .toList();
-          if (lightEntities.length > 1) {
-            for (final entity in lightEntities) {
-              final entityId = entity['ei']?.toString() ?? '';
-              if (entityId.isEmpty) continue;
-              final rawName = entity['en']?.toString() ?? entityId.split('.').last.replaceAll('_', ' ');
-              final displayName = (rawName.isEmpty) ? device.name : rawName;
-              rows.add({
-                'device': device,
-                'entity': entity,
-                'entityId': entityId,
-                'displayName': displayName,
-              });
-            }
-          } else {
-            rows.add({'device': device, 'entity': null, 'entityId': null, 'displayName': null});
-          }
+          rows.add({'device': device, 'entity': null, 'entityId': null, 'displayName': null});
         }
 
         if (rows.isEmpty) {
