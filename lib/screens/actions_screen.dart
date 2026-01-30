@@ -102,6 +102,10 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
   // Store fetched device automation actions per device (full action objects with entity_id, type, domain, device_id)
   final Map<String, List<Map<String, dynamic>>> _deviceAutomationActions = {};
 
+  /// Map full entity_id (e.g. light.xxx_light_1) -> entity registry UUID (from device_automation/action/list API).
+  /// Home Assistant returns entity_id as registry UUID in actions; we match using this map.
+  final Map<String, String> _entityIdToRegistryId = {};
+
   @override
   void initState() {
     super.initState();
@@ -109,7 +113,9 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
       AppTheme.updateStatusBarStyle();
 
       final viewModel = Provider.of<SelectDevicesViewModel>(context, listen: false);
-      viewModel.fetchEntities().then((_) {
+      viewModel.fetchEntities().then((_) async {
+        if (!mounted) return;
+        await _fetchEntityRegistryMap();
         if (!mounted) return;
         if (widget.isEditMode && widget.editAutomationId != null) {
           _loadExistingActions();
@@ -118,6 +124,49 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
         _prefetchDeviceAutomationActions();
       });
     });
+  }
+
+  /// Fetch config/entity_registry/list to build entity_id (full) -> id (registry UUID) map
+  /// so we can match device_automation actions (API returns entity_id as registry UUID).
+  Future<void> _fetchEntityRegistryMap() async {
+    try {
+      final loginViewModel = Provider.of<LoginViewModel>(context, listen: false);
+      final tokenData = await loginViewModel.getStoredTokenData();
+      if (tokenData == null) return;
+
+      final websocket = HomeAssistantWebSocket();
+      final connected = await websocket.connect(tokenData['access_token'] as String);
+      if (!connected) return;
+
+      final response = await websocket.sendCommand('config/entity_registry/list', {});
+      websocket.disconnect();
+
+      if (response != null && response['success'] == true) {
+        final list = response['result'] as List<dynamic>?;
+        if (list != null) {
+          _entityIdToRegistryId.clear();
+          for (final e in list) {
+            if (e is Map<String, dynamic>) {
+              final entityId = e['entity_id']?.toString();
+              final id = e['id']?.toString();
+              if (entityId != null && id != null && entityId.isNotEmpty && id.isNotEmpty) {
+                _entityIdToRegistryId[entityId] = id;
+              }
+            }
+          }
+          if (kDebugMode) {
+            debugPrint(
+              'ActionsScreen _fetchEntityRegistryMap: loaded ${_entityIdToRegistryId.length} entity_id->registry_id mappings',
+            );
+          }
+          if (mounted) setState(() {});
+        }
+      }
+    } catch (e, st) {
+      if (kDebugMode) {
+        debugPrint('ActionsScreen _fetchEntityRegistryMap: error=$e\n$st');
+      }
+    }
   }
 
   /// Pre-fetch device automation actions for every device we display (same list as _buildActionsList).
@@ -844,11 +893,14 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     
     if (deviceId != null && _deviceAutomationActions.containsKey(deviceId)) {
       final allActions = _deviceAutomationActions[deviceId]!;
-      // Filter to actions for this row's entity (match full entity_id or registry id)
+      // Resolve registry id: API returns entity_id as registry UUID; we have full entity_id (primaryEntityId).
+      final registryId = _entityIdToRegistryId[primaryEntityId] ?? entityRegistryId;
+      // Filter: match full entity_id, registry UUID, or device-level actions (null/empty entity_id)
       filteredActionObjects = allActions.where((action) {
         final actionEntityId = action['entity_id']?.toString() ?? '';
-        final matches = actionEntityId == primaryEntityId ||
-            (entityRegistryId != null && entityRegistryId.isNotEmpty && actionEntityId == entityRegistryId);
+        final matches = actionEntityId.isEmpty ||
+            actionEntityId == primaryEntityId ||
+            (registryId != null && registryId.isNotEmpty && actionEntityId == registryId);
         if (domain == 'media_player' && hasRemoteEntity) {
           return matches && (action['type'] == 'turn_on' || action['type'] == 'turn_off' || action['type'] == 'toggle');
         }
@@ -858,14 +910,14 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
         final apiEntityIds = allActions.map((a) => a['entity_id']?.toString()).take(5).join(',');
         debugPrint(
           'ActionsScreen _buildDeviceActionItem: device="${device.name}" displayName=$displayName '
-          'primaryEntityId=$primaryEntityId entityRegId=$entityRegistryId deviceId=$deviceId '
+          'primaryEntityId=$primaryEntityId registryId=$registryId deviceId=$deviceId '
           'allActions=${allActions.length} filtered=${filteredActionObjects.length} '
           'api_entity_ids=$apiEntityIds',
         );
         if (allActions.isNotEmpty && filteredActionObjects.isEmpty) {
           debugPrint(
             'ActionsScreen _buildDeviceActionItem: WARNING no actions matched entity - '
-            'check primaryEntityId/entityRegId vs API entity_id format',
+            'check primaryEntityId/registryId vs API entity_id format',
           );
         }
       }
@@ -973,11 +1025,12 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                         final deviceId = primaryEntity?['di']?.toString();
                         if (deviceId != null && _deviceAutomationActions.containsKey(deviceId)) {
                           final allActions = _deviceAutomationActions[deviceId]!;
-                          final entityRegId = primaryEntity?['id']?.toString();
+                          final registryId = _entityIdToRegistryId[primaryEntityId!] ?? primaryEntity?['id']?.toString();
                           latestActionObjects = allActions.where((action) {
                             final actionEntityId = action['entity_id']?.toString() ?? '';
-                            return actionEntityId == primaryEntityId ||
-                                (entityRegId != null && entityRegId.isNotEmpty && actionEntityId == entityRegId);
+                            return actionEntityId.isEmpty ||
+                                actionEntityId == primaryEntityId ||
+                                (registryId != null && registryId.isNotEmpty && actionEntityId == registryId);
                           }).toList();
                           if (domain == 'media_player' && hasRemoteEntity) {
                             latestActionObjects = latestActionObjects
@@ -1021,11 +1074,12 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                                 final deviceId = primaryEntity?['di']?.toString();
                                 if (deviceId != null && _deviceAutomationActions.containsKey(deviceId)) {
                                   final allActions = _deviceAutomationActions[deviceId]!;
-                                  final entityRegId = primaryEntity?['id']?.toString();
+                                  final registryId = _entityIdToRegistryId[primaryEntityId!] ?? primaryEntity?['id']?.toString();
                                   latestActionObjects = allActions.where((action) {
                                     final actionEntityId = action['entity_id']?.toString() ?? '';
-                                    return actionEntityId == primaryEntityId ||
-                                        (entityRegId != null && entityRegId.isNotEmpty && actionEntityId == entityRegId);
+                                    return actionEntityId.isEmpty ||
+                                        actionEntityId == primaryEntityId ||
+                                        (registryId != null && registryId.isNotEmpty && actionEntityId == registryId);
                                   }).toList();
                                 }
                                 return Text(
@@ -1054,11 +1108,12 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                         final deviceId = primaryEntity?['di']?.toString();
                         if (deviceId != null && _deviceAutomationActions.containsKey(deviceId)) {
                           final allActions = _deviceAutomationActions[deviceId]!;
-                          final entityRegId = primaryEntity?['id']?.toString();
+                          final registryId = _entityIdToRegistryId[primaryEntityId!] ?? primaryEntity?['id']?.toString();
                           latestActionObjects = allActions.where((action) {
                             final actionEntityId = action['entity_id']?.toString() ?? '';
-                            return actionEntityId == primaryEntityId ||
-                                (entityRegId != null && entityRegId.isNotEmpty && actionEntityId == entityRegId);
+                            return actionEntityId.isEmpty ||
+                                actionEntityId == primaryEntityId ||
+                                (registryId != null && registryId.isNotEmpty && actionEntityId == registryId);
                           }).toList();
                           if (hasRemoteEntity) {
                             latestActionObjects = latestActionObjects
@@ -1102,11 +1157,12 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                                 final deviceId = primaryEntity?['di']?.toString();
                                 if (deviceId != null && _deviceAutomationActions.containsKey(deviceId)) {
                                   final allActions = _deviceAutomationActions[deviceId]!;
-                                  final entityRegId = primaryEntity?['id']?.toString();
+                                  final registryId = _entityIdToRegistryId[primaryEntityId!] ?? primaryEntity?['id']?.toString();
                                   latestActionObjects = allActions.where((action) {
                                     final actionEntityId = action['entity_id']?.toString() ?? '';
-                                    return actionEntityId == primaryEntityId ||
-                                        (entityRegId != null && entityRegId.isNotEmpty && actionEntityId == entityRegId);
+                                    return actionEntityId.isEmpty ||
+                                        actionEntityId == primaryEntityId ||
+                                        (registryId != null && registryId.isNotEmpty && actionEntityId == registryId);
                                   }).toList();
                                 }
                                 return Text(
