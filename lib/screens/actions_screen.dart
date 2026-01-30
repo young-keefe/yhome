@@ -107,53 +107,74 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       AppTheme.updateStatusBarStyle();
-      
-      // Fetch devices when screen loads
+
       final viewModel = Provider.of<SelectDevicesViewModel>(context, listen: false);
-      if (!viewModel.isLoading) {
-        viewModel.fetchEntities();
-      }
-      
-      // Initialize device states from edit mode if needed
-      if (widget.isEditMode && widget.editAutomationId != null) {
-        // Wait for entities to be loaded before loading existing actions
-        // This ensures we can properly match TV remote devices
-        viewModel.fetchEntities().then((_) {
+      viewModel.fetchEntities().then((_) {
+        if (!mounted) return;
+        if (widget.isEditMode && widget.editAutomationId != null) {
           _loadExistingActions();
-        });
-      }
-      
-      // Pre-fetch device automation actions for Android TV Remote devices
-      _prefetchDeviceAutomationActions();
+        }
+        // Pre-fetch device automation actions for every device we show (so Light 1, etc. have actions when tapped)
+        _prefetchDeviceAutomationActions();
+      });
     });
   }
-  
-  /// Pre-fetch device automation actions for Android TV Remote devices
+
+  /// Pre-fetch device automation actions for every device we display (same list as _buildActionsList).
+  /// Fetches actions per device_id so each device (including 3-Load Relay lights) has actions ready.
   Future<void> _prefetchDeviceAutomationActions() async {
     final viewModel = Provider.of<SelectDevicesViewModel>(context, listen: false);
-    for (var device in widget.selectedDevices) {
+    final allDevices = viewModel.devices;
+    final devices = widget.selectedDevices.isNotEmpty
+        ? allDevices.where((d) => widget.selectedDevices.any((s) => s.id == d.id)).toList()
+        : allDevices;
+
+    final Set<String> fetchedDeviceIds = {};
+
+    for (var device in devices) {
       final entities = viewModel.getEntitiesForDevice(device.id);
-      
-      final hasRemoteEntity = entities.any((e) => 
-        (e['ei']?.toString() ?? '').startsWith('remote.')
-      );
-      final hasMediaPlayerEntity = entities.any((e) => 
-        (e['ei']?.toString() ?? '').startsWith('media_player.')
-      );
-      
-      if (hasMediaPlayerEntity && hasRemoteEntity) {
-        // Find device_id from media_player entity
-        final mediaPlayerEntity = entities.firstWhere((e) => 
-          (e['ei']?.toString() ?? '').startsWith('media_player.')
-        );
-        final deviceId = mediaPlayerEntity['di']?.toString();
-        
-        if (deviceId != null && !_deviceAutomationActions.containsKey(deviceId)) {
-          final actions = await _fetchDeviceAutomationActions(deviceId);
-          _deviceAutomationActions[deviceId] = actions;
-          if (mounted) {
-            setState(() {});
+      if (entities.isEmpty) continue;
+
+      // Get device_id from primary entity (same order as _buildDeviceActionItem: light > media_player > switch/fan > other)
+      String? deviceId;
+      for (var entity in entities) {
+        final ei = entity['ei']?.toString() ?? '';
+        if (ei.startsWith('light.')) {
+          deviceId = entity['di']?.toString();
+          break;
+        }
+      }
+      if (deviceId == null) {
+        for (var entity in entities) {
+          final ei = entity['ei']?.toString() ?? '';
+          if (ei.startsWith('media_player.')) {
+            deviceId = entity['di']?.toString();
+            break;
           }
+        }
+      }
+      if (deviceId == null) {
+        for (var entity in entities) {
+          final ei = entity['ei']?.toString() ?? '';
+          if (ei.startsWith('switch.') || ei.startsWith('fan.')) {
+            deviceId = entity['di']?.toString();
+            break;
+          }
+        }
+      }
+      if (deviceId == null) {
+        deviceId = entities.first['di']?.toString();
+      }
+
+      if (deviceId != null &&
+          deviceId.isNotEmpty &&
+          !fetchedDeviceIds.contains(deviceId) &&
+          !_deviceAutomationActions.containsKey(deviceId)) {
+        fetchedDeviceIds.add(deviceId);
+        final actions = await _fetchDeviceAutomationActions(deviceId);
+        _deviceAutomationActions[deviceId] = actions;
+        if (mounted) {
+          setState(() {});
         }
       }
     }
