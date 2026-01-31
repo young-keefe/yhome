@@ -1639,6 +1639,21 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     }
   }
 
+  /// Revert action selection to previous state when user cancels or provides no value
+  void _revertActionSelection(
+    DeviceStateItem deviceState,
+    String actionKey,
+    Map<String, dynamic>? previousSelectedActionData,
+    String? previousActionType,
+    Map<String, dynamic>? previousActionParams,
+    String? previousSelectedKey,
+  ) {
+    deviceState.selectedActionData = previousSelectedActionData;
+    deviceState.actionType = previousActionType;
+    deviceState.actionParams = previousActionParams;
+    _selectedActions[actionKey] = previousSelectedKey;
+  }
+
   /// Show dialog for extra_fields from capabilities; returns merged params or null if cancelled
   Future<Map<String, dynamic>?> _showExtraFieldsDialog(
     BuildContext context, {
@@ -1816,7 +1831,17 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
               final isSelected = _selectedActions[actionKey] == _actionListKey(actionMap);
               return GestureDetector(
               onTap: () async {
-                // Store full action and selection key
+                // Save previous state so we can revert if user cancels or provides no value
+                final previousSelectedActionData = deviceState.selectedActionData != null
+                    ? Map<String, dynamic>.from(deviceState.selectedActionData!)
+                    : null;
+                final previousActionType = deviceState.actionType;
+                final previousActionParams = deviceState.actionParams != null
+                    ? Map<String, dynamic>.from(deviceState.actionParams!)
+                    : null;
+                final previousSelectedKey = _selectedActions[actionKey];
+
+                // Store full action and selection key (may be reverted below)
                 deviceState.selectedActionData = Map<String, dynamic>.from(actionMap);
                 deviceState.actionType = actionType;
                 _selectedActions[actionKey] = _actionListKey(actionMap);
@@ -1829,7 +1854,11 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                     initialCodeSlot: existing?['code_slot']?.toString(),
                     initialUsercode: existing?['usercode']?.toString(),
                   );
-                  if (params == null || !mounted) return;
+                  if (params == null || !mounted) {
+                    _revertActionSelection(deviceState, actionKey, previousSelectedActionData, previousActionType, previousActionParams, previousSelectedKey);
+                    setState(() {});
+                    return;
+                  }
                   deviceState.actionParams = params;
                   if (context.mounted) Navigator.pop(context);
                   setState(() {});
@@ -1841,7 +1870,11 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                     context,
                     initialCodeSlot: existing?['code_slot']?.toString(),
                   );
-                  if (params == null || !mounted) return;
+                  if (params == null || !mounted) {
+                    _revertActionSelection(deviceState, actionKey, previousSelectedActionData, previousActionType, previousActionParams, previousSelectedKey);
+                    setState(() {});
+                    return;
+                  }
                   deviceState.actionParams = params;
                   if (context.mounted) Navigator.pop(context);
                   setState(() {});
@@ -1852,19 +1885,29 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                 final caps = await _fetchDeviceActionCapabilities(actionMap);
                 final extraFields = caps?['extra_fields'] as List<dynamic>?;
                 if (extraFields != null && extraFields.isNotEmpty) {
+                  // When same action is already selected, show values from existing automation; otherwise use action + any existing params
                   final initial = <String, dynamic>{};
                   for (final f in extraFields) {
                     if (f is Map && f['name'] != null) {
                       final name = f['name'] as String;
-                      initial[name] = actionMap[name] ?? deviceState.actionParams?[name];
+                      initial[name] = isSelected
+                          ? (deviceState.actionParams?[name] ?? actionMap[name])
+                          : (actionMap[name] ?? deviceState.actionParams?[name]);
                     }
                   }
                   final params = await _showExtraFieldsDialog(context, extraFields: extraFields, initialValues: initial);
-                  if (params != null && mounted) {
-                    deviceState.actionParams = params;
-                  } else if (params == null && mounted) {
-                    deviceState.actionParams = null;
+                  if (params == null || !mounted) {
+                    _revertActionSelection(deviceState, actionKey, previousSelectedActionData, previousActionType, previousActionParams, previousSelectedKey);
+                    setState(() {});
+                    return;
                   }
+                  // Revert if user confirmed but provided no value (e.g. no selection for required field)
+                  if (params.isEmpty) {
+                    _revertActionSelection(deviceState, actionKey, previousSelectedActionData, previousActionType, previousActionParams, previousSelectedKey);
+                    setState(() {});
+                    return;
+                  }
+                  deviceState.actionParams = params;
                 } else {
                   deviceState.actionParams = null;
                 }
