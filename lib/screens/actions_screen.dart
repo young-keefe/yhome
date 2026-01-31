@@ -2431,29 +2431,30 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
     return false;
   }
 
-  /// Range field: number/integer with min and max (slider/progress selection).
+  /// Range field: number/integer with min/max (slider). Also treat numeric "value" field as range with default 0-255 when API omits min/max (e.g. Motor resistance).
   static bool _isRangeField(dynamic field) {
     if (field is! Map) return false;
     final type = (field['type'] as String?)?.toLowerCase();
     if (type != 'number' && type != 'integer') return false;
-    final min = field['min'];
-    final max = field['max'];
-    if (min == null || max == null) return false;
-    final minN = (min is num) ? min.toDouble() : double.tryParse(min.toString());
-    final maxN = (max is num) ? max.toDouble() : double.tryParse(max.toString());
-    return minN != null && maxN != null && maxN > minN;
+    final name = field['name'] as String?;
+    final minN = _rangeMin(f);
+    final maxN = _rangeMax(f);
+    if (minN != null && maxN != null && maxN > minN) return true;
+    // No min/max in schema: use slider for "value" (e.g. config parameter value, Motor resistance)
+    if (name == 'value') return true;
+    return false;
   }
 
   static double? _rangeMin(dynamic field) {
     if (field is! Map) return null;
-    final min = field['min'];
+    final min = field['min'] ?? field['minimum'];
     if (min == null) return null;
     return (min is num) ? min.toDouble() : double.tryParse(min.toString());
   }
 
   static double? _rangeMax(dynamic field) {
     if (field is! Map) return null;
-    final max = field['max'];
+    final max = field['max'] ?? field['maximum'];
     if (max == null) return null;
     return (max is num) ? max.toDouble() : double.tryParse(max.toString());
   }
@@ -2463,6 +2464,12 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
     final step = field['step'];
     if (step == null) return null;
     return (step is num) ? step.toDouble() : double.tryParse(step.toString());
+  }
+
+  /// Default max when schema has no min/max (e.g. "value" for Motor resistance / config parameter).
+  static double _rangeDefaultMax(dynamic field) {
+    final type = (field['type'] as String?)?.toLowerCase();
+    return type == 'number' ? 100.0 : 255.0;
   }
 
   @override
@@ -2491,7 +2498,7 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
           }
         } else if (_isRangeField(f)) {
           final minV = _rangeMin(f) ?? 0.0;
-          final maxV = _rangeMax(f) ?? 100.0;
+          final maxV = _rangeMax(f) ?? _rangeDefaultMax(f);
           final initialNum = initial is num ? initial.toDouble() : double.tryParse(initial?.toString() ?? '');
           _rangeValues[name] = initialNum != null && initialNum >= minV && initialNum <= maxV
               ? initialNum
@@ -2599,7 +2606,7 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
         children.add(const SizedBox(height: 16));
       } else if (_isRangeField(f)) {
         final minV = _rangeMin(f) ?? 0.0;
-        final maxV = _rangeMax(f) ?? 100.0;
+        final maxV = _rangeMax(f) ?? _rangeDefaultMax(f);
         final step = _rangeStep(f);
         final value = (_rangeValues[name] ?? minV).clamp(minV, maxV);
         final isInt = (f['type'] as String?)?.toLowerCase() == 'integer';
