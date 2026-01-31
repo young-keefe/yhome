@@ -1671,8 +1671,11 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
         ],
       ),
     );
-    codeSlotController.dispose();
-    usercodeController.dispose();
+    // Defer dispose until after the dialog route is fully closed to avoid "used after being disposed"
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      codeSlotController.dispose();
+      usercodeController.dispose();
+    });
     return result;
   }
 
@@ -1738,7 +1741,10 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
         ],
       ),
     );
-    codeSlotController.dispose();
+    // Defer dispose until after the dialog route is fully closed to avoid "used after being disposed"
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      codeSlotController.dispose();
+    });
     return result;
   }
 
