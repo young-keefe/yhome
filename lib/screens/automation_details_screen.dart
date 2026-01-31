@@ -709,7 +709,7 @@ class _AutomationDetailsScreenContentState
             if (entityRegistryId == null || entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
               entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
             }
-            if (entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
+            if (entityRegistryId?.isEmpty ?? true || (entityRegistryId?.contains('.') ?? false)) {
               if (selectDevicesViewModel != null) {
                 final entityIdToMatch = deviceState.entityId ?? '';
                 for (final e in selectDevicesViewModel.getEntitiesForDevice(deviceId)) {
@@ -721,7 +721,7 @@ class _AutomationDetailsScreenContentState
                     }
                   }
                 }
-                if (entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
+                if (entityRegistryId?.isEmpty ?? true || (entityRegistryId?.contains('.') ?? false)) {
                   for (final e in selectDevicesViewModel.getAllEntitiesForDevice(deviceId)) {
                     if ((e['ei']?.toString() ?? '') == entityIdToMatch) {
                       final regId = e['id']?.toString();
