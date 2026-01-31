@@ -868,7 +868,6 @@ class _AutomationDetailsScreenContentState
 
         // Build action in device automation action format (platform + device_id, domain, entity_id, type)
         final action = {
-          'platform': 'device',
           'type': normalizedActionType.toString(),
           'device_id': deviceId,
           'entity_id': entityRegistryId,
