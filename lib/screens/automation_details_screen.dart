@@ -682,17 +682,46 @@ class _AutomationDetailsScreenContentState
         };
         actions.add(action);
       } else {
-        // Lock-domain device (e.g. Z-Wave lock) with non-lock action (ping, set_value, etc.):
-        // API lock domain only accepts type in ['lock', 'open', 'unlock']. Send as zwave_js device-only.
+        // Lock-domain device (e.g. Z-Wave lock) with non-lock action: send as zwave_js.
+        // API lock domain only accepts type in ['lock', 'open', 'unlock'].
         const lockOnlyTypes = ['lock', 'open', 'unlock'];
         if (domain == 'lock' &&
             deviceId.isNotEmpty &&
             !lockOnlyTypes.contains(actionType)) {
-          final action = {
+          final action = <String, dynamic>{
             'device_id': deviceId,
             'domain': 'zwave_js',
             'type': actionType,
           };
+          // set_lock_usercode / clear_lock_usercode require entity_id and code_slot (and usercode for set).
+          if (actionType == 'set_lock_usercode' || actionType == 'clear_lock_usercode') {
+            String entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
+            if (entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
+              if (selectDevicesViewModel != null) {
+                final deviceEntities = selectDevicesViewModel.getEntitiesForDevice(deviceId);
+                final entityIdToMatch = deviceState.entityId ?? '';
+                for (var e in deviceEntities) {
+                  if ((e['ei']?.toString() ?? '') == entityIdToMatch) {
+                    final regId = e['id']?.toString();
+                    if (regId != null && regId.isNotEmpty && !regId.contains('.')) {
+                      entityRegistryId = regId;
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+            if (entityRegistryId.isNotEmpty) action['entity_id'] = entityRegistryId;
+            final params = deviceState.actionParams;
+            if (params != null) {
+              final codeSlot = params['code_slot']?.toString();
+              if (codeSlot != null && codeSlot.isNotEmpty) action['code_slot'] = codeSlot;
+              if (actionType == 'set_lock_usercode') {
+                final usercode = params['usercode']?.toString();
+                if (usercode != null && usercode.isNotEmpty) action['usercode'] = usercode;
+              }
+            }
+          }
           actions.add(action);
           continue;
         }

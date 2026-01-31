@@ -24,6 +24,8 @@ class DeviceStateItem {
   String state;
   double sliderValue;
   DeviceType deviceType;
+  /// Extra parameters for actions that need them (e.g. set_lock_usercode: code_slot, usercode; clear_lock_usercode: code_slot)
+  Map<String, dynamic>? actionParams;
 
   DeviceStateItem({
     required this.id,
@@ -37,6 +39,7 @@ class DeviceStateItem {
     this.state = 'off',
     this.sliderValue = 0.0,
     this.deviceType = DeviceType.toggle,
+    this.actionParams,
   });
 }
 

@@ -229,6 +229,21 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
       // Get SelectDevicesViewModel to access device entities for matching
       final viewModel = Provider.of<SelectDevicesViewModel>(context, listen: false);
 
+      /// Parse code_slot / usercode from loaded action for set_lock_usercode / clear_lock_usercode.
+      Map<String, dynamic>? _parseLockActionParams(Map<String, dynamic> action) {
+        final codeSlot = action['code_slot']?.toString();
+        if (codeSlot == null || codeSlot.isEmpty) return null;
+        final type = action['type']?.toString();
+        if (type == 'set_lock_usercode') {
+          final usercode = action['usercode']?.toString();
+          return {'code_slot': codeSlot, 'usercode': usercode ?? ''};
+        }
+        if (type == 'clear_lock_usercode') {
+          return {'code_slot': codeSlot};
+        }
+        return null;
+      }
+
       /// Resolve primary entity id for a device (same order as _buildDeviceActionItem).
       String? primaryEntityIdForDevice(String deviceId) {
         final entities = viewModel.getEntitiesForDevice(deviceId);
@@ -291,6 +306,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   state: state,
                   sliderValue: 0.0,
                   deviceType: DeviceType.toggle,
+                  actionParams: _parseLockActionParams(action),
                 );
                 _selectedActions[keyForSelectedActions] = actionType;
                 if (kDebugMode) {
@@ -366,10 +382,12 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
             final keyForSelectedActions = mediaPlayerEntityId ?? fullEntityId;
             // Check if device state already exists (created when building UI before actions loaded)
             final existingState = _deviceStatesMap[keyForSelectedActions];
+            final actionParams = _parseLockActionParams(action);
             if (existingState != null) {
-              // Update the existing device state's actionType
+              // Update the existing device state's actionType and params
               existingState.actionType = actionType;
               existingState.state = state;
+              existingState.actionParams = actionParams;
             }
             
             // Store with registry ID as key for now (or update existing)
@@ -385,6 +403,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
               state: state,
               sliderValue: sliderValue,
               deviceType: deviceType,
+              actionParams: actionParams,
             );
             
             // Set selected action using the key that matches what we use when building UI
@@ -1566,6 +1585,163 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     }
   }
 
+  /// Shows a dialog to collect code_slot and usercode for set_lock_usercode. Returns params map or null if cancelled.
+  Future<Map<String, dynamic>?> _showSetLockUsercodeParamDialog(
+    BuildContext context, {
+    String? initialCodeSlot,
+    String? initialUsercode,
+  }) async {
+    final codeSlotController = TextEditingController(text: initialCodeSlot ?? '');
+    final usercodeController = TextEditingController(text: initialUsercode ?? '');
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.backgroundWhite,
+        title: Text(
+          'Set user code',
+          style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Code slot',
+                style: AppTextStyles.bodySmall(color: AppTheme.createProfileTitleColor),
+              ),
+              SizedBox(height: MediaQuery.of(ctx).size.height * 0.01),
+              TextField(
+                controller: codeSlotController,
+                decoration: InputDecoration(
+                  hintText: 'e.g. 1 or 1111',
+                  hintStyle: AppTextStyles.body(color: AppTheme.createProfileHintColor),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                keyboardType: TextInputType.number,
+                autofocus: true,
+              ),
+              SizedBox(height: MediaQuery.of(ctx).size.height * 0.02),
+              Text(
+                'User code',
+                style: AppTextStyles.bodySmall(color: AppTheme.createProfileTitleColor),
+              ),
+              SizedBox(height: MediaQuery.of(ctx).size.height * 0.01),
+              TextField(
+                controller: usercodeController,
+                decoration: InputDecoration(
+                  hintText: 'e.g. 1111',
+                  hintStyle: AppTextStyles.body(color: AppTheme.createProfileHintColor),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                keyboardType: TextInputType.number,
+                obscureText: true,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'Cancel',
+              style: AppTextStyles.body(color: AppTheme.createProfileHintColor),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              final codeSlot = codeSlotController.text.trim();
+              final usercode = usercodeController.text.trim();
+              if (codeSlot.isEmpty || usercode.isEmpty) return;
+              Navigator.of(ctx).pop(<String, dynamic>{
+                'code_slot': codeSlot,
+                'usercode': usercode,
+              });
+            },
+            child: Text(
+              'OK',
+              style: AppTextStyles.body(color: AppTheme.splashButtonBackgroundColor),
+            ),
+          ),
+        ],
+      ),
+    );
+    codeSlotController.dispose();
+    usercodeController.dispose();
+    return result;
+  }
+
+  /// Shows a dialog to collect code_slot for clear_lock_usercode. Returns params map or null if cancelled.
+  Future<Map<String, dynamic>?> _showClearLockUsercodeParamDialog(
+    BuildContext context, {
+    String? initialCodeSlot,
+  }) async {
+    final codeSlotController = TextEditingController(text: initialCodeSlot ?? '');
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.backgroundWhite,
+        title: Text(
+          'Clear user code',
+          style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Code slot',
+                style: AppTextStyles.bodySmall(color: AppTheme.createProfileTitleColor),
+              ),
+              SizedBox(height: MediaQuery.of(ctx).size.height * 0.01),
+              TextField(
+                controller: codeSlotController,
+                decoration: InputDecoration(
+                  hintText: 'e.g. 1 or 1111',
+                  hintStyle: AppTextStyles.body(color: AppTheme.createProfileHintColor),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                keyboardType: TextInputType.number,
+                autofocus: true,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'Cancel',
+              style: AppTextStyles.body(color: AppTheme.createProfileHintColor),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              final codeSlot = codeSlotController.text.trim();
+              if (codeSlot.isEmpty) return;
+              Navigator.of(ctx).pop(<String, dynamic>{'code_slot': codeSlot});
+            },
+            child: Text(
+              'OK',
+              style: AppTextStyles.body(color: AppTheme.splashButtonBackgroundColor),
+            ),
+          ),
+        ],
+      ),
+    );
+    codeSlotController.dispose();
+    return result;
+  }
+
   /// Show action selection dialog
   /// [actionKey] must be primaryEntityId for this device so selection is stored per-entity.
   void _showActionSelectionDialog(
@@ -1634,10 +1810,43 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
             ...uniqueActions.map((action) {
               final isSelected = _selectedActions[actionKey] == action;
               return GestureDetector(
-              onTap: () {
+              onTap: () async {
+                // Actions that need extra params: show dialog first
+                if (action == 'set_lock_usercode') {
+                  final existing = deviceState.actionParams;
+                  final params = await _showSetLockUsercodeParamDialog(
+                    context,
+                    initialCodeSlot: existing?['code_slot']?.toString(),
+                    initialUsercode: existing?['usercode']?.toString(),
+                  );
+                  if (params == null || !mounted) return;
+                  setState(() {
+                    _selectedActions[actionKey] = action;
+                    deviceState.actionType = action;
+                    deviceState.actionParams = params;
+                  });
+                  if (context.mounted) Navigator.pop(context);
+                  return;
+                }
+                if (action == 'clear_lock_usercode') {
+                  final existing = deviceState.actionParams;
+                  final params = await _showClearLockUsercodeParamDialog(
+                    context,
+                    initialCodeSlot: existing?['code_slot']?.toString(),
+                  );
+                  if (params == null || !mounted) return;
+                  setState(() {
+                    _selectedActions[actionKey] = action;
+                    deviceState.actionType = action;
+                    deviceState.actionParams = params;
+                  });
+                  if (context.mounted) Navigator.pop(context);
+                  return;
+                }
                 setState(() {
                   _selectedActions[actionKey] = action;
                   deviceState.actionType = action; // Store action type in device state
+                  deviceState.actionParams = null; // Clear params when switching to another action
                   if (kDebugMode) {
                     debugPrint(
                       'ActionsScreen action selected: actionKey=$actionKey action=$action '
@@ -1668,7 +1877,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                     }
                   }
                 });
-                Navigator.pop(context);
+                if (context.mounted) Navigator.pop(context);
               },
                 child: Container(
                   padding: EdgeInsets.symmetric(
