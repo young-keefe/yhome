@@ -2603,6 +2603,16 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
     return result;
   }
 
+  /// Build display label (title-case) with optional required asterisk for form fields.
+  String _fieldDisplayLabel(dynamic f, String name) {
+    final label = (f['name'] as String?)?.replaceAll('_', ' ') ?? name;
+    final base = name == 'refresh_all_values'
+        ? 'Refresh all'
+        : label.split(' ').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1).toLowerCase()).join(' ');
+    final required = f is Map && (f['required'] == true || f['required'] == 'true');
+    return required ? '$base*' : base;
+  }
+
   @override
   Widget build(BuildContext context) {
     final children = <Widget>[];
@@ -2611,12 +2621,8 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
       final name = f['name'] as String?;
       if (name == null) continue;
       final type = (f['type'] as String?)?.toLowerCase();
-      final label = (f['name'] as String?)?.replaceAll('_', ' ') ?? name;
+      final displayLabel = _fieldDisplayLabel(f, name);
       if (type == 'boolean') {
-        // Friendly label: "refresh_all_values" -> "Refresh all"; others title-case
-        final displayLabel = name == 'refresh_all_values'
-            ? 'Refresh all'
-            : label.split(' ').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1).toLowerCase()).join(' ');
         children.add(Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -2631,8 +2637,6 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
       } else if (_isSelectField(f)) {
         final options = _getSelectOptions(f);
         if (options.isNotEmpty) {
-          // Select/enum: show radio list (e.g. Disable / Enable, Lock Direction)
-          final displayLabel = label.split(' ').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1).toLowerCase()).join(' ');
           children.add(Text(displayLabel, style: Theme.of(context).textTheme.titleSmall));
           children.add(const SizedBox(height: 8));
           for (final opt in options) {
@@ -2644,10 +2648,9 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
             ));
           }
         } else {
-          // Select type but no options parsed: show text field so user can enter value
           children.add(TextField(
             controller: _controllers[name],
-            decoration: InputDecoration(labelText: label),
+            decoration: InputDecoration(labelText: displayLabel),
           ));
         }
         children.add(const SizedBox(height: 16));
@@ -2660,7 +2663,6 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
         final divisions = step != null && step > 0
             ? ((maxV - minV) / step).round().clamp(1, 500)
             : (maxV - minV).abs() > 0 ? (maxV - minV).round().clamp(1, 500) : 1;
-        final displayLabel = label.split(' ').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1).toLowerCase()).join(' ');
         children.add(Text(displayLabel, style: Theme.of(context).textTheme.titleSmall));
         children.add(const SizedBox(height: 8));
         children.add(Row(
@@ -2685,7 +2687,7 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
       } else {
         children.add(TextField(
           controller: _controllers[name],
-          decoration: InputDecoration(labelText: label),
+          decoration: InputDecoration(labelText: displayLabel),
           keyboardType: type == 'integer' || type == 'number' ? TextInputType.number : null,
         ));
         children.add(const SizedBox(height: 16));
@@ -2693,11 +2695,16 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
     }
     return AlertDialog(
       title: const Text('Action parameters'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
+      content: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.65,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
         ),
       ),
       actions: [
