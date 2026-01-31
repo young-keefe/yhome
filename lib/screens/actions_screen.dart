@@ -2356,8 +2356,26 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
   /// For select/enum fields: field name -> selected value (payload value, not label).
   final Map<String, String?> _selectValues = {};
 
-  /// Returns options for a select field: list of (value, label).
-  /// Handles: options/values/value_options as List or Map (e.g. {"0": "Disable", "1": "Enable"}).
+  /// Friendly display label when API only gives numeric value (payload stays numeric).
+  static String _friendlyLabelForValue(String value) {
+    final n = int.tryParse(value);
+    if (n == null) return value;
+    switch (n) {
+      case 0: return 'Disable';
+      case 1: return 'Enable';
+      default: return 'Option $n';
+    }
+  }
+
+  /// Returns true if [label] is numeric or same as [value] (so we should use friendly label).
+  static bool _isNumericOrSameLabel(String? label, String value) {
+    if (label == null || label.isEmpty) return true;
+    if (label == value) return true;
+    return int.tryParse(label) != null;
+  }
+
+  /// Returns options for a select field: list of (value, displayLabel).
+  /// Handles: options/values/value_options as List or Map. Uses friendly labels (Disable/Enable/Option N) when API gives only numbers.
   static List<MapEntry<String, String>> _getSelectOptions(dynamic field) {
     if (field is! Map) return [];
     final options = field['options'] ?? field['values'] ?? field['value_options'];
@@ -2366,8 +2384,11 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
     if (options is Map) {
       for (final e in options.entries) {
         final value = e.key?.toString();
-        final label = e.value?.toString() ?? value ?? '';
-        if (value != null && value.isNotEmpty) list.add(MapEntry(value, label));
+        final rawLabel = e.value?.toString() ?? value ?? '';
+        if (value != null && value.isNotEmpty) {
+          final label = _isNumericOrSameLabel(rawLabel, value) ? _friendlyLabelForValue(value) : rawLabel;
+          list.add(MapEntry(value, label));
+        }
       }
       return list;
     }
@@ -2375,13 +2396,22 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
       for (final o in options) {
         if (o is Map) {
           final v = o['value']?.toString() ?? o['id']?.toString();
-          final l = o['label']?.toString() ?? o['name']?.toString() ?? v ?? '';
-          if (v != null) list.add(MapEntry(v, l));
+          final rawL = o['label']?.toString() ?? o['name']?.toString() ?? v ?? '';
+          if (v != null) {
+            final label = _isNumericOrSameLabel(rawL, v) ? _friendlyLabelForValue(v) : rawL;
+            list.add(MapEntry(v, label));
+          }
         } else if (o is List && o.length >= 2) {
-          // [display, value] format used by some HA schemas
-          list.add(MapEntry(o[1].toString(), o[0].toString()));
+          final v = o[1].toString();
+          final rawL = o[0].toString();
+          final label = _isNumericOrSameLabel(rawL, v) ? _friendlyLabelForValue(v) : rawL;
+          list.add(MapEntry(v, label));
         } else if (o is String) {
-          list.add(MapEntry(o, o));
+          final label = _friendlyLabelForValue(o);
+          list.add(MapEntry(o, label));
+        } else if (o is int || o is num) {
+          final v = o.toString();
+          list.add(MapEntry(v, _friendlyLabelForValue(v)));
         }
       }
       return list;
@@ -2451,7 +2481,10 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
         final options = _getSelectOptions(f);
         if (options.isNotEmpty) {
           final selected = _selectValues[name];
-          if (selected != null) result[name] = selected;
+          if (selected != null) {
+            // Send number in payload when value is numeric (e.g. set_config_parameter value: 1)
+            result[name] = int.tryParse(selected) ?? selected;
+          }
         } else {
           final text = _controllers[name]?.text?.trim() ?? '';
           result[name] = text.isEmpty ? null : text;
