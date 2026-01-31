@@ -2558,11 +2558,7 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
           final label = _isNumericOrSameLabel(rawL, v) ? _friendlyLabelForValue(numericKey) : rawL;
           list.add(MapEntry(numericKey, label));
         } else if (o is List && o.length >= 2) {
-          final v = o[1].toString();
-          final rawL = o[0].toString();
-          final numericKey = _normalizeSelectValueToNumeric(v, i);
-          final label = _isNumericOrSameLabel(rawL, v) ? _friendlyLabelForValue(numericKey) : rawL;
-          list.add(MapEntry(numericKey, label));
+          list.add(MapEntry(o[0].toString(), o[1]));
         } else if (o is String) {
           final numericKey = _normalizeSelectValueToNumeric(o, i);
           final label = int.tryParse(o) != null ? _friendlyLabelForValue(o) : o;
