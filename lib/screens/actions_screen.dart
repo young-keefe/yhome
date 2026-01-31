@@ -2437,8 +2437,8 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
     final type = (field['type'] as String?)?.toLowerCase();
     if (type != 'number' && type != 'integer') return false;
     final name = field['name'] as String?;
-    final minN = _rangeMin(f);
-    final maxN = _rangeMax(f);
+    final minN = _rangeMin(field);
+    final maxN = _rangeMax(field);
     if (minN != null && maxN != null && maxN > minN) return true;
     // No min/max in schema: use slider for "value" (e.g. config parameter value, Motor resistance)
     if (name == 'value') return true;
