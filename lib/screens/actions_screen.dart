@@ -102,8 +102,11 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
   // Store fetched device automation actions for each device
   final Map<String, List<String>> _deviceAutomationActions = {};
 
-  /// Which devices are included in the automation (checkbox checked). Key = device.id, value = true to include. Absent = included.
+  /// Which devices are included in the automation (checkbox checked). Key = device.id, value = true to include. Absent = not included (default unchecked).
   final Map<String, bool> _deviceIncluded = {};
+
+  /// True only after all device actions have been fetched; show loader until then so selection never shows empty.
+  bool _actionsFetchComplete = false;
 
   @override
   void initState() {
@@ -112,13 +115,18 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
       AppTheme.updateStatusBarStyle();
 
       final viewModel = Provider.of<SelectDevicesViewModel>(context, listen: false);
-      viewModel.fetchEntities().then((_) {
+      viewModel.fetchEntities().then((_) async {
         if (!mounted) return;
         if (widget.isEditMode && widget.editAutomationId != null) {
           _loadExistingActions();
         }
-        // Pre-fetch device automation actions for every device we show (so each device has actions when tapped)
-        _prefetchDeviceAutomationActions();
+        // Pre-fetch device automation actions for all devices; show loader until done so action selection never shows empty
+        await _prefetchDeviceAutomationActions();
+        if (mounted) {
+          setState(() {
+            _actionsFetchComplete = true;
+          });
+        }
       });
     });
   }
@@ -628,6 +636,27 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           );
         }
 
+        // Show loader until all device actions are fetched so action selection never shows empty
+        if (!_actionsFetchComplete) {
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(
+                  color: AppTheme.splashButtonBackgroundColor,
+                ),
+                SizedBox(height: screenHeight * 0.02),
+                Text(
+                  'Loading actions for devices...',
+                  style: AppTextStyles.bodySmall(
+                    color: AppTheme.createProfileHintColor,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
         // Get devices: show only selected devices when user came from trigger screen, else all devices
         final allDevices = viewModel.devices;
         final devices = widget.selectedDevices.isNotEmpty
@@ -911,10 +940,10 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   SizedBox(
                     width: screenWidth * 0.08,
                     child: Checkbox(
-                      value: _deviceIncluded[device.id] ?? true,
+                      value: _deviceIncluded[device.id] ?? false,
                       onChanged: (value) {
                         setState(() {
-                          _deviceIncluded[device.id] = value ?? true;
+                          _deviceIncluded[device.id] = value ?? false;
                         });
                       },
                       activeColor: AppTheme.splashButtonBackgroundColor,
@@ -1799,7 +1828,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                 final deviceStatesList = _deviceStatesMap.values
                     .where((deviceState) =>
                         deviceState.deviceId != null &&
-                        (_deviceIncluded[deviceState.deviceId!] ?? true))
+                        (_deviceIncluded[deviceState.deviceId!] ?? false))
                     .map((deviceState) {
                   // Set the action type from selected actions
                   final selectedAction = _selectedActions[deviceState.id];
