@@ -637,11 +637,12 @@ class _AutomationDetailsScreenContentState
           }
           
           // Build action in device automation action format using remote entity
-          // API format: device_id, domain, entity_id (registry UUID), type — no "action" key
+          // API format: platform + device_id, domain, entity_id, type
           final action = {
-            'type': normalizedActionType,
+            'platform': 'device',
+            'type': normalizedActionType.toString(),
             'device_id': deviceId,
-            'entity_id': remoteEntityRegistryId, // Remote entity registry ID (UUID format)
+            'entity_id': remoteEntityRegistryId,
             'domain': 'remote',
           };
           actions.add(action);
@@ -686,11 +687,12 @@ class _AutomationDetailsScreenContentState
         final selectedActionData = deviceState.selectedActionData;
         final isZwaveOrDeviceAction = (domain == 'lock' || domain == 'zwave_js') && deviceId.isNotEmpty;
         if (isZwaveOrDeviceAction && selectedActionData != null && selectedActionData.isNotEmpty) {
-          final actionTypeStr = (selectedActionData['type'] ?? 'set_config_parameter').toString();
-          final actionDomain = (selectedActionData['domain'] ?? 'zwave_js').toString();
+          final actionTypeStr = (selectedActionData['type'] ?? 'set_config_parameter').toString().trim();
+          final actionDomain = (selectedActionData['domain'] ?? 'zwave_js').toString().trim();
 
-          // Base payload: device_id, domain, type only
+          // Base payload: platform + device_id, domain, type (API expects platform: "device" for device actions)
           final action = <String, dynamic>{
+            'platform': 'device',
             'device_id': deviceId,
             'domain': actionDomain,
             'type': actionTypeStr,
@@ -766,22 +768,18 @@ class _AutomationDetailsScreenContentState
             }
           }
 
-          // User params: value, code_slot, usercode (only when present)
+          // User params: only known keys (value, code_slot, usercode) to avoid sending invalid keys to API
           final params = deviceState.actionParams;
           if (params != null) {
-            for (final e in params.entries) {
-              if (e.key == 'type' || e.key == 'domain' || e.key == 'device_id') continue;
-              if (e.value == null) continue;
-              if (e.key == 'value') {
-                final n = e.value is num ? e.value as num : (int.tryParse(e.value.toString()) ?? double.tryParse(e.value.toString()));
-                if (n != null) action['value'] = n;
-              } else if (e.key == 'code_slot' || e.key == 'usercode') {
-                final s = e.value.toString();
-                if (s.isNotEmpty) action[e.key] = s;
-              } else {
-                action[e.key] = e.value;
-              }
+            if (params.containsKey('value') && params['value'] != null) {
+              final v = params['value'];
+              final n = v is num ? v : (int.tryParse(v.toString()) ?? double.tryParse(v.toString()));
+              if (n != null) action['value'] = n;
             }
+            final codeSlot = params['code_slot']?.toString();
+            if (codeSlot != null && codeSlot.isNotEmpty) action['code_slot'] = codeSlot;
+            final usercode = params['usercode']?.toString();
+            if (usercode != null && usercode.isNotEmpty) action['usercode'] = usercode;
           }
           if (actionTypeStr == 'set_config_parameter' && !action.containsKey('value')) {
             action['value'] = 0;
@@ -796,6 +794,7 @@ class _AutomationDetailsScreenContentState
             (domain == 'zwave_js' || !lockOnlyTypes.contains(actionType));
         if (isZwaveLockNonLock) {
           final action = <String, dynamic>{
+            'platform': 'device',
             'device_id': deviceId,
             'domain': 'zwave_js',
             'type': actionType.toString(),
@@ -879,12 +878,12 @@ class _AutomationDetailsScreenContentState
         }
         // For other action types, keep as-is (e.g., 'toggle')
 
-        // Build action in device automation action format (no "action" key — API rejects extra keys)
-        // API expects 'type' to be a string
+        // Build action in device automation action format (platform + device_id, domain, entity_id, type)
         final action = {
+          'platform': 'device',
           'type': normalizedActionType.toString(),
           'device_id': deviceId,
-          'entity_id': entityRegistryId, // Entity registry ID (UUID format)
+          'entity_id': entityRegistryId,
           'domain': domain.toString(),
         };
         actions.add(action);

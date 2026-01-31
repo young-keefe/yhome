@@ -941,7 +941,7 @@ class AutomateViewModel extends ChangeNotifier {
         'id': automationId,
         'alias': alias,
         'triggers': trigger, // API expects 'triggers' (plural)
-        'actions': action, // API expects 'actions' (plural)
+        'actions': action.map((a) => _sanitizeAutomationAction(Map<String, dynamic>.from(a))).toList(),
         'mode': mode,
       };
 
@@ -1018,6 +1018,59 @@ class AutomateViewModel extends ChangeNotifier {
     }
   }
 
+  /// Sanitize a single automation action so the API accepts it.
+  /// Device actions: ensure platform, coerce types, only keep whitelisted keys.
+  /// Other actions: coerce type to string.
+  static Map<String, dynamic> _sanitizeAutomationAction(Map<String, dynamic> a) {
+    final hasDeviceId = a.containsKey('device_id') && a['device_id'] != null && a['device_id'].toString().isNotEmpty;
+    final hasDomain = a.containsKey('domain') && a['domain'] != null;
+    final hasType = a.containsKey('type') && a['type'] != null;
+    if (hasDeviceId && hasDomain && hasType) {
+      // Device action: only whitelisted keys, correct types
+      final out = <String, dynamic>{};
+      out['platform'] = (a['platform']?.toString().trim().isNotEmpty == true) ? a['platform'].toString().trim() : 'device';
+      out['device_id'] = a['device_id'].toString();
+      out['domain'] = a['domain'].toString().trim();
+      out['type'] = a['type'].toString().trim();
+      if (a.containsKey('entity_id') && a['entity_id'] != null && a['entity_id'].toString().isNotEmpty) {
+        out['entity_id'] = a['entity_id'].toString();
+      }
+      if (a.containsKey('endpoint')) {
+        final v = a['endpoint'];
+        out['endpoint'] = v is num ? v.toInt() : (int.tryParse(v?.toString() ?? '') ?? 0);
+      }
+      if (a.containsKey('parameter')) {
+        final v = a['parameter'];
+        out['parameter'] = v is num ? v.toInt() : (int.tryParse(v?.toString() ?? '') ?? 0);
+      }
+      if (a.containsKey('bitmask') && a['bitmask'] != null) {
+        final v = a['bitmask'];
+        out['bitmask'] = v is num ? v.toInt() : (int.tryParse(v.toString()) ?? 0);
+      }
+      if (a.containsKey('subtype') && a['subtype'] != null && a['subtype'].toString().trim().isNotEmpty) {
+        out['subtype'] = a['subtype'].toString().trim();
+      }
+      if (a.containsKey('value') && a['value'] != null) {
+        final v = a['value'];
+        final numVal = v is num ? v : (int.tryParse(v.toString()) ?? double.tryParse(v.toString()));
+        if (numVal != null) out['value'] = numVal;
+      }
+      if (a.containsKey('code_slot') && a['code_slot'] != null && a['code_slot'].toString().isNotEmpty) {
+        out['code_slot'] = a['code_slot'].toString();
+      }
+      if (a.containsKey('usercode') && a['usercode'] != null && a['usercode'].toString().isNotEmpty) {
+        out['usercode'] = a['usercode'].toString();
+      }
+      return out;
+    }
+    // Non-device action: coerce type to string, pass through
+    final map = Map<String, dynamic>.from(a);
+    if (map.containsKey('type') && map['type'] != null) {
+      map['type'] = map['type'].toString().trim();
+    }
+    return map;
+  }
+
   /// Update an existing automation on the server
   Future<Map<String, dynamic>?> updateAutomationOnServer(
     String automationId, {
@@ -1044,14 +1097,10 @@ class AutomateViewModel extends ChangeNotifier {
         current['triggers'] = trigger; // API expects 'triggers' (plural)
       }
       if (action != null) {
-        // API expects each action's 'type' to be a string; coerce to avoid "not a valid value for dictionary value @ data['type']"
+        // Sanitize actions so API accepts them: device actions need platform + correct types; only whitelisted keys
         final sanitized = <Map<String, dynamic>>[];
         for (final a in action) {
-          final map = Map<String, dynamic>.from(a);
-          if (map.containsKey('type') && map['type'] != null) {
-            map['type'] = map['type'].toString();
-          }
-          sanitized.add(map);
+          sanitized.add(_sanitizeAutomationAction(Map<String, dynamic>.from(a)));
         }
         current['actions'] = sanitized; // API expects 'actions' (plural)
       }
