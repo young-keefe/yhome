@@ -478,7 +478,15 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           '_selectedActions=$_selectedActions',
         );
       }
-      
+
+      // Pre-check devices that have actions in the existing automation
+      for (final deviceState in _deviceStatesMap.values) {
+        final id = deviceState.deviceId;
+        if (id != null && id.isNotEmpty) {
+          _deviceIncluded[id] = true;
+        }
+      }
+
       setState(() {});
     } catch (e) {
       // Error loading existing actions
