@@ -687,12 +687,13 @@ class _AutomationDetailsScreenContentState
         final isZwaveOrDeviceAction = (domain == 'lock' || domain == 'zwave_js') && deviceId.isNotEmpty;
         if (isZwaveOrDeviceAction && selectedActionData != null && selectedActionData.isNotEmpty) {
           final actionTypeStr = (selectedActionData['type'] ?? 'set_config_parameter').toString();
+          final actionDomain = (selectedActionData['domain'] ?? 'zwave_js').toString();
 
           // set_lock_usercode / clear_lock_usercode: payload only device_id, domain, entity_id, type, code_slot, usercode (no endpoint, parameter, bitmask, subtype)
           if (actionTypeStr == 'set_lock_usercode' || actionTypeStr == 'clear_lock_usercode') {
             final action = <String, dynamic>{
               'device_id': deviceId,
-              'domain': 'zwave_js',
+              'domain': actionDomain,
               'type': actionTypeStr,
             };
             String? entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
@@ -727,10 +728,40 @@ class _AutomationDetailsScreenContentState
             continue;
           }
 
+          // lock / unlock / open: minimal payload (device_id, domain, entity_id, type); use domain from action e.g. "lock"
+          if (actionTypeStr == 'lock' || actionTypeStr == 'unlock' || actionTypeStr == 'open') {
+            final action = <String, dynamic>{
+              'device_id': deviceId,
+              'domain': actionDomain,
+              'type': actionTypeStr,
+            };
+            String? entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
+            if (entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
+              if (selectDevicesViewModel != null) {
+                final deviceEntities = selectDevicesViewModel.getEntitiesForDevice(deviceId);
+                final entityIdToMatch = deviceState.entityId ?? '';
+                for (var e in deviceEntities) {
+                  if ((e['ei']?.toString() ?? '') == entityIdToMatch) {
+                    final regId = e['id']?.toString();
+                    if (regId != null && regId.isNotEmpty && !regId.contains('.')) {
+                      entityRegistryId = regId;
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+            if (entityRegistryId != null && entityRegistryId.isNotEmpty && !entityRegistryId.contains('.')) {
+              action['entity_id'] = entityRegistryId;
+            }
+            actions.add(action);
+            continue;
+          }
+
           // set_config_parameter / set_value / others: include endpoint, parameter, subtype, value; bitmask only when required (present and non-null)
           final action = <String, dynamic>{
             'device_id': deviceId,
-            'domain': 'zwave_js',
+            'domain': actionDomain,
             'type': actionTypeStr,
           };
           if (selectedActionData.containsKey('endpoint')) {
