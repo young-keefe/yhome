@@ -1056,7 +1056,11 @@ class AutomateViewModel extends ChangeNotifier {
       }
       if (a.containsKey('bitmask')) {
         final v = a['bitmask'];
+        if (v != null) {
         out['bitmask'] = v is num ? v.toInt() : (int.tryParse(v.toString()) ?? 0);
+        }else{
+          out['bitmask'] = null;
+        }
       }
       if (a.containsKey('subtype') && a['subtype'] != null && a['subtype'].toString().trim().isNotEmpty) {
         out['subtype'] = a['subtype'].toString().trim();
