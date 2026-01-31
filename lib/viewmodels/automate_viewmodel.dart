@@ -955,8 +955,19 @@ class AutomateViewModel extends ChangeNotifier {
         data['initial_state'] = initialState;
       }
 
+      final body = jsonEncode(data);
+      if (kDebugMode) {
+        debugPrint('AutomateViewModel createAutomationOnServer payload: $body');
+        final actions = data['actions'] as List?;
+        if (actions != null) {
+          for (var i = 0; i < actions.length; i++) {
+            debugPrint('AutomateViewModel createAutomationOnServer actions[$i]: ${actions[i]}');
+          }
+        }
+      }
+
       final response = await http
-          .post(url, headers: headers, body: jsonEncode(data))
+          .post(url, headers: headers, body: body)
           .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {
@@ -1132,8 +1143,19 @@ class AutomateViewModel extends ChangeNotifier {
         'Content-Type': 'application/json',
       };
 
+      final body = jsonEncode(current);
+      if (kDebugMode) {
+        debugPrint('AutomateViewModel updateAutomationOnServer payload: $body');
+        final actions = current['actions'] as List?;
+        if (actions != null) {
+          for (var i = 0; i < actions.length; i++) {
+            debugPrint('AutomateViewModel updateAutomationOnServer actions[$i]: ${actions[i]}');
+          }
+        }
+      }
+
       final response = await http
-          .post(url, headers: headers, body: jsonEncode(current))
+          .post(url, headers: headers, body: body)
           .timeout(const Duration(seconds: 30));
 
       if (response.statusCode == 200) {

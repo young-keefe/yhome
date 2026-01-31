@@ -577,11 +577,11 @@ class _AutomationDetailsScreenContentState
     );
   }
 
-  /// Convert DeviceStateItem list to Home Assistant actions format
-  /// Uses device automation action format for supported domains (remote, light, switch, fan, cover, etc.)
-  /// Uses service call format only for media_player (which doesn't support device automation actions)
-  /// Device action format: { 'type': 'toggle', 'device_id': '...', 'entity_id': 'registry_id', 'domain': 'remote' }
-  /// Service call format: { 'service': 'media_player.turn_on', 'target': { 'entity_id': 'media_player.xxx' } }
+  /// Convert DeviceStateItem list to Home Assistant actions format.
+  /// Device actions follow frontend device_automation.ts (DeviceAutomation) and script.ts (DeviceAction):
+  /// platform, device_id, domain, type; entity_id/subtype/endpoint/parameter/bitmask when present.
+  /// No action-type-specific branches (e.g. ping, set_config_parameter); payload is built from selectedActionData.
+  /// Service call format only for media_player: { 'service': '...', 'target': { 'entity_id': '...' } }
   List<Map<String, dynamic>> _convertDeviceStatesToActions(
     List<DeviceStateItem>? deviceStates,
   ) {
@@ -683,14 +683,17 @@ class _AutomationDetailsScreenContentState
         };
         actions.add(action);
       } else {
-        // Z-Wave / device automation: build payload from selectedActionData — only include keys that exist (no subtype/endpoint/parameter when not present)
+        // Device automation (frontend device_automation.ts / script.ts DeviceAction): build payload generically from selectedActionData.
+        // No action-type-specific branches: include only keys present in the action; entity_id only when action has it.
         final selectedActionData = deviceState.selectedActionData;
-        final isZwaveOrDeviceAction = (domain == 'lock' || domain == 'zwave_js') && deviceId.isNotEmpty;
-        if (isZwaveOrDeviceAction && selectedActionData != null && selectedActionData.isNotEmpty) {
-          final actionTypeStr = (selectedActionData['type'] ?? 'set_config_parameter').toString().trim();
-          final actionDomain = (selectedActionData['domain'] ?? 'zwave_js').toString().trim();
-
-          // Base payload: platform + device_id, domain, type (API expects platform: "device" for device actions)
+        final hasDeviceAction = deviceId.isNotEmpty &&
+            selectedActionData != null &&
+            selectedActionData.isNotEmpty &&
+            selectedActionData.containsKey('type') &&
+            selectedActionData.containsKey('domain');
+        if (hasDeviceAction) {
+          final actionDomain = (selectedActionData['domain'] ?? '').toString().trim();
+          final actionTypeStr = (selectedActionData['type'] ?? '').toString().trim();
           final action = <String, dynamic>{
             'platform': 'device',
             'device_id': deviceId,
@@ -698,33 +701,15 @@ class _AutomationDetailsScreenContentState
             'type': actionTypeStr,
           };
 
-          // ping: no entity_id, no optional keys
-          if (actionTypeStr == 'ping') {
-            actions.add(action);
-            continue;
-          }
-
-          // entity_id: required for lock, unlock, open, set_lock_usercode, clear_lock_usercode, refresh_value, etc. (not for ping, set_config_parameter, set_value)
-          final needsEntityId = actionTypeStr != 'set_config_parameter' && actionTypeStr != 'set_value';
-          if (needsEntityId) {
+          // entity_id: only when selectedActionData has entity_id (API returns it for actions that need it)
+          if (selectedActionData.containsKey('entity_id') && selectedActionData['entity_id'] != null) {
             String? entityRegistryId = selectedActionData['entity_id']?.toString();
-            if (entityRegistryId == null || entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
-              entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
-            }
-            if (entityRegistryId?.isEmpty ?? true || (entityRegistryId?.contains('.') ?? false)) {
-              if (selectDevicesViewModel != null) {
-                final entityIdToMatch = deviceState.entityId ?? '';
-                for (final e in selectDevicesViewModel.getEntitiesForDevice(deviceId)) {
-                  if ((e['ei']?.toString() ?? '') == entityIdToMatch) {
-                    final regId = e['id']?.toString();
-                    if (regId != null && regId.isNotEmpty && !regId.contains('.')) {
-                      entityRegistryId = regId;
-                      break;
-                    }
-                  }
-                }
-                if (entityRegistryId?.isEmpty ?? true || (entityRegistryId?.contains('.') ?? false)) {
-                  for (final e in selectDevicesViewModel.getAllEntitiesForDevice(deviceId)) {
+            if (entityRegistryId != null && entityRegistryId.isNotEmpty) {
+              if (entityRegistryId.contains('.')) {
+                entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? entityRegistryId;
+                if (entityRegistryId.contains('.') && selectDevicesViewModel != null) {
+                  final entityIdToMatch = entityRegistryId;
+                  for (final e in selectDevicesViewModel.getEntitiesForDevice(deviceId)) {
                     if ((e['ei']?.toString() ?? '') == entityIdToMatch) {
                       final regId = e['id']?.toString();
                       if (regId != null && regId.isNotEmpty && !regId.contains('.')) {
@@ -733,42 +718,47 @@ class _AutomationDetailsScreenContentState
                       }
                     }
                   }
+                  if (entityRegistryId.contains('.')) {
+                    for (final e in selectDevicesViewModel.getAllEntitiesForDevice(deviceId)) {
+                      if ((e['ei']?.toString() ?? '') == entityIdToMatch) {
+                        final regId = e['id']?.toString();
+                        if (regId != null && regId.isNotEmpty && !regId.contains('.')) {
+                          entityRegistryId = regId;
+                          break;
+                        }
+                      }
+                    }
+                  }
                 }
               }
+              if (entityRegistryId != null && entityRegistryId.isNotEmpty) {
+                action['entity_id'] = entityRegistryId;
+              }
             }
-            if (entityRegistryId != null && entityRegistryId.isNotEmpty) {
-              action['entity_id'] = entityRegistryId;
-            }
-            // Fallback: always send entity_id when required and we have a full entity id (e.g. lock.xxx)
             if (!action.containsKey('entity_id')) {
-              final fallback = deviceState.entityId ?? '';
+              final fallback = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
               if (fallback.isNotEmpty) action['entity_id'] = fallback;
             }
           }
 
-          // Optional keys from selectedActionData only when present (do not send subtype/endpoint/parameter/bitmask when not in action)
+          // Optional keys from selectedActionData (device_automation identifiers + extra)
           if (selectedActionData.containsKey('endpoint')) {
             final v = selectedActionData['endpoint'];
-            action['endpoint'] = v is num ? v : (int.tryParse(v?.toString() ?? '') ?? 0);
+            action['endpoint'] = v is num ? v.toInt() : (int.tryParse(v?.toString() ?? '') ?? 0);
           }
           if (selectedActionData.containsKey('parameter')) {
             final v = selectedActionData['parameter'];
-            action['parameter'] = v is num ? v : (int.tryParse(v?.toString() ?? '') ?? 0);
+            action['parameter'] = v is num ? v.toInt() : (int.tryParse(v?.toString() ?? '') ?? 0);
           }
-          if (selectedActionData.containsKey('bitmask')) {
+          if (selectedActionData.containsKey('bitmask') && selectedActionData['bitmask'] != null) {
             final v = selectedActionData['bitmask'];
-            if (v != null) {
-              action['bitmask'] = v is num ? v : int.tryParse(v.toString());
-            }
+            action['bitmask'] = v is num ? v.toInt() : (int.tryParse(v.toString()) ?? 0);
           }
-          if (selectedActionData.containsKey('subtype')) {
-            final v = selectedActionData['subtype'];
-            if (v != null && v.toString().isNotEmpty) {
-              action['subtype'] = v.toString();
-            }
+          if (selectedActionData.containsKey('subtype') && selectedActionData['subtype'] != null && selectedActionData['subtype'].toString().isNotEmpty) {
+            action['subtype'] = selectedActionData['subtype'].toString().trim();
           }
 
-          // User params: only known keys (value, code_slot, usercode) to avoid sending invalid keys to API
+          // User params from capabilities/extra_fields (value, code_slot, usercode, etc.)
           final params = deviceState.actionParams;
           if (params != null) {
             if (params.containsKey('value') && params['value'] != null) {
@@ -781,50 +771,48 @@ class _AutomationDetailsScreenContentState
             final usercode = params['usercode']?.toString();
             if (usercode != null && usercode.isNotEmpty) action['usercode'] = usercode;
           }
-          if (actionTypeStr == 'set_config_parameter' && !action.containsKey('value')) {
-            action['value'] = 0;
-          }
           actions.add(action);
           continue;
         }
-        // Fallback: legacy zwave_js handling when selectedActionData is null
-        const lockOnlyTypes = ['lock', 'open', 'unlock'];
-        final isZwaveLockNonLock = (domain == 'lock' || domain == 'zwave_js') &&
-            deviceId.isNotEmpty &&
-            (domain == 'zwave_js' || !lockOnlyTypes.contains(actionType));
-        if (isZwaveLockNonLock) {
+
+        // Fallback: no selectedActionData — build minimal device action from deviceState (legacy)
+        if (deviceId.isNotEmpty) {
           final action = <String, dynamic>{
             'platform': 'device',
             'device_id': deviceId,
-            'domain': 'zwave_js',
+            'domain': domain,
             'type': actionType.toString(),
           };
-          if (actionType == 'set_lock_usercode' || actionType == 'clear_lock_usercode') {
-            String entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
-            if (entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
-              if (selectDevicesViewModel != null) {
-                final deviceEntities = selectDevicesViewModel.getEntitiesForDevice(deviceId);
-                final entityIdToMatch = deviceState.entityId ?? '';
-                for (var e in deviceEntities) {
-                  if ((e['ei']?.toString() ?? '') == entityIdToMatch) {
-                    final regId = e['id']?.toString();
-                    if (regId != null && regId.isNotEmpty && !regId.contains('.')) {
-                      entityRegistryId = regId;
-                      break;
-                    }
+          String entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
+          if (entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
+            if (selectDevicesViewModel != null) {
+              final entityIdToMatch = deviceState.entityId ?? '';
+              for (var e in selectDevicesViewModel.getEntitiesForDevice(deviceId)) {
+                if ((e['ei']?.toString() ?? '') == entityIdToMatch) {
+                  final regId = e['id']?.toString();
+                  if (regId != null && regId.isNotEmpty && !regId.contains('.')) {
+                    entityRegistryId = regId;
+                    break;
                   }
                 }
               }
             }
-            if (entityRegistryId.isNotEmpty) action['entity_id'] = entityRegistryId;
-            final params = deviceState.actionParams;
-            if (params != null) {
-              final codeSlot = params['code_slot']?.toString();
-              if (codeSlot != null && codeSlot.isNotEmpty) action['code_slot'] = codeSlot;
-              if (actionType == 'set_lock_usercode') {
-                final usercode = params['usercode']?.toString();
-                if (usercode != null && usercode.isNotEmpty) action['usercode'] = usercode;
-              }
+          }
+          if (entityRegistryId.isEmpty) {
+            final fallback = deviceState.entityId ?? '';
+            if (fallback.isNotEmpty) entityRegistryId = fallback;
+          }
+          if (entityRegistryId.isNotEmpty) action['entity_id'] = entityRegistryId;
+          final params = deviceState.actionParams;
+          if (params != null) {
+            final codeSlot = params['code_slot']?.toString();
+            if (codeSlot != null && codeSlot.isNotEmpty) action['code_slot'] = codeSlot;
+            final usercode = params['usercode']?.toString();
+            if (usercode != null && usercode.isNotEmpty) action['usercode'] = usercode;
+            if (params.containsKey('value') && params['value'] != null) {
+              final v = params['value'];
+              final n = v is num ? v : (int.tryParse(v.toString()) ?? double.tryParse(v.toString()));
+              if (n != null) action['value'] = n;
             }
           }
           actions.add(action);
