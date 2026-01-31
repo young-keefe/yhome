@@ -2521,7 +2521,8 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
       return list;
     }
     if (options is List) {
-      for (final o in options) {
+      for (var i = 0; i < options.length; i++) {
+        final o = options[i];
         if (o is Map) {
           final v = o['value']?.toString() ?? o['id']?.toString();
           final rawL = o['label']?.toString() ?? o['name']?.toString() ?? v ?? '';
@@ -2535,8 +2536,13 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
           final label = _isNumericOrSameLabel(rawL, v) ? _friendlyLabelForValue(v) : rawL;
           list.add(MapEntry(v, label));
         } else if (o is String) {
-          final label = _friendlyLabelForValue(o);
-          list.add(MapEntry(o, label));
+          // Value (for payload) must be numeric when API gives only labels (e.g. "Enable", "Disable").
+          final isNumeric = int.tryParse(o) != null;
+          if (isNumeric) {
+            list.add(MapEntry(o, _friendlyLabelForValue(o)));
+          } else {
+            list.add(MapEntry(i.toString(), o)); // index = value (0, 1), o = display label
+          }
         } else if (o is int || o is num) {
           final v = o.toString();
           list.add(MapEntry(v, _friendlyLabelForValue(v)));
