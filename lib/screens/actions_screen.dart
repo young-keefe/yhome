@@ -1591,92 +1591,14 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     String? initialCodeSlot,
     String? initialUsercode,
   }) async {
-    final codeSlotController = TextEditingController(text: initialCodeSlot ?? '');
-    final usercodeController = TextEditingController(text: initialUsercode ?? '');
-    final result = await showDialog<Map<String, dynamic>>(
+    return showDialog<Map<String, dynamic>>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.backgroundWhite,
-        title: Text(
-          'Set user code',
-          style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Code slot',
-                style: AppTextStyles.bodySmall(color: AppTheme.createProfileTitleColor),
-              ),
-              SizedBox(height: MediaQuery.of(ctx).size.height * 0.01),
-              TextField(
-                controller: codeSlotController,
-                decoration: InputDecoration(
-                  hintText: 'e.g. 1 or 1111',
-                  hintStyle: AppTextStyles.body(color: AppTheme.createProfileHintColor),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                keyboardType: TextInputType.number,
-                autofocus: true,
-              ),
-              SizedBox(height: MediaQuery.of(ctx).size.height * 0.02),
-              Text(
-                'User code',
-                style: AppTextStyles.bodySmall(color: AppTheme.createProfileTitleColor),
-              ),
-              SizedBox(height: MediaQuery.of(ctx).size.height * 0.01),
-              TextField(
-                controller: usercodeController,
-                decoration: InputDecoration(
-                  hintText: 'e.g. 1111',
-                  hintStyle: AppTextStyles.body(color: AppTheme.createProfileHintColor),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                keyboardType: TextInputType.number,
-                obscureText: true,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(
-              'Cancel',
-              style: AppTextStyles.body(color: AppTheme.createProfileHintColor),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              final codeSlot = codeSlotController.text.trim();
-              final usercode = usercodeController.text.trim();
-              if (codeSlot.isEmpty || usercode.isEmpty) return;
-              Navigator.of(ctx).pop(<String, dynamic>{
-                'code_slot': codeSlot,
-                'usercode': usercode,
-              });
-            },
-            child: Text(
-              'OK',
-              style: AppTextStyles.body(color: AppTheme.splashButtonBackgroundColor),
-            ),
-          ),
-        ],
+      builder: (ctx) => _SetLockUsercodeDialog(
+        initialCodeSlot: initialCodeSlot,
+        initialUsercode: initialUsercode,
       ),
     );
-    // Defer dispose until after the dialog route is fully closed to avoid "used after being disposed"
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      codeSlotController.dispose();
-      usercodeController.dispose();
-    });
-    return result;
   }
 
   /// Shows a dialog to collect code_slot for clear_lock_usercode. Returns params map or null if cancelled.
@@ -1684,68 +1606,11 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     BuildContext context, {
     String? initialCodeSlot,
   }) async {
-    final codeSlotController = TextEditingController(text: initialCodeSlot ?? '');
-    final result = await showDialog<Map<String, dynamic>>(
+    return showDialog<Map<String, dynamic>>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.backgroundWhite,
-        title: Text(
-          'Clear user code',
-          style: AppTextStyles.h4(color: AppTheme.createProfileTitleColor),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Code slot',
-                style: AppTextStyles.bodySmall(color: AppTheme.createProfileTitleColor),
-              ),
-              SizedBox(height: MediaQuery.of(ctx).size.height * 0.01),
-              TextField(
-                controller: codeSlotController,
-                decoration: InputDecoration(
-                  hintText: 'e.g. 1 or 1111',
-                  hintStyle: AppTextStyles.body(color: AppTheme.createProfileHintColor),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                keyboardType: TextInputType.number,
-                autofocus: true,
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(
-              'Cancel',
-              style: AppTextStyles.body(color: AppTheme.createProfileHintColor),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              final codeSlot = codeSlotController.text.trim();
-              if (codeSlot.isEmpty) return;
-              Navigator.of(ctx).pop(<String, dynamic>{'code_slot': codeSlot});
-            },
-            child: Text(
-              'OK',
-              style: AppTextStyles.body(color: AppTheme.splashButtonBackgroundColor),
-            ),
-          ),
-        ],
-      ),
+      builder: (ctx) => _ClearLockUsercodeDialog(initialCodeSlot: initialCodeSlot),
     );
-    // Defer dispose until after the dialog route is fully closed to avoid "used after being disposed"
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      codeSlotController.dispose();
-    });
-    return result;
   }
 
   /// Show action selection dialog
@@ -2214,6 +2079,126 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Dialog to collect code_slot and usercode for set_lock_usercode. Owns its controllers to avoid use-after-dispose.
+class _SetLockUsercodeDialog extends StatefulWidget {
+  final String? initialCodeSlot;
+  final String? initialUsercode;
+
+  const _SetLockUsercodeDialog({this.initialCodeSlot, this.initialUsercode});
+
+  @override
+  State<_SetLockUsercodeDialog> createState() => _SetLockUsercodeDialogState();
+}
+
+class _SetLockUsercodeDialogState extends State<_SetLockUsercodeDialog> {
+  late final TextEditingController _codeSlotController;
+  late final TextEditingController _usercodeController;
+
+  @override
+  void initState() {
+    super.initState();
+    _codeSlotController = TextEditingController(text: widget.initialCodeSlot ?? '');
+    _usercodeController = TextEditingController(text: widget.initialUsercode ?? '');
+  }
+
+  @override
+  void dispose() {
+    _codeSlotController.dispose();
+    _usercodeController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Set user code'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _codeSlotController,
+            decoration: const InputDecoration(labelText: 'Code slot'),
+            keyboardType: TextInputType.number,
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _usercodeController,
+            decoration: const InputDecoration(labelText: 'User code'),
+            obscureText: true,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(null),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () {
+            Navigator.of(context).pop(<String, dynamic>{
+              'code_slot': _codeSlotController.text.trim(),
+              'usercode': _usercodeController.text,
+            });
+          },
+          child: const Text('OK'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Dialog to collect code_slot for clear_lock_usercode. Owns its controller to avoid use-after-dispose.
+class _ClearLockUsercodeDialog extends StatefulWidget {
+  final String? initialCodeSlot;
+
+  const _ClearLockUsercodeDialog({this.initialCodeSlot});
+
+  @override
+  State<_ClearLockUsercodeDialog> createState() => _ClearLockUsercodeDialogState();
+}
+
+class _ClearLockUsercodeDialogState extends State<_ClearLockUsercodeDialog> {
+  late final TextEditingController _codeSlotController;
+
+  @override
+  void initState() {
+    super.initState();
+    _codeSlotController = TextEditingController(text: widget.initialCodeSlot ?? '');
+  }
+
+  @override
+  void dispose() {
+    _codeSlotController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Clear user code'),
+      content: TextField(
+        controller: _codeSlotController,
+        decoration: const InputDecoration(labelText: 'Code slot'),
+        keyboardType: TextInputType.number,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(null),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () {
+            Navigator.of(context).pop(<String, dynamic>{
+              'code_slot': _codeSlotController.text.trim(),
+            });
+          },
+          child: const Text('OK'),
+        ),
+      ],
     );
   }
 }
