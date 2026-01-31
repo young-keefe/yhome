@@ -686,15 +686,53 @@ class _AutomationDetailsScreenContentState
         final selectedActionData = deviceState.selectedActionData;
         final isZwaveOrDeviceAction = (domain == 'lock' || domain == 'zwave_js') && deviceId.isNotEmpty;
         if (isZwaveOrDeviceAction && selectedActionData != null && selectedActionData.isNotEmpty) {
-          // Build action to match web payload exactly (device_id, domain, type, endpoint, parameter, bitmask, subtype, value)
-          // Do not spread selectedActionData to avoid extra keys or wrong types that cause "not a valid value for dictionary value @ data['type']"
           final actionTypeStr = (selectedActionData['type'] ?? 'set_config_parameter').toString();
+
+          // set_lock_usercode / clear_lock_usercode: payload only device_id, domain, entity_id, type, code_slot, usercode (no endpoint, parameter, bitmask, subtype)
+          if (actionTypeStr == 'set_lock_usercode' || actionTypeStr == 'clear_lock_usercode') {
+            final action = <String, dynamic>{
+              'device_id': deviceId,
+              'domain': 'zwave_js',
+              'type': actionTypeStr,
+            };
+            String? entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
+            if (entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
+              if (selectDevicesViewModel != null) {
+                final deviceEntities = selectDevicesViewModel.getEntitiesForDevice(deviceId);
+                final entityIdToMatch = deviceState.entityId ?? '';
+                for (var e in deviceEntities) {
+                  if ((e['ei']?.toString() ?? '') == entityIdToMatch) {
+                    final regId = e['id']?.toString();
+                    if (regId != null && regId.isNotEmpty && !regId.contains('.')) {
+                      entityRegistryId = regId;
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+            if (entityRegistryId != null && entityRegistryId.isNotEmpty && !entityRegistryId.contains('.')) {
+              action['entity_id'] = entityRegistryId;
+            }
+            final params = deviceState.actionParams;
+            if (params != null) {
+              final codeSlot = params['code_slot']?.toString();
+              if (codeSlot != null && codeSlot.isNotEmpty) action['code_slot'] = codeSlot;
+              if (actionTypeStr == 'set_lock_usercode') {
+                final usercode = params['usercode']?.toString();
+                if (usercode != null && usercode.isNotEmpty) action['usercode'] = usercode;
+              }
+            }
+            actions.add(action);
+            continue;
+          }
+
+          // set_config_parameter / set_value / others: include endpoint, parameter, subtype, value; bitmask only when required (present and non-null)
           final action = <String, dynamic>{
             'device_id': deviceId,
             'domain': 'zwave_js',
             'type': actionTypeStr,
           };
-          // Copy only keys the API accepts; keep types correct (numbers as num, null for bitmask)
           if (selectedActionData.containsKey('endpoint')) {
             final v = selectedActionData['endpoint'];
             action['endpoint'] = v is num ? v : (int.tryParse(v?.toString() ?? '') ?? 0);
@@ -703,16 +741,16 @@ class _AutomationDetailsScreenContentState
             final v = selectedActionData['parameter'];
             action['parameter'] = v is num ? v : (int.tryParse(v?.toString() ?? '') ?? 0);
           }
+          // Include bitmask only when required (present in action and non-null)
           if (selectedActionData.containsKey('bitmask')) {
             final v = selectedActionData['bitmask'];
-            action['bitmask'] = v == null ? null : (v is num ? v : int.tryParse(v.toString()));
-          } else {
-            action['bitmask'] = null;
+            if (v != null) {
+              action['bitmask'] = v is num ? v : int.tryParse(v.toString());
+            }
           }
           if (selectedActionData.containsKey('subtype')) {
             action['subtype'] = (selectedActionData['subtype'] ?? '').toString();
           }
-          // entity_id only for action types that require it (e.g. lock, refresh_value), not for set_config_parameter
           final needsEntityId = actionTypeStr != 'set_config_parameter' && actionTypeStr != 'set_value';
           if (needsEntityId) {
             String? entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
@@ -735,7 +773,6 @@ class _AutomationDetailsScreenContentState
               action['entity_id'] = entityRegistryId;
             }
           }
-          // Merge user-filled params (value, code_slot, usercode, etc.) with correct types
           final params = deviceState.actionParams;
           if (params != null) {
             for (final e in params.entries) {
@@ -751,7 +788,6 @@ class _AutomationDetailsScreenContentState
               }
             }
           }
-          // Ensure value is present for set_config_parameter (default 0) to match web payload
           if (actionTypeStr == 'set_config_parameter' && !action.containsKey('value')) {
             action['value'] = 0;
           }
