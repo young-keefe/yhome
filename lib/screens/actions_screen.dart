@@ -2615,6 +2615,13 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final titleColor = AppTheme.detailsPopupTextColor;
+    final textColor = AppTheme.detailsPopupTextColor;
+    final hintColor = AppTheme.createProfileHintColor;
+    final inputBg = AppTheme.createProfileInputBgColor;
+    final borderColor = AppTheme.detailsPopupInputBorder;
+    final primaryBtn = AppTheme.splashButtonBackgroundColor;
+    final spacing = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16);
     final children = <Widget>[];
     for (final f in widget.extraFields) {
       if (f is! Map) continue;
@@ -2622,38 +2629,59 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
       if (name == null) continue;
       final type = (f['type'] as String?)?.toLowerCase();
       final displayLabel = _fieldDisplayLabel(f, name);
+      final inputDecoration = InputDecoration(
+        labelText: displayLabel,
+        labelStyle: AppTextStyles.body(color: hintColor),
+        fillColor: inputBg,
+        filled: true,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)),
+          borderSide: BorderSide(color: borderColor),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)),
+          borderSide: BorderSide(color: borderColor),
+        ),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: spacing,
+          vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+        ),
+      );
       if (type == 'boolean') {
         children.add(Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(displayLabel),
+            Text(displayLabel, style: AppTextStyles.body(color: textColor)),
             Switch(
               value: _switchValues[name] ?? false,
               onChanged: (v) => setState(() => _switchValues[name] = v),
+              activeColor: primaryBtn,
             ),
           ],
         ));
-        children.add(const SizedBox(height: 16));
+        children.add(SizedBox(height: spacing));
       } else if (_isSelectField(f)) {
         final options = _getSelectOptions(f);
         if (options.isNotEmpty) {
-          children.add(Text(displayLabel, style: Theme.of(context).textTheme.titleSmall));
-          children.add(const SizedBox(height: 8));
+          children.add(Text(displayLabel, style: AppTextStyles.h6(color: textColor)));
+          children.add(SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)));
           for (final opt in options) {
             children.add(RadioListTile<String>(
-              title: Text(opt.value),
+              title: Text(opt.value, style: AppTextStyles.body(color: textColor)),
               value: opt.key,
               groupValue: _selectValues[name],
               onChanged: (v) => setState(() => _selectValues[name] = v),
+              activeColor: primaryBtn,
             ));
           }
         } else {
           children.add(TextField(
             controller: _controllers[name],
-            decoration: InputDecoration(labelText: displayLabel),
+            decoration: inputDecoration,
+            style: AppTextStyles.body(color: textColor),
           ));
         }
-        children.add(const SizedBox(height: 16));
+        children.add(SizedBox(height: spacing));
       } else if (_isRangeField(f)) {
         final minV = _rangeMin(f) ?? 0.0;
         final maxV = _rangeMax(f) ?? _rangeDefaultMax(f);
@@ -2663,60 +2691,116 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
         final divisions = step != null && step > 0
             ? ((maxV - minV) / step).round().clamp(1, 500)
             : (maxV - minV).abs() > 0 ? (maxV - minV).round().clamp(1, 500) : 1;
-        children.add(Text(displayLabel, style: Theme.of(context).textTheme.titleSmall));
-        children.add(const SizedBox(height: 8));
+        children.add(Text(displayLabel, style: AppTextStyles.h6(color: textColor)));
+        children.add(SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)));
         children.add(Row(
           children: [
             Expanded(
-              child: Slider(
-                value: value,
-                min: minV,
-                max: maxV,
-                divisions: divisions,
-                onChanged: (v) => setState(() => _rangeValues[name] = v),
+              child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  activeTrackColor: primaryBtn,
+                  inactiveTrackColor: hintColor.withValues(alpha: 0.5),
+                  thumbColor: primaryBtn,
+                ),
+                child: Slider(
+                  value: value,
+                  min: minV,
+                  max: maxV,
+                  divisions: divisions,
+                  onChanged: (v) => setState(() => _rangeValues[name] = v),
+                ),
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)),
             Text(
               isInt ? value.round().toString() : value.toStringAsFixed(step != null && step < 1 ? 1 : 0),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+              style: AppTextStyles.body(color: textColor).copyWith(fontWeight: FontWeight.w500),
             ),
           ],
         ));
-        children.add(const SizedBox(height: 16));
+        children.add(SizedBox(height: spacing));
       } else {
         children.add(TextField(
           controller: _controllers[name],
-          decoration: InputDecoration(labelText: displayLabel),
+          decoration: inputDecoration,
+          style: AppTextStyles.body(color: textColor),
           keyboardType: type == 'integer' || type == 'number' ? TextInputType.number : null,
         ));
-        children.add(const SizedBox(height: 16));
+        children.add(SizedBox(height: spacing));
       }
     }
-    return AlertDialog(
-      title: const Text('Action parameters'),
-      content: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.65,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
-          ),
+    return Dialog(
+      backgroundColor: AppTheme.detailsPopupBackground,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(spacing),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Action parameters',
+              style: AppTextStyles.h4(color: titleColor),
+            ),
+            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+            Flexible(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.55,
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: children,
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16)),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(null),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: hintColor.withValues(alpha: 0.5)),
+                      padding: EdgeInsets.symmetric(vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                      ),
+                    ),
+                    child: Text(
+                      'Cancel',
+                      style: AppTextStyles.body(color: textColor).copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+                SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(context).pop(_collectValues()),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryBtn,
+                      padding: EdgeInsets.symmetric(vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: Text(
+                      'OK',
+                      style: AppTextStyles.body(color: AppTheme.textWhite).copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(null),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(_collectValues()),
-          child: const Text('OK'),
-        ),
-      ],
     );
   }
 }
