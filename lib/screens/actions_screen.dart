@@ -106,6 +106,9 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
   /// Which devices are included in the automation (checkbox checked). Key = device.id, value = true to include. Absent = not included (default unchecked).
   final Map<String, bool> _deviceIncluded = {};
 
+  /// Cache: deviceId -> (entity registry id -> display name) for action labels (e.g. refresh_value: "Battery level")
+  final Map<String, Map<String, String>> _entityIdToNameCache = {};
+
   /// True only after all device actions have been fetched; show loader until then so selection never shows empty.
   bool _actionsFetchComplete = false;
 
@@ -1097,7 +1100,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   // State Control - Show action selection for toggle devices and lights (not media players)
                   if ((hasToggle || isLight) && !hasMediaControls)
                     GestureDetector(
-                      onTap: () {
+                      onTap: () async {
                         final deviceIdForActions = deviceState.deviceId;
                         List<Map<String, dynamic>> latestActions = [];
                         if (deviceIdForActions != null &&
@@ -1120,12 +1123,17 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                           );
                           return;
                         }
+                        final entityIdToName = deviceIdForActions != null
+                            ? await _getEntityIdToNameMap(deviceIdForActions)
+                            : <String, String>{};
+                        if (!mounted) return;
                         _showActionSelectionDialog(
                           context,
                           actionKey: primaryEntityId!,
                           deviceState: deviceState,
                           actions: uniqueActions,
                           viewModel: viewModel,
+                          entityIdToName: entityIdToName,
                           domain: domain,
                           screenHeight: screenHeight,
                           screenWidth: screenWidth,
@@ -1173,7 +1181,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   // Media Player Action Selection - Show for media players
                   if (hasMediaControls)
                     GestureDetector(
-                      onTap: () {
+                      onTap: () async {
                         final deviceIdForActions = deviceState.deviceId;
                         List<Map<String, dynamic>> latestActions = [];
                         if (deviceIdForActions != null &&
@@ -1196,12 +1204,17 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                           );
                           return;
                         }
+                        final entityIdToName = deviceIdForActions != null
+                            ? await _getEntityIdToNameMap(deviceIdForActions)
+                            : <String, String>{};
+                        if (!mounted) return;
                         _showActionSelectionDialog(
                           context,
                           actionKey: primaryEntityId!,
                           deviceState: deviceState,
                           actions: uniqueActions,
                           viewModel: viewModel,
+                          entityIdToName: entityIdToName,
                           domain: domain,
                           screenHeight: screenHeight,
                           screenWidth: screenWidth,
@@ -1516,16 +1529,22 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     String domain,
     SelectDevicesViewModel viewModel,
   ) {
+    final entityIdToName = deviceState.deviceId != null ? _entityIdToNameCache[deviceState.deviceId] : null;
     // Prefer label from full selected action (with entity name for refresh_value etc.)
     if (deviceState.selectedActionData != null) {
-      return _getActionDisplayLabel(deviceState.selectedActionData!, deviceState.deviceId, viewModel);
+      return _getActionDisplayLabel(
+        deviceState.selectedActionData!,
+        deviceState.deviceId,
+        viewModel,
+        entityIdToName: entityIdToName,
+      );
     }
     // Match by selection key and show label from actions list (with entity name when applicable)
     final selectedKey = _selectedActions[actionKey];
     if (selectedKey != null && actions != null && actions.isNotEmpty) {
       for (final a in actions) {
         if (_actionListKey(a) == selectedKey) {
-          return _getActionDisplayLabel(a, deviceState.deviceId, viewModel);
+          return _getActionDisplayLabel(a, deviceState.deviceId, viewModel, entityIdToName: entityIdToName);
         }
       }
     }
@@ -1636,40 +1655,90 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     );
   }
 
+  /// Fetch entity registry id -> display name for a device (config/entity_registry/list has id; list_for_display does not)
+  Future<Map<String, String>> _getEntityIdToNameMap(String deviceId) async {
+    if (deviceId.isEmpty) return {};
+    if (_entityIdToNameCache.containsKey(deviceId)) {
+      return _entityIdToNameCache[deviceId]!;
+    }
+    try {
+      final loginViewModel = Provider.of<LoginViewModel>(context, listen: false);
+      final tokenData = await loginViewModel.getStoredTokenData();
+      if (tokenData == null) return {};
+      final accessToken = tokenData['access_token'] as String;
+      final websocket = HomeAssistantWebSocket();
+      final connected = await websocket.connect(accessToken);
+      if (!connected) return {};
+      final response = await websocket.sendCommand(
+        'config/entity_registry/list',
+        {'id': DateTime.now().millisecondsSinceEpoch, 'type': 'config/entity_registry/list'},
+      );
+      websocket.disconnect();
+      if (response == null || response['success'] != true) return {};
+      final list = response['result'] as List<dynamic>?;
+      if (list == null) return {};
+      final map = <String, String>{};
+      for (final e in list) {
+        if (e is! Map<String, dynamic>) continue;
+        if (e['device_id']?.toString() != deviceId) continue;
+        final id = e['id']?.toString();
+        if (id == null || id.isEmpty) continue;
+        final name = e['name']?.toString() ?? e['original_name']?.toString() ?? e['entity_id']?.toString() ?? id;
+        map[id] = name;
+      }
+      _entityIdToNameCache[deviceId] = map;
+      return map;
+    } catch (e) {
+      if (kDebugMode) debugPrint('ActionsScreen _getEntityIdToNameMap: $e');
+      return {};
+    }
+  }
+
   /// Build display label for an action (e.g. "REFRESH VALUE: Battery level" instead of duplicate "REFRESH VALUE")
   String _getActionDisplayLabel(
     Map<String, dynamic> actionMap,
     String? deviceId,
-    SelectDevicesViewModel viewModel,
-  ) {
+    SelectDevicesViewModel viewModel, {
+    Map<String, String>? entityIdToName,
+  }) {
     final typeStr = actionMap['type']?.toString() ?? '';
     final subtypeStr = actionMap['subtype']?.toString();
     final entityIdReg = actionMap['entity_id']?.toString();
-    if (deviceId != null && entityIdReg != null && entityIdReg.isNotEmpty) {
-      final allEntities = viewModel.getAllEntitiesForDevice(deviceId);
-      for (final e in allEntities) {
-        if (e['id']?.toString() == entityIdReg) {
-          final name = e['en']?.toString() ?? e['name']?.toString() ?? '';
-          if (name.isNotEmpty) {
-            final typeLabel = typeStr.replaceAll('_', ' ').toUpperCase();
-            return '$typeLabel: $name';
+    if (entityIdReg != null && entityIdReg.isNotEmpty) {
+      String? name;
+      if (entityIdToName != null) {
+        name = entityIdToName[entityIdReg];
+      }
+      if (name == null && deviceId != null) {
+        final cached = _entityIdToNameCache[deviceId];
+        if (cached != null) name = cached[entityIdReg];
+      }
+      if (name == null && deviceId != null) {
+        final allEntities = viewModel.getAllEntitiesForDevice(deviceId);
+        for (final e in allEntities) {
+          if (e['id']?.toString() == entityIdReg) {
+            name = e['en']?.toString() ?? e['name']?.toString();
+            break;
           }
-          break;
         }
+      }
+      if (name != null && name.isNotEmpty) {
+        final typeLabel = typeStr.replaceAll('_', ' ').toUpperCase();
+        return '$typeLabel: $name';
       }
     }
     return (subtypeStr ?? typeStr).replaceAll('_', ' ').toUpperCase();
   }
 
   /// Show action selection dialog
-  /// [actionKey] must be primaryEntityId for this device so selection is stored per-entity.
-  /// [actions] = full action objects from device_automation/action/list (for Z-Wave: type, subtype, endpoint, etc.)
+  /// [entityIdToName] = registry id -> display name (from config/entity_registry/list) so refresh_value shows "REFRESH VALUE: Battery level"
   void _showActionSelectionDialog(
     BuildContext context, {
     required String actionKey,
     required DeviceStateItem deviceState,
     required List<Map<String, dynamic>> actions,
     required SelectDevicesViewModel viewModel,
+    Map<String, String>? entityIdToName,
     required String domain,
     required double screenHeight,
     required double screenWidth,
@@ -1726,7 +1795,12 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                     children: [
             ...actions.map((actionMap) {
               final actionType = actionMap['type']?.toString() ?? '';
-              final label = _getActionDisplayLabel(actionMap, deviceState.deviceId, viewModel);
+              final label = _getActionDisplayLabel(
+                actionMap,
+                deviceState.deviceId,
+                viewModel,
+                entityIdToName: entityIdToName,
+              );
               final isSelected = _selectedActions[actionKey] == _actionListKey(actionMap);
               return GestureDetector(
               onTap: () async {
@@ -2325,10 +2399,14 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
       final type = (f['type'] as String?)?.toLowerCase();
       final label = (f['name'] as String?)?.replaceAll('_', ' ') ?? name;
       if (type == 'boolean') {
+        // Friendly label: "refresh_all_values" -> "Refresh all"; others title-case
+        final displayLabel = name == 'refresh_all_values'
+            ? 'Refresh all'
+            : label.split(' ').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1).toLowerCase()).join(' ');
         children.add(Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(label),
+            Text(displayLabel),
             Switch(
               value: _switchValues[name] ?? false,
               onChanged: (v) => setState(() => _switchValues[name] = v),
