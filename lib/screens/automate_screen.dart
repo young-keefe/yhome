@@ -1399,7 +1399,15 @@ class _DetailsPopupContentState extends State<_DetailsPopupContent> {
                               }
                             }
                           }
-                        } catch (e) {
+                        } catch (e, stackTrace) {
+                          if (kDebugMode) {
+                            debugPrint(
+                              'AutomateScreen update automation exception: $e',
+                            );
+                            debugPrint(
+                              'AutomateScreen update automation stackTrace: $stackTrace',
+                            );
+                          }
                           if (context.mounted) {
                             Navigator.of(context).pop(); // Close loading
                             ScaffoldMessenger.of(context).showSnackBar(

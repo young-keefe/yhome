@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -962,9 +963,20 @@ class AutomateViewModel extends ChangeNotifier {
         return jsonDecode(response.body);
       } else {
         final errorData = jsonDecode(response.body);
-        return {'error': errorData['message'] ?? 'Failed to create automation'};
+        final errorMsg = errorData['message'] ?? 'Failed to create automation';
+        if (kDebugMode) {
+          debugPrint(
+            'AutomateViewModel createAutomationOnServer API error: statusCode=${response.statusCode} '
+            'body=${response.body} message=$errorMsg',
+          );
+        }
+        return {'error': errorMsg};
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      if (kDebugMode) {
+        debugPrint('AutomateViewModel createAutomationOnServer exception: $e');
+        debugPrint('AutomateViewModel createAutomationOnServer stackTrace: $stackTrace');
+      }
       return {'error': 'Error creating automation: $e'};
     }
   }
@@ -1070,9 +1082,20 @@ class AutomateViewModel extends ChangeNotifier {
         return jsonDecode(response.body);
       } else {
         final errorData = jsonDecode(response.body);
-        return {'error': errorData['message'] ?? 'Failed to update automation'};
+        final errorMsg = errorData['message'] ?? 'Failed to update automation';
+        if (kDebugMode) {
+          debugPrint(
+            'AutomateViewModel updateAutomationOnServer API error: statusCode=${response.statusCode} '
+            'body=${response.body} message=$errorMsg',
+          );
+        }
+        return {'error': errorMsg};
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      if (kDebugMode) {
+        debugPrint('AutomateViewModel updateAutomationOnServer exception: $e');
+        debugPrint('AutomateViewModel updateAutomationOnServer stackTrace: $stackTrace');
+      }
       return {'error': 'Error updating automation: $e'};
     }
   }

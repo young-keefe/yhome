@@ -424,6 +424,11 @@ class _AutomationDetailsScreenContentState
                           );
                           Navigator.popUntil(context, (route) => route.isFirst);
                         } else {
+                          if (kDebugMode) {
+                            debugPrint(
+                              'AutomationDetailsScreen update automation API error: ${result?['error']}',
+                            );
+                          }
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
@@ -499,6 +504,11 @@ class _AutomationDetailsScreenContentState
                         );
                         Navigator.popUntil(context, (route) => route.isFirst);
                       } else {
+                        if (kDebugMode) {
+                          debugPrint(
+                            'AutomationDetailsScreen create automation API error: ${result?['error']}',
+                          );
+                        }
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
@@ -510,7 +520,13 @@ class _AutomationDetailsScreenContentState
                       }
                     }
                   }
-                } catch (e) {
+                } catch (e, stackTrace) {
+                  if (kDebugMode) {
+                    debugPrint(
+                      'AutomationDetailsScreen save automation exception: $e',
+                    );
+                    debugPrint('AutomationDetailsScreen save stackTrace: $stackTrace');
+                  }
                   if (context.mounted) {
                     Navigator.of(context).pop(); // Close loading
                     ScaffoldMessenger.of(context).showSnackBar(
