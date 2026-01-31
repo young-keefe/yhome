@@ -686,21 +686,36 @@ class _AutomationDetailsScreenContentState
         final selectedActionData = deviceState.selectedActionData;
         final isZwaveOrDeviceAction = (domain == 'lock' || domain == 'zwave_js') && deviceId.isNotEmpty;
         if (isZwaveOrDeviceAction && selectedActionData != null && selectedActionData.isNotEmpty) {
-          // Build action from full selected action + actionParams; resolve entity_id to registry UUID
+          // Build action to match web payload exactly (device_id, domain, type, endpoint, parameter, bitmask, subtype, value)
+          // Do not spread selectedActionData to avoid extra keys or wrong types that cause "not a valid value for dictionary value @ data['type']"
+          final actionTypeStr = (selectedActionData['type'] ?? 'set_config_parameter').toString();
           final action = <String, dynamic>{
-            ...selectedActionData,
             'device_id': deviceId,
-            'domain': (selectedActionData['domain'] ?? 'zwave_js').toString(),
+            'domain': 'zwave_js',
+            'type': actionTypeStr,
           };
-          // API expects 'type' to be a string; coerce so we never send number/null
-          final actionTypeVal = action['type'];
-          action['type'] = actionTypeVal != null && actionTypeVal.toString().isNotEmpty
-              ? actionTypeVal.toString()
-              : (selectedActionData['type'] ?? 'set_config_parameter').toString();
-          // Resolve entity_id to registry UUID if needed
-          String? entityRegistryId = action['entity_id']?.toString();
-          if (entityRegistryId == null || entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
-            entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
+          // Copy only keys the API accepts; keep types correct (numbers as num, null for bitmask)
+          if (selectedActionData.containsKey('endpoint')) {
+            final v = selectedActionData['endpoint'];
+            action['endpoint'] = v is num ? v : (int.tryParse(v?.toString() ?? '') ?? 0);
+          }
+          if (selectedActionData.containsKey('parameter')) {
+            final v = selectedActionData['parameter'];
+            action['parameter'] = v is num ? v : (int.tryParse(v?.toString() ?? '') ?? 0);
+          }
+          if (selectedActionData.containsKey('bitmask')) {
+            final v = selectedActionData['bitmask'];
+            action['bitmask'] = v == null ? null : (v is num ? v : int.tryParse(v.toString()));
+          } else {
+            action['bitmask'] = null;
+          }
+          if (selectedActionData.containsKey('subtype')) {
+            action['subtype'] = (selectedActionData['subtype'] ?? '').toString();
+          }
+          // entity_id only for action types that require it (e.g. lock, refresh_value), not for set_config_parameter
+          final needsEntityId = actionTypeStr != 'set_config_parameter' && actionTypeStr != 'set_value';
+          if (needsEntityId) {
+            String? entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
             if (entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
               if (selectDevicesViewModel != null) {
                 final deviceEntities = selectDevicesViewModel.getEntitiesForDevice(deviceId);
@@ -716,20 +731,29 @@ class _AutomationDetailsScreenContentState
                 }
               }
             }
-            if (entityRegistryId != null && entityRegistryId.isNotEmpty && !entityRegistryId.contains('.')) {
+            if (entityRegistryId.isNotEmpty && !entityRegistryId.contains('.')) {
               action['entity_id'] = entityRegistryId;
             }
           }
-          // Merge user-filled extra params (code_slot, usercode, value, etc.); do not overwrite structural keys
-          const structuralKeys = {'type', 'domain', 'device_id', 'entity_id', 'action'};
+          // Merge user-filled params (value, code_slot, usercode, etc.) with correct types
           final params = deviceState.actionParams;
           if (params != null) {
             for (final e in params.entries) {
-              if (structuralKeys.contains(e.key)) continue;
-              if (e.value != null && e.value.toString().isNotEmpty) {
+              if (e.key == 'type' || e.key == 'domain' || e.key == 'device_id') continue;
+              if (e.value == null) continue;
+              if (e.key == 'value') {
+                final n = e.value is num ? e.value as num : (int.tryParse(e.value.toString()) ?? double.tryParse(e.value.toString()));
+                if (n != null) action['value'] = n;
+              } else if (e.key == 'code_slot' || e.key == 'usercode') {
+                action[e.key] = e.value.toString();
+              } else {
                 action[e.key] = e.value;
               }
             }
+          }
+          // Ensure value is present for set_config_parameter (default 0) to match web payload
+          if (actionTypeStr == 'set_config_parameter' && !action.containsKey('value')) {
+            action['value'] = 0;
           }
           actions.add(action);
           continue;
