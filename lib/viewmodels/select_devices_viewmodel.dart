@@ -34,8 +34,10 @@ class SelectDevicesViewModel extends ChangeNotifier {
   final String? editAutomationId;
   final dynamic automateViewModel; // AutomateViewModel, but using dynamic to avoid circular dependency
   
-  // Store device entities map for accessing entities by device ID
+  // Store device entities map for accessing entities by device ID (controllable only)
   final Map<String, List<Map<String, dynamic>>> _deviceEntitiesMap = {};
+  // All entities per device (including sensor) for action display names (e.g. "Refresh value: Battery level")
+  final Map<String, List<Map<String, dynamic>>> _allDeviceEntitiesMap = {};
 
   List<DeviceItem> get devices => _devices;
   bool get isLoading => _isLoading;
@@ -43,9 +45,14 @@ class SelectDevicesViewModel extends ChangeNotifier {
   
   List<DeviceItem> get selectedDevices => _devices.where((device) => device.isSelected).toList();
 
-  /// Get entities for a specific device
+  /// Get entities for a specific device (controllable domains only)
   List<Map<String, dynamic>> getEntitiesForDevice(String deviceId) {
     return _deviceEntitiesMap[deviceId] ?? [];
+  }
+
+  /// Get all entities for a device (including sensor) for resolving action labels (e.g. refresh_value → "Battery level")
+  List<Map<String, dynamic>> getAllEntitiesForDevice(String deviceId) {
+    return _allDeviceEntitiesMap[deviceId] ?? [];
   }
 
   SelectDevicesViewModel({
@@ -190,6 +197,11 @@ class SelectDevicesViewModel extends ChangeNotifier {
                   }
                   tempAllEntitiesMap[deviceId]!.add(entity);
                 }
+              }
+              // Keep all entities per device for action display names (refresh_value, etc.)
+              _allDeviceEntitiesMap.clear();
+              for (var entry in tempAllEntitiesMap.entries) {
+                _allDeviceEntitiesMap[entry.key] = List<Map<String, dynamic>>.from(entry.value);
               }
               
               // Second pass: filter entities based on rules

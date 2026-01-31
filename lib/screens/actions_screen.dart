@@ -1125,6 +1125,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                           actionKey: primaryEntityId!,
                           deviceState: deviceState,
                           actions: uniqueActions,
+                          viewModel: viewModel,
                           domain: domain,
                           screenHeight: screenHeight,
                           screenWidth: screenWidth,
@@ -1152,7 +1153,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                                   latestActions = _deviceAutomationActions[deviceIdForLabel]!;
                                 }
                                 return Text(
-                                  _getCurrentActionLabel(primaryEntityId!, deviceState, latestActions, domain),
+                                  _getCurrentActionLabel(primaryEntityId!, deviceState, latestActions, domain, viewModel),
                                   style: AppTextStyles.bodySmall(
                                     color: AppTheme.createProfileTitleColor,
                                   ).copyWith(fontWeight: FontWeight.w500),
@@ -1200,6 +1201,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                           actionKey: primaryEntityId!,
                           deviceState: deviceState,
                           actions: uniqueActions,
+                          viewModel: viewModel,
                           domain: domain,
                           screenHeight: screenHeight,
                           screenWidth: screenWidth,
@@ -1227,7 +1229,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                                   latestActions = _deviceAutomationActions[deviceIdForLabel]!;
                                 }
                                 return Text(
-                                  _getCurrentActionLabel(primaryEntityId!, deviceState, latestActions, domain),
+                                  _getCurrentActionLabel(primaryEntityId!, deviceState, latestActions, domain, viewModel),
                                   style: AppTextStyles.bodySmall(
                                     color: AppTheme.createProfileTitleColor,
                                   ).copyWith(fontWeight: FontWeight.w500),
@@ -1506,27 +1508,24 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
 
   /// Get current action label to display
   /// [actionKey] must be primaryEntityId for this device so selection is keyed per-entity.
-  /// [actions] = full action objects (for Z-Wave: subtype/type used for label)
+  /// [actions] = full action objects (for Z-Wave: subtype/type or entity name used for label)
   String _getCurrentActionLabel(
     String actionKey,
     DeviceStateItem deviceState,
     List<Map<String, dynamic>>? actions,
     String domain,
+    SelectDevicesViewModel viewModel,
   ) {
-    // Prefer label from full selected action (subtype or type)
+    // Prefer label from full selected action (with entity name for refresh_value etc.)
     if (deviceState.selectedActionData != null) {
-      final a = deviceState.selectedActionData!;
-      final label = (a['subtype'] ?? a['type'])?.toString().replaceAll('_', ' ').toUpperCase();
-      if (label != null && label.isNotEmpty) return label;
+      return _getActionDisplayLabel(deviceState.selectedActionData!, deviceState.deviceId, viewModel);
     }
-    // Match by selection key and show label from actions list
+    // Match by selection key and show label from actions list (with entity name when applicable)
     final selectedKey = _selectedActions[actionKey];
     if (selectedKey != null && actions != null && actions.isNotEmpty) {
       for (final a in actions) {
         if (_actionListKey(a) == selectedKey) {
-          final label = (a['subtype'] ?? a['type'])?.toString().replaceAll('_', ' ').toUpperCase();
-          if (label != null && label.isNotEmpty) return label;
-          break;
+          return _getActionDisplayLabel(a, deviceState.deviceId, viewModel);
         }
       }
     }
@@ -1637,6 +1636,31 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     );
   }
 
+  /// Build display label for an action (e.g. "REFRESH VALUE: Battery level" instead of duplicate "REFRESH VALUE")
+  String _getActionDisplayLabel(
+    Map<String, dynamic> actionMap,
+    String? deviceId,
+    SelectDevicesViewModel viewModel,
+  ) {
+    final typeStr = actionMap['type']?.toString() ?? '';
+    final subtypeStr = actionMap['subtype']?.toString();
+    final entityIdReg = actionMap['entity_id']?.toString();
+    if (deviceId != null && entityIdReg != null && entityIdReg.isNotEmpty) {
+      final allEntities = viewModel.getAllEntitiesForDevice(deviceId);
+      for (final e in allEntities) {
+        if (e['id']?.toString() == entityIdReg) {
+          final name = e['en']?.toString() ?? e['name']?.toString() ?? '';
+          if (name.isNotEmpty) {
+            final typeLabel = typeStr.replaceAll('_', ' ').toUpperCase();
+            return '$typeLabel: $name';
+          }
+          break;
+        }
+      }
+    }
+    return (subtypeStr ?? typeStr).replaceAll('_', ' ').toUpperCase();
+  }
+
   /// Show action selection dialog
   /// [actionKey] must be primaryEntityId for this device so selection is stored per-entity.
   /// [actions] = full action objects from device_automation/action/list (for Z-Wave: type, subtype, endpoint, etc.)
@@ -1645,6 +1669,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     required String actionKey,
     required DeviceStateItem deviceState,
     required List<Map<String, dynamic>> actions,
+    required SelectDevicesViewModel viewModel,
     required String domain,
     required double screenHeight,
     required double screenWidth,
@@ -1701,7 +1726,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                     children: [
             ...actions.map((actionMap) {
               final actionType = actionMap['type']?.toString() ?? '';
-              final label = (actionMap['subtype'] ?? actionMap['type'])?.toString().replaceAll('_', ' ').toUpperCase() ?? actionType.replaceAll('_', ' ').toUpperCase();
+              final label = _getActionDisplayLabel(actionMap, deviceState.deviceId, viewModel);
               final isSelected = _selectedActions[actionKey] == _actionListKey(actionMap);
               return GestureDetector(
               onTap: () async {
