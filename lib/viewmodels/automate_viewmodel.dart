@@ -1054,7 +1054,7 @@ class AutomateViewModel extends ChangeNotifier {
         final v = a['parameter'];
         out['parameter'] = v is num ? v.toInt() : (int.tryParse(v?.toString() ?? '') ?? 0);
       }
-      if (a.containsKey('bitmask') && a['bitmask'] != null) {
+      if (a.containsKey('bitmask')) {
         final v = a['bitmask'];
         out['bitmask'] = v is num ? v.toInt() : (int.tryParse(v.toString()) ?? 0);
       }
