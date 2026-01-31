@@ -2355,6 +2355,8 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
   final Map<String, bool> _switchValues = {};
   /// For select/enum fields: field name -> selected value (payload value, not label).
   final Map<String, String?> _selectValues = {};
+  /// For range (min/max) fields: field name -> current value (double for Slider; output int when type is integer).
+  final Map<String, double> _rangeValues = {};
 
   /// Friendly display label when API only gives numeric value (payload stays numeric).
   static String _friendlyLabelForValue(String value) {
@@ -2429,6 +2431,40 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
     return false;
   }
 
+  /// Range field: number/integer with min and max (slider/progress selection).
+  static bool _isRangeField(dynamic field) {
+    if (field is! Map) return false;
+    final type = (field['type'] as String?)?.toLowerCase();
+    if (type != 'number' && type != 'integer') return false;
+    final min = field['min'];
+    final max = field['max'];
+    if (min == null || max == null) return false;
+    final minN = (min is num) ? min.toDouble() : double.tryParse(min.toString());
+    final maxN = (max is num) ? max.toDouble() : double.tryParse(max.toString());
+    return minN != null && maxN != null && maxN > minN;
+  }
+
+  static double? _rangeMin(dynamic field) {
+    if (field is! Map) return null;
+    final min = field['min'];
+    if (min == null) return null;
+    return (min is num) ? min.toDouble() : double.tryParse(min.toString());
+  }
+
+  static double? _rangeMax(dynamic field) {
+    if (field is! Map) return null;
+    final max = field['max'];
+    if (max == null) return null;
+    return (max is num) ? max.toDouble() : double.tryParse(max.toString());
+  }
+
+  static double? _rangeStep(dynamic field) {
+    if (field is! Map) return null;
+    final step = field['step'];
+    if (step == null) return null;
+    return (step is num) ? step.toDouble() : double.tryParse(step.toString());
+  }
+
   @override
   void initState() {
     super.initState();
@@ -2453,6 +2489,13 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
             // Select type but no options (e.g. API format mismatch): fall back to text input
             _controllers[name] = TextEditingController(text: initial?.toString() ?? '');
           }
+        } else if (_isRangeField(f)) {
+          final minV = _rangeMin(f) ?? 0.0;
+          final maxV = _rangeMax(f) ?? 100.0;
+          final initialNum = initial is num ? initial.toDouble() : double.tryParse(initial?.toString() ?? '');
+          _rangeValues[name] = initialNum != null && initialNum >= minV && initialNum <= maxV
+              ? initialNum
+              : minV;
         } else {
           _controllers[name] = TextEditingController(text: initial?.toString() ?? '');
         }
@@ -2488,6 +2531,11 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
         } else {
           final text = _controllers[name]?.text?.trim() ?? '';
           result[name] = text.isEmpty ? null : text;
+        }
+      } else if (_isRangeField(f)) {
+        final v = _rangeValues[name];
+        if (v != null) {
+          result[name] = type == 'integer' ? v.round() : v;
         }
       } else {
         final text = _controllers[name]?.text?.trim() ?? '';
@@ -2548,6 +2596,37 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
             decoration: InputDecoration(labelText: label),
           ));
         }
+        children.add(const SizedBox(height: 16));
+      } else if (_isRangeField(f)) {
+        final minV = _rangeMin(f) ?? 0.0;
+        final maxV = _rangeMax(f) ?? 100.0;
+        final step = _rangeStep(f);
+        final value = (_rangeValues[name] ?? minV).clamp(minV, maxV);
+        final isInt = (f['type'] as String?)?.toLowerCase() == 'integer';
+        final divisions = step != null && step > 0
+            ? ((maxV - minV) / step).round().clamp(1, 500)
+            : (maxV - minV).abs() > 0 ? (maxV - minV).round().clamp(1, 500) : 1;
+        final displayLabel = label.split(' ').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1).toLowerCase()).join(' ');
+        children.add(Text(displayLabel, style: Theme.of(context).textTheme.titleSmall));
+        children.add(const SizedBox(height: 8));
+        children.add(Row(
+          children: [
+            Expanded(
+              child: Slider(
+                value: value,
+                min: minV,
+                max: maxV,
+                divisions: divisions,
+                onChanged: (v) => setState(() => _rangeValues[name] = v),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              isInt ? value.round().toString() : value.toStringAsFixed(step != null && step < 1 ? 1 : 0),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
+            ),
+          ],
+        ));
         children.add(const SizedBox(height: 16));
       } else {
         children.add(TextField(
