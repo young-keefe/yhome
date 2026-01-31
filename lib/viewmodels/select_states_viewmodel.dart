@@ -26,6 +26,8 @@ class DeviceStateItem {
   DeviceType deviceType;
   /// Extra parameters for actions that need them (e.g. set_lock_usercode: code_slot, usercode; clear_lock_usercode: code_slot)
   Map<String, dynamic>? actionParams;
+  /// Full action object from device_automation/action/list (for Z-Wave etc.) so we can send exact payload and call capabilities
+  Map<String, dynamic>? selectedActionData;
 
   DeviceStateItem({
     required this.id,
@@ -40,6 +42,7 @@ class DeviceStateItem {
     this.sliderValue = 0.0,
     this.deviceType = DeviceType.toggle,
     this.actionParams,
+    this.selectedActionData,
   });
 }
 

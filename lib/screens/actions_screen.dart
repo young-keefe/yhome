@@ -100,7 +100,8 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
   final Map<String, String> _selectedActions = {};
   
   // Store fetched device automation actions for each device
-  final Map<String, List<String>> _deviceAutomationActions = {};
+  /// Full action objects from device_automation/action/list (for Z-Wave: type, subtype, endpoint, parameter, entity_id, etc.)
+  final Map<String, List<Map<String, dynamic>>> _deviceAutomationActions = {};
 
   /// Which devices are included in the automation (checkbox checked). Key = device.id, value = true to include. Absent = not included (default unchecked).
   final Map<String, bool> _deviceIncluded = {};
@@ -307,8 +308,9 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   sliderValue: 0.0,
                   deviceType: DeviceType.toggle,
                   actionParams: _parseLockActionParams(action),
+                  selectedActionData: Map<String, dynamic>.from(action),
                 );
-                _selectedActions[keyForSelectedActions] = actionType;
+                _selectedActions[keyForSelectedActions] = _actionListKey(action);
                 if (kDebugMode) {
                   debugPrint(
                     'ActionsScreen _loadExistingActions: parsed device-only action deviceId=$deviceId '
@@ -384,30 +386,29 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
             final existingState = _deviceStatesMap[keyForSelectedActions];
             final actionParams = _parseLockActionParams(action);
             if (existingState != null) {
-              // Update the existing device state's actionType and params
               existingState.actionType = actionType;
               existingState.state = state;
               existingState.actionParams = actionParams;
+              existingState.selectedActionData = Map<String, dynamic>.from(action);
             }
             
-            // Store with registry ID as key for now (or update existing)
             _deviceStatesMap[keyForSelectedActions] = DeviceStateItem(
               id: keyForSelectedActions,
               name: keyForSelectedActions.split('.').last.replaceAll('_', ' '),
               location: 'Area',
               entityId: keyForSelectedActions,
               deviceId: deviceId,
-              entityRegistryId: entityRegistryId, // Store the registry ID
-              actionType: actionType, // Store the action type
-              domain: domain == 'remote' ? 'media_player' : domain, // Map remote to media_player for UI
+              entityRegistryId: entityRegistryId,
+              actionType: actionType,
+              domain: domain == 'remote' ? 'media_player' : domain,
               state: state,
               sliderValue: sliderValue,
               deviceType: deviceType,
               actionParams: actionParams,
+              selectedActionData: Map<String, dynamic>.from(action),
             );
             
-            // Set selected action using the key that matches what we use when building UI
-            _selectedActions[keyForSelectedActions] = actionType;
+            _selectedActions[keyForSelectedActions] = _actionListKey(action);
           } 
           // New automation action format: {action: "media_player.turn_on", target: {entity_id: "..."}}
           else if (action.containsKey('action') && action.containsKey('target')) {
@@ -970,35 +971,29 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           (e['ei']?.toString() ?? '').startsWith('remote.')
         );
     
-    // Use only actions from device (device_automation/action/list API) - no fallback
+    // Use only actions from device (device_automation/action/list API) - full action objects
+    List<Map<String, dynamic>> actionList = [];
     if (deviceId != null && _deviceAutomationActions.containsKey(deviceId)) {
       final fetchedActions = _deviceAutomationActions[deviceId]!;
-
       if (domain == 'media_player' && hasRemoteEntity) {
-        supportedActions = fetchedActions
-            .where((action) =>
-                action == 'turn_on' || action == 'turn_off' || action == 'toggle')
+        actionList = fetchedActions
+            .where((a) => ['turn_on', 'turn_off', 'toggle'].contains(a['type']?.toString()))
             .toList();
-        if (supportedActions.isEmpty) {
-          supportedActions = fetchedActions;
-        }
+        if (actionList.isEmpty) actionList = fetchedActions;
       } else {
-        supportedActions = fetchedActions;
+        actionList = fetchedActions;
       }
     } else {
-      // No cached actions yet - fetch for this device; use empty until API returns
-      supportedActions = [];
-
       if (deviceId != null) {
-        _fetchDeviceAutomationActions(deviceId).then((fetchedActions) {
+        _fetchDeviceAutomationActions(deviceId).then((fetched) {
           if (mounted) {
-            setState(() {
-              _deviceAutomationActions[deviceId] = fetchedActions;
-            });
+            setState(() => _deviceAutomationActions[deviceId] = fetched);
           }
         });
       }
     }
+    // For _getCurrentActionLabel and media filter we use action list (full maps)
+    final supportedActions = actionList;
 
     // Get or create device state (key is primaryEntityId for this device)
     DeviceStateItem deviceState;
@@ -1008,7 +1003,11 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
       // Restore selected action from loaded device state
       // This ensures actions are restored when editing automations
       if (deviceState.actionType != null && deviceState.actionType!.isNotEmpty) {
-        _selectedActions[primaryEntityId] = deviceState.actionType!;
+        if (deviceState.selectedActionData != null) {
+          _selectedActions[primaryEntityId] = _actionListKey(deviceState.selectedActionData!);
+        } else {
+          _selectedActions[primaryEntityId] = deviceState.actionType!;
+        }
       }
       
       // Note: name and location are final fields, so we can't update them
@@ -1104,23 +1103,20 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   if ((hasToggle || isLight) && !hasMediaControls)
                     GestureDetector(
                       onTap: () {
-                        // Always look up actions by this row's device id so the correct device's actions are shown
                         final deviceIdForActions = deviceState.deviceId;
-                        List<String> latestActions = [];
+                        List<Map<String, dynamic>> latestActions = [];
                         if (deviceIdForActions != null &&
                             deviceIdForActions.isNotEmpty &&
                             _deviceAutomationActions.containsKey(deviceIdForActions)) {
                           latestActions = List.from(_deviceAutomationActions[deviceIdForActions]!);
                         }
-                        final seen = <String>{};
-                        final uniqueActions = latestActions.where((a) => seen.add(a)).toList();
+                        final seenKeys = <String>{};
+                        final uniqueActions = latestActions.where((a) => seenKeys.add(_actionListKey(a))).toList();
                         if (uniqueActions.isEmpty) {
                           if (deviceIdForActions != null && deviceIdForActions.isNotEmpty) {
                             _fetchDeviceAutomationActions(deviceIdForActions).then((fetched) {
                               if (mounted) {
-                                setState(() {
-                                  _deviceAutomationActions[deviceIdForActions] = fetched;
-                                });
+                                setState(() => _deviceAutomationActions[deviceIdForActions] = fetched);
                               }
                             });
                           }
@@ -1133,7 +1129,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                           context,
                           actionKey: primaryEntityId!,
                           deviceState: deviceState,
-                          supportedActions: uniqueActions,
+                          actions: uniqueActions,
                           domain: domain,
                           screenHeight: screenHeight,
                           screenWidth: screenWidth,
@@ -1155,7 +1151,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                             Builder(
                               builder: (context) {
                                 final deviceIdForLabel = deviceState.deviceId;
-                                List<String> latestActions = supportedActions;
+                                List<Map<String, dynamic>> latestActions = supportedActions;
                                 if (deviceIdForLabel != null &&
                                     _deviceAutomationActions.containsKey(deviceIdForLabel)) {
                                   latestActions = _deviceAutomationActions[deviceIdForLabel]!;
@@ -1183,21 +1179,19 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                     GestureDetector(
                       onTap: () {
                         final deviceIdForActions = deviceState.deviceId;
-                        List<String> latestActions = [];
+                        List<Map<String, dynamic>> latestActions = [];
                         if (deviceIdForActions != null &&
                             deviceIdForActions.isNotEmpty &&
                             _deviceAutomationActions.containsKey(deviceIdForActions)) {
                           latestActions = List.from(_deviceAutomationActions[deviceIdForActions]!);
                         }
-                        final seen = <String>{};
-                        final uniqueActions = latestActions.where((a) => seen.add(a)).toList();
+                        final seenKeys = <String>{};
+                        final uniqueActions = latestActions.where((a) => seenKeys.add(_actionListKey(a))).toList();
                         if (uniqueActions.isEmpty) {
                           if (deviceIdForActions != null && deviceIdForActions.isNotEmpty) {
                             _fetchDeviceAutomationActions(deviceIdForActions).then((fetched) {
                               if (mounted) {
-                                setState(() {
-                                  _deviceAutomationActions[deviceIdForActions] = fetched;
-                                });
+                                setState(() => _deviceAutomationActions[deviceIdForActions] = fetched);
                               }
                             });
                           }
@@ -1210,7 +1204,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                           context,
                           actionKey: primaryEntityId!,
                           deviceState: deviceState,
-                          supportedActions: uniqueActions,
+                          actions: uniqueActions,
                           domain: domain,
                           screenHeight: screenHeight,
                           screenWidth: screenWidth,
@@ -1232,7 +1226,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                             Builder(
                               builder: (context) {
                                 final deviceIdForLabel = deviceState.deviceId;
-                                List<String> latestActions = supportedActions;
+                                List<Map<String, dynamic>> latestActions = supportedActions;
                                 if (deviceIdForLabel != null &&
                                     _deviceAutomationActions.containsKey(deviceIdForLabel)) {
                                   latestActions = _deviceAutomationActions[deviceIdForLabel]!;
@@ -1409,8 +1403,8 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
   }
 
   /// Fetch device automation actions from Home Assistant backend API
-  /// Returns list of action types (e.g., ['turn_on', 'turn_off', 'toggle'])
-  Future<List<String>> _fetchDeviceAutomationActions(String deviceId) async {
+  /// Returns full action objects (e.g. [{ type, subtype, endpoint, parameter, entity_id, ... }]) for Z-Wave and others
+  Future<List<Map<String, dynamic>>> _fetchDeviceAutomationActions(String deviceId) async {
     try {
       final loginViewModel = Provider.of<LoginViewModel>(
         context,
@@ -1468,30 +1462,25 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
       }
 
       if (response != null && response['success'] == true) {
-        final actions = response['result'] as List<dynamic>?;
-        if (actions != null && actions.isNotEmpty) {
-          // Extract action types from the response
-          final actionTypes = <String>[];
-          for (final action in actions) {
+        final raw = response['result'] as List<dynamic>?;
+        if (raw != null && raw.isNotEmpty) {
+          final actions = <Map<String, dynamic>>[];
+          for (final action in raw) {
             if (action is Map<String, dynamic>) {
-              final actionType = action['type']?.toString();
-              if (actionType != null) {
-                actionTypes.add(actionType);
-              }
+              actions.add(Map<String, dynamic>.from(action));
             }
           }
           if (kDebugMode && deviceId == zWaveLockDeviceId) {
+            final types = actions.map((a) => a['type']?.toString()).toList();
             debugPrint(
-              'ActionsScreen _fetchDeviceAutomationActions Z-WAVE LOCK extracted types: $actionTypes',
+              'ActionsScreen _fetchDeviceAutomationActions Z-WAVE LOCK extracted types: $types',
             );
           }
-          return actionTypes;
-        } else {
-          return [];
+          return actions;
         }
-      } else {
         return [];
       }
+      return [];
     } catch (e) {
       return [];
     }
@@ -1522,65 +1511,59 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
 
   /// Get current action label to display
   /// [actionKey] must be primaryEntityId for this device so selection is keyed per-entity.
+  /// [actions] = full action objects (for Z-Wave: subtype/type used for label)
   String _getCurrentActionLabel(
     String actionKey,
     DeviceStateItem deviceState,
-    List<String> supportedActions,
+    List<Map<String, dynamic>>? actions,
     String domain,
   ) {
-    // Check _selectedActions first, then fallback to deviceState.actionType (for loaded actions)
-    final selectedActionFromMap = _selectedActions[actionKey];
-    final selectedAction = selectedActionFromMap ?? deviceState.actionType;
-    if (selectedAction != null && selectedAction.isNotEmpty) {
+    // Prefer label from full selected action (subtype or type)
+    if (deviceState.selectedActionData != null) {
+      final a = deviceState.selectedActionData!;
+      final label = (a['subtype'] ?? a['type'])?.toString().replaceAll('_', ' ').toUpperCase();
+      if (label != null && label.isNotEmpty) return label;
+    }
+    // Match by selection key and show label from actions list
+    final selectedKey = _selectedActions[actionKey];
+    if (selectedKey != null && actions != null && actions.isNotEmpty) {
+      for (final a in actions) {
+        if (_actionListKey(a) == selectedKey) {
+          final label = (a['subtype'] ?? a['type'])?.toString().replaceAll('_', ' ').toUpperCase();
+          if (label != null && label.isNotEmpty) return label;
+          break;
+        }
+      }
+    }
+    final selectedAction = selectedKey ?? deviceState.actionType;
+    if (selectedAction != null && selectedAction.isNotEmpty && !selectedAction.contains('_')) {
       return selectedAction.replaceAll('_', ' ').toUpperCase();
     }
-    
-    // Default based on state and domain
+    // Derive action types from full list for default logic
+    final types = actions?.map((a) => a['type']?.toString()).whereType<String>().toList() ?? [];
+    bool has(String t) => types.contains(t);
     if (domain == 'media_player') {
-      // For media players, default to play_pause if available, otherwise play
-      if (supportedActions.contains('media_play_pause')) {
-        return 'MEDIA PLAY PAUSE';
-      } else if (supportedActions.contains('media_play')) {
-        return 'MEDIA PLAY';
-      } else if (supportedActions.contains('media_pause')) {
-        return 'MEDIA PAUSE';
-      }
+      if (has('media_play_pause')) return 'MEDIA PLAY PAUSE';
+      if (has('media_play')) return 'MEDIA PLAY';
+      if (has('media_pause')) return 'MEDIA PAUSE';
       return 'SELECT ACTION';
     }
-    
     if (deviceState.state.toLowerCase() == 'on') {
-      // For lights, check for brightness-related actions first
       if (domain == 'light') {
-        if (supportedActions.contains('set_brightness')) {
-          return 'SET BRIGHTNESS';
-        } else if (supportedActions.contains('set_value')) {
-          return 'SET VALUE';
-        } else if (supportedActions.contains('brightness_increase')) {
-          return 'BRIGHTNESS INCREASE';
-        } else if (supportedActions.contains('brightness_decrease')) {
-          return 'BRIGHTNESS DECREASE';
-        }
+        if (has('set_brightness')) return 'SET BRIGHTNESS';
+        if (has('set_value')) return 'SET VALUE';
+        if (has('brightness_increase')) return 'BRIGHTNESS INCREASE';
+        if (has('brightness_decrease')) return 'BRIGHTNESS DECREASE';
       }
-      // If toggle is available, default to toggle
-      if (supportedActions.contains('toggle')) {
-        return 'TOGGLE';
-      }
+      if (has('toggle')) return 'TOGGLE';
       return 'TURN ON';
     } else {
-      // For lights, check for brightness-related actions
       if (domain == 'light') {
-        if (supportedActions.contains('brightness_increase')) {
-          return 'BRIGHTNESS INCREASE';
-        } else if (supportedActions.contains('brightness_decrease')) {
-          return 'BRIGHTNESS DECREASE';
-        } else if (supportedActions.contains('set_value')) {
-          return 'SET VALUE';
-        }
+        if (has('brightness_increase')) return 'BRIGHTNESS INCREASE';
+        if (has('brightness_decrease')) return 'BRIGHTNESS DECREASE';
+        if (has('set_value')) return 'SET VALUE';
       }
-      // If toggle is available, default to toggle
-      if (supportedActions.contains('toggle')) {
-        return 'TOGGLE';
-      }
+      if (has('toggle')) return 'TOGGLE';
       return 'TURN OFF';
     }
   }
@@ -1601,6 +1584,52 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     );
   }
 
+  /// Unique key for an action (type + subtype + endpoint + parameter + entity_id) so we can match selection
+  String _actionListKey(Map<String, dynamic> action) {
+    return '${action['type']}_${action['subtype']}_${action['endpoint']}_${action['parameter']}_${action['entity_id']}';
+  }
+
+  /// Fetch device_automation/action/capabilities for an action; returns { extra_fields: [ { name, type, required, ... } ] }
+  Future<Map<String, dynamic>?> _fetchDeviceActionCapabilities(Map<String, dynamic> action) async {
+    try {
+      final loginViewModel = Provider.of<LoginViewModel>(context, listen: false);
+      final tokenData = await loginViewModel.getStoredTokenData();
+      if (tokenData == null) return null;
+      final accessToken = tokenData['access_token'] as String;
+      final websocket = HomeAssistantWebSocket();
+      final connected = await websocket.connect(accessToken);
+      if (!connected) return null;
+      final response = await websocket.sendCommand(
+        'device_automation/action/capabilities',
+        {'action': action},
+      );
+      websocket.disconnect();
+      if (response != null && response['success'] == true) {
+        return response['result'] as Map<String, dynamic>?;
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) debugPrint('ActionsScreen _fetchDeviceActionCapabilities: $e');
+      return null;
+    }
+  }
+
+  /// Show dialog for extra_fields from capabilities; returns merged params or null if cancelled
+  Future<Map<String, dynamic>?> _showExtraFieldsDialog(
+    BuildContext context, {
+    required List<dynamic> extraFields,
+    required Map<String, dynamic> initialValues,
+  }) async {
+    return showDialog<Map<String, dynamic>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => _ExtraFieldsDialog(
+        extraFields: extraFields,
+        initialValues: initialValues,
+      ),
+    );
+  }
+
   /// Shows a dialog to collect code_slot for clear_lock_usercode. Returns params map or null if cancelled.
   Future<Map<String, dynamic>?> _showClearLockUsercodeParamDialog(
     BuildContext context, {
@@ -1615,11 +1644,12 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
 
   /// Show action selection dialog
   /// [actionKey] must be primaryEntityId for this device so selection is stored per-entity.
+  /// [actions] = full action objects from device_automation/action/list (for Z-Wave: type, subtype, endpoint, etc.)
   void _showActionSelectionDialog(
     BuildContext context, {
     required String actionKey,
     required DeviceStateItem deviceState,
-    required List<String> supportedActions,
+    required List<Map<String, dynamic>> actions,
     required String domain,
     required double screenHeight,
     required double screenWidth,
@@ -1627,13 +1657,9 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
   }) {
     if (kDebugMode) {
       debugPrint(
-        'ActionsScreen _showActionSelectionDialog: actionKey=$actionKey deviceState.id=${deviceState.id} '
-        '_selectedActions[$actionKey]=${_selectedActions[actionKey]}',
+        'ActionsScreen _showActionSelectionDialog: actionKey=$actionKey actions.length=${actions.length}',
       );
     }
-    // Deduplicate actions while preserving order (e.g. remove repeated "SET CONFIG PARAMETER")
-    final seen = <String>{};
-    final uniqueActions = supportedActions.where((a) => seen.add(a)).toList();
 
     showModalBottomSheet(
       context: context,
@@ -1666,7 +1692,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                 height: 1,
               ),
               Flexible(
-                child: uniqueActions.isEmpty
+                child: actions.isEmpty
                     ? Padding(
                         padding: EdgeInsets.all(screenWidth * 0.08),
                         child: Text(
@@ -1678,12 +1704,19 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-            ...uniqueActions.map((action) {
-              final isSelected = _selectedActions[actionKey] == action;
+            ...actions.map((actionMap) {
+              final actionType = actionMap['type']?.toString() ?? '';
+              final label = (actionMap['subtype'] ?? actionMap['type'])?.toString().replaceAll('_', ' ').toUpperCase() ?? actionType.replaceAll('_', ' ').toUpperCase();
+              final isSelected = _selectedActions[actionKey] == _actionListKey(actionMap);
               return GestureDetector(
               onTap: () async {
+                // Store full action and selection key
+                deviceState.selectedActionData = Map<String, dynamic>.from(actionMap);
+                deviceState.actionType = actionType;
+                _selectedActions[actionKey] = _actionListKey(actionMap);
+
                 // Actions that need extra params: show dialog first
-                if (action == 'set_lock_usercode') {
+                if (actionType == 'set_lock_usercode') {
                   final existing = deviceState.actionParams;
                   final params = await _showSetLockUsercodeParamDialog(
                     context,
@@ -1691,64 +1724,61 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                     initialUsercode: existing?['usercode']?.toString(),
                   );
                   if (params == null || !mounted) return;
-                  setState(() {
-                    _selectedActions[actionKey] = action;
-                    deviceState.actionType = action;
-                    deviceState.actionParams = params;
-                  });
+                  deviceState.actionParams = params;
                   if (context.mounted) Navigator.pop(context);
+                  setState(() {});
                   return;
                 }
-                if (action == 'clear_lock_usercode') {
+                if (actionType == 'clear_lock_usercode') {
                   final existing = deviceState.actionParams;
                   final params = await _showClearLockUsercodeParamDialog(
                     context,
                     initialCodeSlot: existing?['code_slot']?.toString(),
                   );
                   if (params == null || !mounted) return;
-                  setState(() {
-                    _selectedActions[actionKey] = action;
-                    deviceState.actionType = action;
-                    deviceState.actionParams = params;
-                  });
+                  deviceState.actionParams = params;
                   if (context.mounted) Navigator.pop(context);
+                  setState(() {});
                   return;
                 }
-                setState(() {
-                  _selectedActions[actionKey] = action;
-                  deviceState.actionType = action; // Store action type in device state
-                  deviceState.actionParams = null; // Clear params when switching to another action
-                  if (kDebugMode) {
-                    debugPrint(
-                      'ActionsScreen action selected: actionKey=$actionKey action=$action '
-                      '_selectedActions.keys=${_selectedActions.keys.toList()}',
-                    );
-                  }
-                  
-                  // Update device state based on action
-                  if (action == 'toggle') {
-                    // Toggle the current state
-                    deviceState.state = deviceState.state.toLowerCase() == 'on' ? 'off' : 'on';
-                    if (deviceState.state == 'off' && deviceState.deviceType == DeviceType.slider) {
-                      deviceState.sliderValue = 0.0;
-                    }
-                  } else if (action.contains('turn_on') || 
-                             action.contains('set_brightness') || 
-                             action.contains('set_value') ||
-                             action.contains('brightness_increase') ||
-                             action.contains('open')) {
-                    deviceState.state = 'on';
-                  } else if (action.contains('turn_off') || 
-                             action.contains('brightness_decrease') ||
-                             action.contains('close') || 
-                             action.contains('stop')) {
-                    deviceState.state = 'off';
-                    if (deviceState.deviceType == DeviceType.slider) {
-                      deviceState.sliderValue = 0.0;
+
+                // Fetch capabilities; if extra_fields present, show dynamic form
+                final caps = await _fetchDeviceActionCapabilities(actionMap);
+                final extraFields = caps?['extra_fields'] as List<dynamic>?;
+                if (extraFields != null && extraFields.isNotEmpty) {
+                  final initial = <String, dynamic>{};
+                  for (final f in extraFields) {
+                    if (f is Map && f['name'] != null) {
+                      final name = f['name'] as String;
+                      initial[name] = actionMap[name] ?? deviceState.actionParams?[name];
                     }
                   }
-                });
+                  final params = await _showExtraFieldsDialog(context, extraFields: extraFields, initialValues: initial);
+                  if (params != null && mounted) {
+                    deviceState.actionParams = params;
+                  } else if (params == null && mounted) {
+                    deviceState.actionParams = null;
+                  }
+                } else {
+                  deviceState.actionParams = null;
+                }
+
+                // Update state (toggle/on/off) from action type
+                if (actionType == 'toggle') {
+                  deviceState.state = deviceState.state.toLowerCase() == 'on' ? 'off' : 'on';
+                  if (deviceState.state == 'off' && deviceState.deviceType == DeviceType.slider) {
+                    deviceState.sliderValue = 0.0;
+                  }
+                } else if (actionType.contains('turn_on') || actionType.contains('set_brightness') || actionType.contains('set_value') ||
+                             actionType.contains('brightness_increase') || actionType.contains('open')) {
+                  deviceState.state = 'on';
+                } else if (actionType.contains('turn_off') || actionType.contains('brightness_decrease') || actionType.contains('close') || actionType.contains('stop')) {
+                  deviceState.state = 'off';
+                  if (deviceState.deviceType == DeviceType.slider) deviceState.sliderValue = 0.0;
+                }
+
                 if (context.mounted) Navigator.pop(context);
+                setState(() {});
               },
                 child: Container(
                   padding: EdgeInsets.symmetric(
@@ -1764,7 +1794,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                     children: [
                       Expanded(
                         child: Text(
-                          action.replaceAll('_', ' ').toUpperCase(),
+                          label,
                           style: AppTextStyles.body(
                             color: AppTheme.createProfileTitleColor,
                           ),
@@ -2196,6 +2226,121 @@ class _ClearLockUsercodeDialogState extends State<_ClearLockUsercodeDialog> {
               'code_slot': _codeSlotController.text.trim(),
             });
           },
+          child: const Text('OK'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Dynamic form dialog for device_automation extra_fields (from capabilities). Owns controllers.
+class _ExtraFieldsDialog extends StatefulWidget {
+  final List<dynamic> extraFields;
+  final Map<String, dynamic> initialValues;
+
+  const _ExtraFieldsDialog({required this.extraFields, required this.initialValues});
+
+  @override
+  State<_ExtraFieldsDialog> createState() => _ExtraFieldsDialogState();
+}
+
+class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
+  final Map<String, TextEditingController> _controllers = {};
+  final Map<String, bool> _switchValues = {};
+
+  @override
+  void initState() {
+    super.initState();
+    for (final f in widget.extraFields) {
+      if (f is Map) {
+        final name = f['name'] as String?;
+        if (name == null) continue;
+        final type = (f['type'] as String?)?.toLowerCase();
+        final initial = widget.initialValues[name];
+        if (type == 'boolean') {
+          _switchValues[name] = initial == true || initial == 'true' || (initial is String && initial.toLowerCase() == 'true');
+        } else {
+          _controllers[name] = TextEditingController(text: initial?.toString() ?? '');
+        }
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in _controllers.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Map<String, dynamic> _collectValues() {
+    final result = <String, dynamic>{};
+    for (final f in widget.extraFields) {
+      if (f is! Map) continue;
+      final name = f['name'] as String?;
+      if (name == null) continue;
+      final type = (f['type'] as String?)?.toLowerCase();
+      if (type == 'boolean') {
+        result[name] = _switchValues[name] ?? false;
+      } else {
+        final text = _controllers[name]?.text?.trim() ?? '';
+        if (type == 'integer' || type == 'number') {
+          result[name] = int.tryParse(text);
+        } else {
+          result[name] = text;
+        }
+      }
+    }
+    return result;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final children = <Widget>[];
+    for (final f in widget.extraFields) {
+      if (f is! Map) continue;
+      final name = f['name'] as String?;
+      if (name == null) continue;
+      final type = (f['type'] as String?)?.toLowerCase();
+      final label = (f['name'] as String?)?.replaceAll('_', ' ') ?? name;
+      if (type == 'boolean') {
+        children.add(Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label),
+            Switch(
+              value: _switchValues[name] ?? false,
+              onChanged: (v) => setState(() => _switchValues[name] = v),
+            ),
+          ],
+        ));
+        children.add(const SizedBox(height: 16));
+      } else {
+        children.add(TextField(
+          controller: _controllers[name],
+          decoration: InputDecoration(labelText: label),
+          keyboardType: type == 'integer' || type == 'number' ? TextInputType.number : null,
+        ));
+        children.add(const SizedBox(height: 16));
+      }
+    }
+    return AlertDialog(
+      title: const Text('Action parameters'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(null),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_collectValues()),
           child: const Text('OK'),
         ),
       ],

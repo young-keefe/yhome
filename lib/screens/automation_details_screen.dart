@@ -682,9 +682,52 @@ class _AutomationDetailsScreenContentState
         };
         actions.add(action);
       } else {
-        // Z-Wave lock device: lock domain (UI) or zwave_js (loaded from API) with non-lock action.
-        // API lock domain only accepts type in ['lock', 'open', 'unlock']. Others (ping, refresh_value, etc.)
-        // must be sent as zwave_js with device_id + type only (no entity_id). set_lock_usercode/clear_lock_usercode need entity_id + params.
+        // Z-Wave / device automation: use full selectedActionData when present (from device_automation/action/list)
+        final selectedActionData = deviceState.selectedActionData;
+        final isZwaveOrDeviceAction = (domain == 'lock' || domain == 'zwave_js') && deviceId.isNotEmpty;
+        if (isZwaveOrDeviceAction && selectedActionData != null && selectedActionData.isNotEmpty) {
+          // Build action from full selected action + actionParams; resolve entity_id to registry UUID
+          final action = <String, dynamic>{
+            ...selectedActionData,
+            'device_id': deviceId,
+            'domain': selectedActionData['domain'] ?? 'zwave_js',
+          };
+          // Resolve entity_id to registry UUID if needed
+          String? entityRegistryId = action['entity_id']?.toString();
+          if (entityRegistryId == null || entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
+            entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
+            if (entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
+              if (selectDevicesViewModel != null) {
+                final deviceEntities = selectDevicesViewModel.getEntitiesForDevice(deviceId);
+                final entityIdToMatch = deviceState.entityId ?? '';
+                for (var e in deviceEntities) {
+                  if ((e['ei']?.toString() ?? '') == entityIdToMatch) {
+                    final regId = e['id']?.toString();
+                    if (regId != null && regId.isNotEmpty && !regId.contains('.')) {
+                      entityRegistryId = regId;
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+            if (entityRegistryId != null && entityRegistryId.isNotEmpty && !entityRegistryId.contains('.')) {
+              action['entity_id'] = entityRegistryId;
+            }
+          }
+          // Merge user-filled extra params (code_slot, usercode, value, etc.)
+          final params = deviceState.actionParams;
+          if (params != null) {
+            for (final e in params.entries) {
+              if (e.value != null && e.value.toString().isNotEmpty) {
+                action[e.key] = e.value;
+              }
+            }
+          }
+          actions.add(action);
+          continue;
+        }
+        // Fallback: legacy zwave_js handling when selectedActionData is null
         const lockOnlyTypes = ['lock', 'open', 'unlock'];
         final isZwaveLockNonLock = (domain == 'lock' || domain == 'zwave_js') &&
             deviceId.isNotEmpty &&
@@ -695,7 +738,6 @@ class _AutomationDetailsScreenContentState
             'domain': 'zwave_js',
             'type': actionType,
           };
-          // set_lock_usercode / clear_lock_usercode require entity_id and code_slot (and usercode for set).
           if (actionType == 'set_lock_usercode' || actionType == 'clear_lock_usercode') {
             String entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
             if (entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
