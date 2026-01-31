@@ -690,8 +690,13 @@ class _AutomationDetailsScreenContentState
           final action = <String, dynamic>{
             ...selectedActionData,
             'device_id': deviceId,
-            'domain': selectedActionData['domain'] ?? 'zwave_js',
+            'domain': (selectedActionData['domain'] ?? 'zwave_js').toString(),
           };
+          // API expects 'type' to be a string; coerce so we never send number/null
+          final actionTypeVal = action['type'];
+          action['type'] = actionTypeVal != null && actionTypeVal.toString().isNotEmpty
+              ? actionTypeVal.toString()
+              : (selectedActionData['type'] ?? 'set_config_parameter').toString();
           // Resolve entity_id to registry UUID if needed
           String? entityRegistryId = action['entity_id']?.toString();
           if (entityRegistryId == null || entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
@@ -715,10 +720,12 @@ class _AutomationDetailsScreenContentState
               action['entity_id'] = entityRegistryId;
             }
           }
-          // Merge user-filled extra params (code_slot, usercode, value, etc.)
+          // Merge user-filled extra params (code_slot, usercode, value, etc.); do not overwrite structural keys
+          const structuralKeys = {'type', 'domain', 'device_id', 'entity_id', 'action'};
           final params = deviceState.actionParams;
           if (params != null) {
             for (final e in params.entries) {
+              if (structuralKeys.contains(e.key)) continue;
               if (e.value != null && e.value.toString().isNotEmpty) {
                 action[e.key] = e.value;
               }
@@ -736,7 +743,7 @@ class _AutomationDetailsScreenContentState
           final action = <String, dynamic>{
             'device_id': deviceId,
             'domain': 'zwave_js',
-            'type': actionType,
+            'type': actionType.toString(),
           };
           if (actionType == 'set_lock_usercode' || actionType == 'clear_lock_usercode') {
             String entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
@@ -813,11 +820,12 @@ class _AutomationDetailsScreenContentState
         // For other action types, keep as-is (e.g., 'toggle')
 
         // Build action in device automation action format (no "action" key — API rejects extra keys)
+        // API expects 'type' to be a string
         final action = {
-          'type': normalizedActionType,
+          'type': normalizedActionType.toString(),
           'device_id': deviceId,
           'entity_id': entityRegistryId, // Entity registry ID (UUID format)
-          'domain': domain,
+          'domain': domain.toString(),
         };
         actions.add(action);
       }

@@ -1044,7 +1044,16 @@ class AutomateViewModel extends ChangeNotifier {
         current['triggers'] = trigger; // API expects 'triggers' (plural)
       }
       if (action != null) {
-        current['actions'] = action; // API expects 'actions' (plural)
+        // API expects each action's 'type' to be a string; coerce to avoid "not a valid value for dictionary value @ data['type']"
+        final sanitized = <Map<String, dynamic>>[];
+        for (final a in action) {
+          final map = Map<String, dynamic>.from(a);
+          if (map.containsKey('type') && map['type'] != null) {
+            map['type'] = map['type'].toString();
+          }
+          sanitized.add(map);
+        }
+        current['actions'] = sanitized; // API expects 'actions' (plural)
       }
       if (condition != null) {
         current['condition'] = condition;
