@@ -307,12 +307,11 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           // New format: type, device_id, entity_id (registry ID), domain
           else if (action.containsKey('type') && action.containsKey('entity_id')) {
             final actionType = action['type']?.toString() ?? 'toggle';
-            final entityRegistryId = action['entity_id']?.toString(); // Registry ID
+            final entityRegistryId = action['entity_id']?.toString(); // Registry ID (UUID)
             final deviceId = action['device_id']?.toString();
             final domain = action['domain']?.toString() ?? 'light';
-            // Special handling for TV Remote devices (domain == 'remote')
-            // TV Remote actions are saved with remote entity, but UI uses media_player entity
-            // We need to find the media_player entity for this device to match correctly
+            // Key must match UI: _buildDeviceActionItem uses primaryEntityId (full entity id like lock.xxx).
+            // API gives entity_id as registry UUID — resolve to full entity id from device entities.
             String fullEntityId = entityRegistryId ?? '';
             String? mediaPlayerEntityId;
             
@@ -328,16 +327,26 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                 mediaPlayerEntityId = mediaPlayerEntity['ei']?.toString();
                 fullEntityId = mediaPlayerEntityId ?? fullEntityId;
               } else {
-                // Fallback: construct from domain if registry ID doesn't look like full ID
-                if (!fullEntityId.contains('.')) {
-                  fullEntityId = '$domain.$entityRegistryId';
+                fullEntityId = primaryEntityIdForDevice(deviceId) ?? '$domain.$entityRegistryId';
+              }
+            } else if (deviceId != null && entityRegistryId != null && !entityRegistryId.contains('.')) {
+              // Registry UUID: resolve to full entity id so key matches UI (primaryEntityId)
+              final deviceEntities = viewModel.getEntitiesForDevice(deviceId);
+              for (var e in deviceEntities) {
+                if ((e['id']?.toString() ?? '') == entityRegistryId) {
+                  final ei = e['ei']?.toString();
+                  if (ei != null && ei.isNotEmpty) {
+                    fullEntityId = ei;
+                    break;
+                  }
                 }
               }
+              if (fullEntityId == entityRegistryId) {
+                // Not found by registry id — use device primary entity so UI shows correct action
+                fullEntityId = primaryEntityIdForDevice(deviceId) ?? '$domain.$entityRegistryId';
+              }
             } else {
-              // For other domains, try to construct full entity ID from domain if registry ID doesn't look like full ID
               if (!fullEntityId.contains('.')) {
-                // Registry ID format - we'll need to look it up from entity registry
-                // For now, store it and match later
                 fullEntityId = '$domain.$entityRegistryId';
               }
             }
