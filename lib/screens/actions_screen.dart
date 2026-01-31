@@ -956,12 +956,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     final hasMediaControls = isMediaPlayer; // Media players have media controls
     final hasToggle = !isLight && !isMediaPlayer; // Switches, fans, etc. are toggles
     
-    // Get supported actions/services for this device
-    // For ALL device types, fetch capabilities dynamically from device_automation/action/list API
-    // Following frontend approach: uses device_automation/action/list API for all domains
-    // Frontend does NOT hardcode actions by domain - it uses whatever the API returns
-    List<String> supportedActions = [];
-    
+    // Get supported actions/services for this device (full action objects from device_automation/action/list)
     // Get device_id from entity data (di = device_id in abbreviated format)
     final deviceId = primaryEntity?['di']?.toString();
     
