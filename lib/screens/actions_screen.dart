@@ -2502,20 +2502,48 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
     return int.tryParse(label) != null;
   }
 
-  /// Returns options for a select field: list of (value, displayLabel).
-  /// Handles: options/values/value_options as List or Map. Uses friendly labels (Disable/Enable/Option N) when API gives only numbers.
+  /// Normalize payload value for select: ensure numeric (0/1) for boolean-like keys (enable/disable, on/off).
+  /// Returns the string to use as option key so payload gets 0/1.
+  static String _normalizeSelectValueToNumeric(String key, int index) {
+    if (key.isEmpty) return index.toString();
+    if (int.tryParse(key) != null) return key;
+    final lower = key.toLowerCase();
+    if (lower == 'enable' || lower == 'on' || lower == 'true' || lower == 'yes') return '1';
+    if (lower == 'disable' || lower == 'off' || lower == 'false' || lower == 'no') return '0';
+    return index.toString();
+  }
+
+  /// Coerce select result to numeric for payload: "enable"/"disable" etc. -> 1/0, "0"/"1" -> int.
+  static dynamic _coerceSelectResultToNumeric(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is num) return value is int ? value : value.toInt();
+    final s = value.toString().trim();
+    if (s.isEmpty) return null;
+    final n = int.tryParse(s);
+    if (n != null) return n;
+    final lower = s.toLowerCase();
+    if (lower == 'enable' || lower == 'on' || lower == 'true' || lower == 'yes') return 1;
+    if (lower == 'disable' || lower == 'off' || lower == 'false' || lower == 'no') return 0;
+    return value;
+  }
+
+  /// Returns options for a select field: list of (value, displayLabel). Value is always numeric (0/1) for boolean-like options so payload is numeric.
   static List<MapEntry<String, String>> _getSelectOptions(dynamic field) {
     if (field is! Map) return [];
     final options = field['options'] ?? field['values'] ?? field['value_options'];
     if (options == null) return [];
     final list = <MapEntry<String, String>>[];
     if (options is Map) {
+      var i = 0;
       for (final e in options.entries) {
         final value = e.key?.toString();
         final rawLabel = e.value?.toString() ?? value ?? '';
         if (value != null && value.isNotEmpty) {
-          final label = _isNumericOrSameLabel(rawLabel, value) ? _friendlyLabelForValue(value) : rawLabel;
-          list.add(MapEntry(value, label));
+          final numericKey = _normalizeSelectValueToNumeric(value, i);
+          final label = _isNumericOrSameLabel(rawLabel, value) ? _friendlyLabelForValue(numericKey) : rawLabel;
+          list.add(MapEntry(numericKey, label));
+          i++;
         }
       }
       return list;
@@ -2524,25 +2552,21 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
       for (var i = 0; i < options.length; i++) {
         final o = options[i];
         if (o is Map) {
-          final v = o['value']?.toString() ?? o['id']?.toString();
+          final v = o['value']?.toString() ?? o['id']?.toString() ?? i.toString();
           final rawL = o['label']?.toString() ?? o['name']?.toString() ?? v ?? '';
-          if (v != null) {
-            final label = _isNumericOrSameLabel(rawL, v) ? _friendlyLabelForValue(v) : rawL;
-            list.add(MapEntry(v, label));
-          }
+          final numericKey = _normalizeSelectValueToNumeric(v, i);
+          final label = _isNumericOrSameLabel(rawL, v) ? _friendlyLabelForValue(numericKey) : rawL;
+          list.add(MapEntry(numericKey, label));
         } else if (o is List && o.length >= 2) {
           final v = o[1].toString();
           final rawL = o[0].toString();
-          final label = _isNumericOrSameLabel(rawL, v) ? _friendlyLabelForValue(v) : rawL;
-          list.add(MapEntry(v, label));
+          final numericKey = _normalizeSelectValueToNumeric(v, i);
+          final label = _isNumericOrSameLabel(rawL, v) ? _friendlyLabelForValue(numericKey) : rawL;
+          list.add(MapEntry(numericKey, label));
         } else if (o is String) {
-          // Value (for payload) must be numeric when API gives only labels (e.g. "Enable", "Disable").
-          final isNumeric = int.tryParse(o) != null;
-          if (isNumeric) {
-            list.add(MapEntry(o, _friendlyLabelForValue(o)));
-          } else {
-            list.add(MapEntry(i.toString(), o)); // index = value (0, 1), o = display label
-          }
+          final numericKey = _normalizeSelectValueToNumeric(o, i);
+          final label = int.tryParse(o) != null ? _friendlyLabelForValue(o) : o;
+          list.add(MapEntry(numericKey, label));
         } else if (o is int || o is num) {
           final v = o.toString();
           list.add(MapEntry(v, _friendlyLabelForValue(v)));
@@ -2619,7 +2643,12 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
           final options = _getSelectOptions(f);
           if (options.isNotEmpty) {
             final initialStr = initial?.toString();
-            if (initialStr != null && options.any((e) => e.key == initialStr)) {
+            // Normalize so "enable"/"disable" or 0/1 from payload matches option key ("0"/"1")
+            final normalizedStr = initialStr != null ? _coerceSelectResultToNumeric(initialStr)?.toString() : null;
+            final matchStr = (normalizedStr != null ? normalizedStr : initialStr);
+            if (matchStr != null && options.any((e) => e.key == matchStr)) {
+              _selectValues[name] = matchStr;
+            } else if (initialStr != null && options.any((e) => e.key == initialStr)) {
               _selectValues[name] = initialStr;
             } else {
               _selectValues[name] = null; // no selection yet
@@ -2664,8 +2693,8 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
         if (options.isNotEmpty) {
           final selected = _selectValues[name];
           if (selected != null) {
-            // Send number in payload when value is numeric (e.g. set_config_parameter value: 1)
-            result[name] = int.tryParse(selected) ?? selected;
+            // Ensure payload value is numeric (0/1 for enable/disable; int for other numeric options)
+            result[name] = _coerceSelectResultToNumeric(selected);
           }
         } else {
           final text = _controllers[name]?.text?.trim() ?? '';
