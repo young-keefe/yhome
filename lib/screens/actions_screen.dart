@@ -2297,39 +2297,98 @@ class _SetLockUsercodeDialogState extends State<_SetLockUsercodeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Set user code'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _codeSlotController,
-            decoration: const InputDecoration(labelText: 'Code slot'),
-            keyboardType: TextInputType.number,
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _usercodeController,
-            decoration: const InputDecoration(labelText: 'User code'),
-            obscureText: true,
-          ),
-        ],
+    final titleColor = AppTheme.detailsPopupTextColor;
+    final textColor = AppTheme.detailsPopupTextColor;
+    final hintColor = AppTheme.createProfileHintColor;
+    final inputBg = AppTheme.createProfileInputBgColor;
+    final borderColor = AppTheme.detailsPopupInputBorder;
+    final primaryBtn = AppTheme.splashButtonBackgroundColor;
+    final spacing = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16);
+    final inputDecoration = (String label) => InputDecoration(
+      labelText: label,
+      labelStyle: AppTextStyles.body(color: hintColor),
+      fillColor: inputBg,
+      filled: true,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)),
+        borderSide: BorderSide(color: borderColor),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(null),
-          child: const Text('Cancel'),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: spacing,
+        vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+      ),
+    );
+    return Dialog(
+      backgroundColor: AppTheme.detailsPopupBackground,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(spacing),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Set user code', style: AppTextStyles.h4(color: titleColor)),
+            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+            TextField(
+              controller: _codeSlotController,
+              decoration: inputDecoration('Code slot'),
+              style: AppTextStyles.body(color: textColor),
+              keyboardType: TextInputType.number,
+            ),
+            SizedBox(height: spacing),
+            TextField(
+              controller: _usercodeController,
+              decoration: inputDecoration('User code'),
+              style: AppTextStyles.body(color: textColor),
+              obscureText: true,
+            ),
+            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16)),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(null),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: hintColor.withValues(alpha: 0.5)),
+                      padding: EdgeInsets.symmetric(vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                      ),
+                    ),
+                    child: Text('Cancel', style: AppTextStyles.body(color: textColor).copyWith(fontWeight: FontWeight.w600)),
+                  ),
+                ),
+                SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).pop(<String, dynamic>{
+                        'code_slot': _codeSlotController.text.trim(),
+                        'usercode': _usercodeController.text,
+                      });
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryBtn,
+                      padding: EdgeInsets.symmetric(vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: Text('OK', style: AppTextStyles.body(color: AppTheme.textWhite).copyWith(fontWeight: FontWeight.w700)),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-        TextButton(
-          onPressed: () {
-            Navigator.of(context).pop(<String, dynamic>{
-              'code_slot': _codeSlotController.text.trim(),
-              'usercode': _usercodeController.text,
-            });
-          },
-          child: const Text('OK'),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -2361,27 +2420,90 @@ class _ClearLockUsercodeDialogState extends State<_ClearLockUsercodeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Clear user code'),
-      content: TextField(
-        controller: _codeSlotController,
-        decoration: const InputDecoration(labelText: 'Code slot'),
-        keyboardType: TextInputType.number,
+    final titleColor = AppTheme.detailsPopupTextColor;
+    final textColor = AppTheme.detailsPopupTextColor;
+    final hintColor = AppTheme.createProfileHintColor;
+    final inputBg = AppTheme.createProfileInputBgColor;
+    final borderColor = AppTheme.detailsPopupInputBorder;
+    final primaryBtn = AppTheme.splashButtonBackgroundColor;
+    final spacing = ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16);
+    final inputDecoration = InputDecoration(
+      labelText: 'Code slot',
+      labelStyle: AppTextStyles.body(color: hintColor),
+      fillColor: inputBg,
+      filled: true,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)),
+        borderSide: BorderSide(color: borderColor),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(null),
-          child: const Text('Cancel'),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s8)),
+        borderSide: BorderSide(color: borderColor),
+      ),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: spacing,
+        vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12),
+      ),
+    );
+    return Dialog(
+      backgroundColor: AppTheme.detailsPopupBackground,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(spacing),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Clear user code', style: AppTextStyles.h4(color: titleColor)),
+            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+            TextField(
+              controller: _codeSlotController,
+              decoration: inputDecoration,
+              style: AppTextStyles.body(color: textColor),
+              keyboardType: TextInputType.number,
+            ),
+            SizedBox(height: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s16)),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(null),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: hintColor.withValues(alpha: 0.5)),
+                      padding: EdgeInsets.symmetric(vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                      ),
+                    ),
+                    child: Text('Cancel', style: AppTextStyles.body(color: textColor).copyWith(fontWeight: FontWeight.w600)),
+                  ),
+                ),
+                SizedBox(width: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).pop(<String, dynamic>{
+                        'code_slot': _codeSlotController.text.trim(),
+                      });
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryBtn,
+                      padding: EdgeInsets.symmetric(vertical: ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(ResponsiveUtils.getResponsiveSpacing(context, AppSpacing.s12)),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: Text('OK', style: AppTextStyles.body(color: AppTheme.textWhite).copyWith(fontWeight: FontWeight.w700)),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-        TextButton(
-          onPressed: () {
-            Navigator.of(context).pop(<String, dynamic>{
-              'code_slot': _codeSlotController.text.trim(),
-            });
-          },
-          child: const Text('OK'),
-        ),
-      ],
+      ),
     );
   }
 }
