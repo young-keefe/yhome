@@ -1651,7 +1651,11 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     deviceState.selectedActionData = previousSelectedActionData;
     deviceState.actionType = previousActionType;
     deviceState.actionParams = previousActionParams;
-    _selectedActions[actionKey] = previousSelectedKey;
+    if (previousSelectedKey != null) {
+      _selectedActions[actionKey] = previousSelectedKey;
+    } else {
+      _selectedActions.remove(actionKey);
+    }
   }
 
   /// Show dialog for extra_fields from capabilities; returns merged params or null if cancelled
