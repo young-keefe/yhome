@@ -728,6 +728,17 @@ class _AutomationDetailsScreenContentState
             continue;
           }
 
+          // ping: minimal payload (device_id, domain, type only) — no entity_id, endpoint, parameter, etc.
+          if (actionTypeStr == 'ping') {
+            final action = <String, dynamic>{
+              'device_id': deviceId,
+              'domain': actionDomain,
+              'type': actionTypeStr,
+            };
+            actions.add(action);
+            continue;
+          }
+
           // lock / unlock / open: minimal payload (device_id, domain, entity_id, type); use domain from action e.g. "lock"
           if (actionTypeStr == 'lock' || actionTypeStr == 'unlock' || actionTypeStr == 'open') {
             final action = <String, dynamic>{
