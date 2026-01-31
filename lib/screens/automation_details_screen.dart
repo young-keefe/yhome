@@ -750,9 +750,13 @@ class _AutomationDetailsScreenContentState
             final v = selectedActionData['parameter'];
             action['parameter'] = v is num ? v.toInt() : (int.tryParse(v?.toString() ?? '') ?? 0);
           }
-          if (selectedActionData.containsKey('bitmask') && selectedActionData['bitmask'] != null) {
+          if (selectedActionData.containsKey('bitmask')) {
             final v = selectedActionData['bitmask'];
+            if (v != null) {
             action['bitmask'] = v is num ? v.toInt() : (int.tryParse(v.toString()) ?? 0);
+            }else{
+              action['bitmask'] = null;
+            }
           }
           if (selectedActionData.containsKey('subtype') && selectedActionData['subtype'] != null && selectedActionData['subtype'].toString().isNotEmpty) {
             action['subtype'] = selectedActionData['subtype'].toString().trim();
