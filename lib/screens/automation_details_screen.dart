@@ -671,9 +671,16 @@ class _AutomationDetailsScreenContentState
         String entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId;
         
         // Normalize action type for device automation actions
-        // Device automation actions typically use: toggle, turn_on, turn_off
+        // Lock domain: API expects type in ['jammed', 'locked', 'locking', 'open', 'opening', 'unlocked', 'unlocking']
         String normalizedActionType = actionType;
-        if (actionType == 'set_brightness' || (actionType == 'turn_on' && deviceState.deviceType == DeviceType.slider)) {
+        if (domain == 'lock') {
+          if (actionType == 'lock') {
+            normalizedActionType = 'locked';
+          } else if (actionType == 'unlock') {
+            normalizedActionType = 'unlocked';
+          }
+          // open, opening, locked, unlocked, locking, unlocking, jammed already valid
+        } else if (actionType == 'set_brightness' || (actionType == 'turn_on' && deviceState.deviceType == DeviceType.slider)) {
           // For lights with brightness, we still use turn_on but brightness would need to be handled separately
           // For now, use turn_on - brightness can be added as a separate action if needed
           normalizedActionType = 'turn_on';
