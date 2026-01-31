@@ -620,7 +620,9 @@ class _AutomationDetailsScreenContentState
           }
           
           // Build action in device automation action format using remote entity
+          // API expects "action": "device" to identify device actions (like "trigger": "device" for triggers)
           final action = {
+            'action': 'device',
             'type': normalizedActionType,
             'device_id': deviceId,
             'entity_id': remoteEntityRegistryId, // Remote entity registry ID (UUID format)
@@ -689,10 +691,12 @@ class _AutomationDetailsScreenContentState
         // For other action types, keep as-is (e.g., 'toggle')
 
         // Build action in device automation action format
+        // API expects "action": "device" to identify device actions (like "trigger": "device" for triggers)
         final action = {
+          'action': 'device',
           'type': normalizedActionType,
           'device_id': deviceId,
-          'entity_id': entityRegistryId, // Entity registry ID (UUID format)
+          'entity_id': entityRegistryId, // Entity registry ID (UUID format) or full entity_id
           'domain': domain,
         };
         actions.add(action);

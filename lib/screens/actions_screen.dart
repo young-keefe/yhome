@@ -853,6 +853,8 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
       // Create new device state
       // Get device_id from entity data (di = device_id in abbreviated format)
       final deviceId = primaryEntity['di']?.toString();
+      // Entity registry ID (UUID) for API - entity map may have 'id' from list_for_display
+      final entityRegistryId = primaryEntity['id']?.toString();
       
       // Determine device type - use toggle for media players, we'll handle UI specially
       DeviceType deviceType;
@@ -868,6 +870,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
         location: device.location,
         entityId: primaryEntityId,
         deviceId: deviceId,
+        entityRegistryId: entityRegistryId,
         domain: domain,
         state: 'off',
         sliderValue: 0.0,
