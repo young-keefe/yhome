@@ -682,6 +682,21 @@ class _AutomationDetailsScreenContentState
         };
         actions.add(action);
       } else {
+        // Lock-domain device (e.g. Z-Wave lock) with non-lock action (ping, set_value, etc.):
+        // API lock domain only accepts type in ['lock', 'open', 'unlock']. Send as zwave_js device-only.
+        const lockOnlyTypes = ['lock', 'open', 'unlock'];
+        if (domain == 'lock' &&
+            deviceId.isNotEmpty &&
+            !lockOnlyTypes.contains(actionType)) {
+          final action = {
+            'device_id': deviceId,
+            'domain': 'zwave_js',
+            'type': actionType,
+          };
+          actions.add(action);
+          continue;
+        }
+
         // For all other domains (remote, light, switch, fan, cover, lock, etc.), use device automation action format
         // API format: device_id, domain, entity_id (registry UUID), type — no "action" key
         String entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
@@ -703,10 +718,10 @@ class _AutomationDetailsScreenContentState
         }
         
         // Normalize action type for device automation actions
-        // Lock domain: web uses type "lock" / "unlock" (verbs) — keep as-is
+        // Lock domain: only lock, open, unlock — use as-is
         String normalizedActionType = actionType;
         if (domain == 'lock') {
-          // lock, unlock, open, opening, locked, unlocked, etc. — use as-is
+          // lock, open, unlock — use as-is
         } else if (actionType == 'set_brightness' || (actionType == 'turn_on' && deviceState.deviceType == DeviceType.slider)) {
           // For lights with brightness, we still use turn_on but brightness would need to be handled separately
           // For now, use turn_on - brightness can be added as a separate action if needed
