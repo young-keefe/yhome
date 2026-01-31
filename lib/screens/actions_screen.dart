@@ -210,22 +210,102 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     try {
       final result = await widget.automateViewModel!.getAutomationFromServer(widget.editAutomationId!);
       if (result == null || result.containsKey('error')) {
+        if (kDebugMode) {
+          debugPrint('ActionsScreen _loadExistingActions: no result or error keys=${result?.keys.toList()}');
+        }
         return;
+      }
+
+      if (kDebugMode) {
+        debugPrint('ActionsScreen _loadExistingActions: result.keys=${result.keys.toList()}');
       }
 
       // API returns 'actions' (plural), but also support 'action' for backward compatibility
       final actions = result['actions'] as List<dynamic>? ?? result['action'] as List<dynamic>? ?? [];
+      if (kDebugMode) {
+        debugPrint('ActionsScreen _loadExistingActions: actions.length=${actions.length}');
+      }
+
       // Get SelectDevicesViewModel to access device entities for matching
       final viewModel = Provider.of<SelectDevicesViewModel>(context, listen: false);
+
+      /// Resolve primary entity id for a device (same order as _buildDeviceActionItem).
+      String? primaryEntityIdForDevice(String deviceId) {
+        final entities = viewModel.getEntitiesForDevice(deviceId);
+        if (entities.isEmpty) return null;
+        for (var entity in entities) {
+          final ei = entity['ei']?.toString() ?? '';
+          if (ei.startsWith('light.')) return ei;
+        }
+        for (var entity in entities) {
+          final ei = entity['ei']?.toString() ?? '';
+          if (ei.startsWith('media_player.')) return ei;
+        }
+        for (var entity in entities) {
+          final ei = entity['ei']?.toString() ?? '';
+          if (ei.startsWith('switch.') || ei.startsWith('fan.')) return ei;
+        }
+        for (var entity in entities) {
+          final ei = entity['ei']?.toString() ?? '';
+          if (ei.startsWith('lock.')) return ei;
+        }
+        final first = entities.first;
+        return first['ei']?.toString();
+      }
       
       // Build device states map from actions
       for (var i = 0; i < actions.length; i++) {
         final action = actions[i];
+        if (kDebugMode && action is Map) {
+          final m = action as Map<String, dynamic>;
+          debugPrint(
+            'ActionsScreen _loadExistingActions: action[$i] keys=${m.keys.toList()} '
+            'device_id=${m['device_id']} entity_id=${m['entity_id']} type=${m['type']} domain=${m['domain']}',
+          );
+        }
         
         if (action is Map<String, dynamic>) {
+          // Device-only format (e.g. Z-Wave): device_id, type, domain, no entity_id
+          if (action.containsKey('device_id') && action.containsKey('type') && !action.containsKey('entity_id')) {
+            final deviceId = action['device_id']?.toString();
+            final actionType = action['type']?.toString() ?? 'toggle';
+            final domain = action['domain']?.toString() ?? 'light';
+            if (deviceId != null && deviceId.isNotEmpty) {
+              final keyForSelectedActions = primaryEntityIdForDevice(deviceId);
+              if (keyForSelectedActions != null && keyForSelectedActions.isNotEmpty) {
+                String state = 'off';
+                if (actionType == 'turn_on' || actionType == 'toggle' || actionType == 'unlock' || actionType == 'unlocked') {
+                  state = 'on';
+                } else if (actionType == 'lock' || actionType == 'locked') {
+                  state = 'off';
+                }
+                _deviceStatesMap[keyForSelectedActions] = DeviceStateItem(
+                  id: keyForSelectedActions,
+                  name: keyForSelectedActions.split('.').last.replaceAll('_', ' '),
+                  location: 'Area',
+                  entityId: keyForSelectedActions,
+                  deviceId: deviceId,
+                  entityRegistryId: null,
+                  actionType: actionType,
+                  domain: domain == 'zwave_js' ? 'lock' : domain,
+                  state: state,
+                  sliderValue: 0.0,
+                  deviceType: DeviceType.toggle,
+                );
+                _selectedActions[keyForSelectedActions] = actionType;
+                if (kDebugMode) {
+                  debugPrint(
+                    'ActionsScreen _loadExistingActions: parsed device-only action deviceId=$deviceId '
+                    'key=$keyForSelectedActions actionType=$actionType',
+                  );
+                }
+              } else if (kDebugMode) {
+                debugPrint('ActionsScreen _loadExistingActions: device-only action deviceId=$deviceId has no primaryEntity');
+              }
+            }
+          }
           // New format: type, device_id, entity_id (registry ID), domain
-          
-          if (action.containsKey('type') && action.containsKey('entity_id')) {
+          else if (action.containsKey('type') && action.containsKey('entity_id')) {
             final actionType = action['type']?.toString() ?? 'toggle';
             final entityRegistryId = action['entity_id']?.toString(); // Registry ID
             final deviceId = action['device_id']?.toString();
@@ -485,6 +565,12 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
         if (id != null && id.isNotEmpty) {
           _deviceIncluded[id] = true;
         }
+      }
+      if (kDebugMode) {
+        debugPrint(
+          'ActionsScreen _loadExistingActions: after pre-check _deviceStatesMap.keys=${_deviceStatesMap.keys.toList()} '
+          '_selectedActions=$_selectedActions _deviceIncluded=${_deviceIncluded.keys.toList()}',
+        );
       }
 
       setState(() {});
