@@ -731,7 +731,7 @@ class _AutomationDetailsScreenContentState
                 }
               }
             }
-            if (entityRegistryId.isNotEmpty && !entityRegistryId.contains('.')) {
+            if (entityRegistryId != null && entityRegistryId.isNotEmpty && !entityRegistryId.contains('.')) {
               action['entity_id'] = entityRegistryId;
             }
           }
