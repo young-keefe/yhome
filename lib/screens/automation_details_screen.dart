@@ -718,7 +718,7 @@ class _AutomationDetailsScreenContentState
                       }
                     }
                   }
-                  if (entityRegistryId.contains('.')) {
+                  if (entityRegistryId?.contains('.') ?? false) {
                     for (final e in selectDevicesViewModel.getAllEntitiesForDevice(deviceId)) {
                       if ((e['ei']?.toString() ?? '') == entityIdToMatch) {
                         final regId = e['id']?.toString();
