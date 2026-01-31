@@ -1039,7 +1039,7 @@ class AutomateViewModel extends ChangeNotifier {
     if (hasDeviceId && hasDomain && hasType) {
       // Device action: only whitelisted keys, correct types
       final out = <String, dynamic>{};
-      out['platform'] = (a['platform']?.toString().trim().isNotEmpty == true) ? a['platform'].toString().trim() : 'device';
+      // out['platform'] = (a['platform']?.toString().trim().isNotEmpty == true) ? a['platform'].toString().trim() : 'device';
       out['device_id'] = a['device_id'].toString();
       out['domain'] = a['domain'].toString().trim();
       out['type'] = a['type'].toString().trim();
