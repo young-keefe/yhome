@@ -1099,7 +1099,8 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   ),
                   // State Control - Show action selection for toggle devices and lights (not media players)
                   if ((hasToggle || isLight) && !hasMediaControls)
-                    GestureDetector(
+                    Expanded(
+                      child: GestureDetector(
                       onTap: () async {
                         final deviceIdForActions = deviceState.deviceId;
                         List<Map<String, dynamic>> latestActions = [];
@@ -1152,21 +1153,25 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Builder(
-                              builder: (context) {
-                                final deviceIdForLabel = deviceState.deviceId;
-                                List<Map<String, dynamic>> latestActions = supportedActions;
-                                if (deviceIdForLabel != null &&
-                                    _deviceAutomationActions.containsKey(deviceIdForLabel)) {
-                                  latestActions = _deviceAutomationActions[deviceIdForLabel]!;
-                                }
-                                return Text(
-                                  _getCurrentActionLabel(primaryEntityId!, deviceState, latestActions, domain, viewModel),
-                                  style: AppTextStyles.bodySmall(
-                                    color: AppTheme.createProfileTitleColor,
-                                  ).copyWith(fontWeight: FontWeight.w500),
-                                );
-                              },
+                            Expanded(
+                              child: Builder(
+                                builder: (context) {
+                                  final deviceIdForLabel = deviceState.deviceId;
+                                  List<Map<String, dynamic>> latestActions = supportedActions;
+                                  if (deviceIdForLabel != null &&
+                                      _deviceAutomationActions.containsKey(deviceIdForLabel)) {
+                                    latestActions = _deviceAutomationActions[deviceIdForLabel]!;
+                                  }
+                                  return Text(
+                                    _getCurrentActionLabel(primaryEntityId!, deviceState, latestActions, domain, viewModel),
+                                    style: AppTextStyles.bodySmall(
+                                      color: AppTheme.createProfileTitleColor,
+                                    ).copyWith(fontWeight: FontWeight.w500),
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                  );
+                                },
+                              ),
                             ),
                             SizedBox(width: screenWidth * 0.02),
                             Icon(
@@ -1178,9 +1183,11 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                         ),
                       ),
                     ),
+                    ),
                   // Media Player Action Selection - Show for media players
                   if (hasMediaControls)
-                    GestureDetector(
+                    Expanded(
+                      child: GestureDetector(
                       onTap: () async {
                         final deviceIdForActions = deviceState.deviceId;
                         List<Map<String, dynamic>> latestActions = [];
@@ -1233,21 +1240,25 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Builder(
-                              builder: (context) {
-                                final deviceIdForLabel = deviceState.deviceId;
-                                List<Map<String, dynamic>> latestActions = supportedActions;
-                                if (deviceIdForLabel != null &&
-                                    _deviceAutomationActions.containsKey(deviceIdForLabel)) {
-                                  latestActions = _deviceAutomationActions[deviceIdForLabel]!;
-                                }
-                                return Text(
-                                  _getCurrentActionLabel(primaryEntityId!, deviceState, latestActions, domain, viewModel),
-                                  style: AppTextStyles.bodySmall(
-                                    color: AppTheme.createProfileTitleColor,
-                                  ).copyWith(fontWeight: FontWeight.w500),
-                                );
-                              },
+                            Expanded(
+                              child: Builder(
+                                builder: (context) {
+                                  final deviceIdForLabel = deviceState.deviceId;
+                                  List<Map<String, dynamic>> latestActions = supportedActions;
+                                  if (deviceIdForLabel != null &&
+                                      _deviceAutomationActions.containsKey(deviceIdForLabel)) {
+                                    latestActions = _deviceAutomationActions[deviceIdForLabel]!;
+                                  }
+                                  return Text(
+                                    _getCurrentActionLabel(primaryEntityId!, deviceState, latestActions, domain, viewModel),
+                                    style: AppTextStyles.bodySmall(
+                                      color: AppTheme.createProfileTitleColor,
+                                    ).copyWith(fontWeight: FontWeight.w500),
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                  );
+                                },
+                              ),
                             ),
                             SizedBox(width: screenWidth * 0.02),
                             Icon(
@@ -1258,6 +1269,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                           ],
                         ),
                       ),
+                    ),
                     ),
                 ],
               ),
