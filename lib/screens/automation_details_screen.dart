@@ -682,12 +682,14 @@ class _AutomationDetailsScreenContentState
         };
         actions.add(action);
       } else {
-        // Lock-domain device (e.g. Z-Wave lock) with non-lock action: send as zwave_js.
-        // API lock domain only accepts type in ['lock', 'open', 'unlock'].
+        // Z-Wave lock device: lock domain (UI) or zwave_js (loaded from API) with non-lock action.
+        // API lock domain only accepts type in ['lock', 'open', 'unlock']. Others (ping, refresh_value, etc.)
+        // must be sent as zwave_js with device_id + type only (no entity_id). set_lock_usercode/clear_lock_usercode need entity_id + params.
         const lockOnlyTypes = ['lock', 'open', 'unlock'];
-        if (domain == 'lock' &&
+        final isZwaveLockNonLock = (domain == 'lock' || domain == 'zwave_js') &&
             deviceId.isNotEmpty &&
-            !lockOnlyTypes.contains(actionType)) {
+            (domain == 'zwave_js' || !lockOnlyTypes.contains(actionType));
+        if (isZwaveLockNonLock) {
           final action = <String, dynamic>{
             'device_id': deviceId,
             'domain': 'zwave_js',
