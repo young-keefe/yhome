@@ -102,6 +102,9 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
   // Store fetched device automation actions for each device
   final Map<String, List<String>> _deviceAutomationActions = {};
 
+  /// Which devices are included in the automation (checkbox checked). Key = device.id, value = true to include. Absent = included.
+  final Map<String, bool> _deviceIncluded = {};
+
   @override
   void initState() {
     super.initState();
@@ -171,8 +174,18 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           !fetchedDeviceIds.contains(deviceId) &&
           !_deviceAutomationActions.containsKey(deviceId)) {
         fetchedDeviceIds.add(deviceId);
+        if (kDebugMode && deviceId == '7d857bc51c8eedb8462e031a2ebb5467') {
+          debugPrint(
+            'ActionsScreen _prefetchDeviceAutomationActions: fetching Z-WAVE LOCK deviceId=$deviceId deviceName="${device.name}"',
+          );
+        }
         final actions = await _fetchDeviceAutomationActions(deviceId);
         _deviceAutomationActions[deviceId] = actions;
+        if (kDebugMode && deviceId == '7d857bc51c8eedb8462e031a2ebb5467') {
+          debugPrint(
+            'ActionsScreen _prefetchDeviceAutomationActions Z-WAVE LOCK: got ${actions.length} actions: $actions',
+          );
+        }
         if (mounted) {
           setState(() {});
         }
@@ -894,6 +907,20 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
             children: [
               Row(
                 children: [
+                  // Checkbox: include this device's action in the automation
+                  SizedBox(
+                    width: screenWidth * 0.08,
+                    child: Checkbox(
+                      value: _deviceIncluded[device.id] ?? true,
+                      onChanged: (value) {
+                        setState(() {
+                          _deviceIncluded[device.id] = value ?? true;
+                        });
+                      },
+                      activeColor: AppTheme.splashButtonBackgroundColor,
+                    ),
+                  ),
+                  SizedBox(width: screenWidth * 0.02),
                   // Person/Device Icon
                   Icon(
                     Icons.person_outline,
@@ -1261,9 +1288,34 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           'device_id': deviceId,
         },
       );
-      
+
       websocket.disconnect();
-      
+
+      // Z-Wave lock: log full response to fix action format (payload uses domain zwave_js, type ping, etc.)
+      const zWaveLockDeviceId = '7d857bc51c8eedb8462e031a2ebb5467';
+      if (kDebugMode && deviceId == zWaveLockDeviceId) {
+        debugPrint(
+          'ActionsScreen _fetchDeviceAutomationActions Z-WAVE LOCK: deviceId=$deviceId '
+          'response success=${response?['success']} result length=${(response?['result'] as List?)?.length}',
+        );
+        final rawResult = response?['result'];
+        if (rawResult is List && rawResult.isNotEmpty) {
+          for (var i = 0; i < rawResult.length && i < 5; i++) {
+            final a = rawResult[i];
+            if (a is Map) {
+              debugPrint(
+                'ActionsScreen _fetchDeviceAutomationActions Z-WAVE LOCK action[$i]: $a',
+              );
+            }
+          }
+          if (rawResult.length > 5) {
+            debugPrint(
+              'ActionsScreen _fetchDeviceAutomationActions Z-WAVE LOCK: ... and ${rawResult.length - 5} more',
+            );
+          }
+        }
+      }
+
       if (response != null && response['success'] == true) {
         final actions = response['result'] as List<dynamic>?;
         if (actions != null && actions.isNotEmpty) {
@@ -1276,6 +1328,11 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                 actionTypes.add(actionType);
               }
             }
+          }
+          if (kDebugMode && deviceId == zWaveLockDeviceId) {
+            debugPrint(
+              'ActionsScreen _fetchDeviceAutomationActions Z-WAVE LOCK extracted types: $actionTypes',
+            );
           }
           return actionTypes;
         } else {
@@ -1738,8 +1795,12 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
           Expanded(
             child: GestureDetector(
               onTap: () {
-                // Convert device states map to list and set action types
-                final deviceStatesList = _deviceStatesMap.values.map((deviceState) {
+                // Convert device states map to list; only include devices that are checked (included in automation)
+                final deviceStatesList = _deviceStatesMap.values
+                    .where((deviceState) =>
+                        deviceState.deviceId != null &&
+                        (_deviceIncluded[deviceState.deviceId!] ?? true))
+                    .map((deviceState) {
                   // Set the action type from selected actions
                   final selectedAction = _selectedActions[deviceState.id];
                   if (selectedAction != null) {
@@ -1747,7 +1808,14 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   }
                   return deviceState;
                 }).toList();
-                
+
+                if (kDebugMode) {
+                  debugPrint(
+                    'ActionsScreen Next: included ${deviceStatesList.length} devices, '
+                    'deviceIds=${deviceStatesList.map((s) => s.deviceId).toList()}',
+                  );
+                }
+
                 // Use AutomateViewModel from widget parameter
                 final automateViewModel = widget.automateViewModel;
                 
