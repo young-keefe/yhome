@@ -737,6 +737,11 @@ class _AutomationDetailsScreenContentState
             if (entityRegistryId != null && entityRegistryId.isNotEmpty) {
               action['entity_id'] = entityRegistryId;
             }
+            // Fallback: always send entity_id when required and we have a full entity id (e.g. lock.xxx)
+            if (!action.containsKey('entity_id')) {
+              final fallback = deviceState.entityId ?? '';
+              if (fallback.isNotEmpty) action['entity_id'] = fallback;
+            }
           }
 
           // Optional keys from selectedActionData only when present (do not send subtype/endpoint/parameter/bitmask when not in action)
@@ -828,7 +833,7 @@ class _AutomationDetailsScreenContentState
         }
 
         // For all other domains (remote, light, switch, fan, cover, lock, etc.), use device automation action format
-        // API format: device_id, domain, entity_id (registry UUID), type — no "action" key
+        // API format: device_id, domain, entity_id (registry UUID or full entity_id string), type — no "action" key
         String entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
         // If we don't have a registry UUID (e.g. device-only loaded action), resolve from viewModel
         if (entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
@@ -846,7 +851,12 @@ class _AutomationDetailsScreenContentState
             }
           }
         }
-        
+        // Ensure we never send empty entity_id when we have a full entity id (HA accepts entity_id string e.g. lock.xxx)
+        if (entityRegistryId.isEmpty) {
+          final fallback = deviceState.entityId ?? '';
+          if (fallback.isNotEmpty) entityRegistryId = fallback;
+        }
+
         // Normalize action type for device automation actions
         // Lock domain: only lock, open, unlock — use as-is
         String normalizedActionType = actionType;
