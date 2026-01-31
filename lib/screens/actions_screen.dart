@@ -2357,17 +2357,29 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
   final Map<String, String?> _selectValues = {};
 
   /// Returns options for a select field: list of (value, label).
+  /// Handles: options/values/value_options as List or Map (e.g. {"0": "Disable", "1": "Enable"}).
   static List<MapEntry<String, String>> _getSelectOptions(dynamic field) {
     if (field is! Map) return [];
-    final options = field['options'] ?? field['values'];
+    final options = field['options'] ?? field['values'] ?? field['value_options'];
     if (options == null) return [];
+    final list = <MapEntry<String, String>>[];
+    if (options is Map) {
+      for (final e in options.entries) {
+        final value = e.key?.toString();
+        final label = e.value?.toString() ?? value ?? '';
+        if (value != null && value.isNotEmpty) list.add(MapEntry(value, label));
+      }
+      return list;
+    }
     if (options is List) {
-      final list = <MapEntry<String, String>>[];
       for (final o in options) {
         if (o is Map) {
-          final v = o['value']?.toString();
-          final l = o['label']?.toString() ?? v ?? '';
+          final v = o['value']?.toString() ?? o['id']?.toString();
+          final l = o['label']?.toString() ?? o['name']?.toString() ?? v ?? '';
           if (v != null) list.add(MapEntry(v, l));
+        } else if (o is List && o.length >= 2) {
+          // [display, value] format used by some HA schemas
+          list.add(MapEntry(o[1].toString(), o[0].toString()));
         } else if (o is String) {
           list.add(MapEntry(o, o));
         }
@@ -2381,8 +2393,10 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
     if (field is! Map) return false;
     final type = (field['type'] as String?)?.toLowerCase();
     if (type == 'select') return true;
-    final options = field['options'] ?? field['values'];
-    return options is List && options.isNotEmpty;
+    final options = field['options'] ?? field['values'] ?? field['value_options'];
+    if (options is List) return options.isNotEmpty;
+    if (options is Map) return options.isNotEmpty;
+    return false;
   }
 
   @override
@@ -2398,11 +2412,16 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
           _switchValues[name] = initial == true || initial == 'true' || (initial is String && initial.toLowerCase() == 'true');
         } else if (_isSelectField(f)) {
           final options = _getSelectOptions(f);
-          final initialStr = initial?.toString();
-          if (initialStr != null && options.any((e) => e.key == initialStr)) {
-            _selectValues[name] = initialStr;
-          } else if (options.isNotEmpty) {
-            _selectValues[name] = null; // no selection yet
+          if (options.isNotEmpty) {
+            final initialStr = initial?.toString();
+            if (initialStr != null && options.any((e) => e.key == initialStr)) {
+              _selectValues[name] = initialStr;
+            } else {
+              _selectValues[name] = null; // no selection yet
+            }
+          } else {
+            // Select type but no options (e.g. API format mismatch): fall back to text input
+            _controllers[name] = TextEditingController(text: initial?.toString() ?? '');
           }
         } else {
           _controllers[name] = TextEditingController(text: initial?.toString() ?? '');
@@ -2429,8 +2448,14 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
       if (type == 'boolean') {
         result[name] = _switchValues[name] ?? false;
       } else if (_isSelectField(f)) {
-        final selected = _selectValues[name];
-        if (selected != null) result[name] = selected;
+        final options = _getSelectOptions(f);
+        if (options.isNotEmpty) {
+          final selected = _selectValues[name];
+          if (selected != null) result[name] = selected;
+        } else {
+          final text = _controllers[name]?.text?.trim() ?? '';
+          result[name] = text.isEmpty ? null : text;
+        }
       } else {
         final text = _controllers[name]?.text?.trim() ?? '';
         if (type == 'integer' || type == 'number') {
@@ -2469,17 +2494,25 @@ class _ExtraFieldsDialogState extends State<_ExtraFieldsDialog> {
         ));
         children.add(const SizedBox(height: 16));
       } else if (_isSelectField(f)) {
-        // Select/enum: show radio list (e.g. Z-Wave set value for Lock Direction)
         final options = _getSelectOptions(f);
-        final displayLabel = label.split(' ').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1).toLowerCase()).join(' ');
-        children.add(Text(displayLabel, style: Theme.of(context).textTheme.titleSmall));
-        children.add(const SizedBox(height: 8));
-        for (final opt in options) {
-          children.add(RadioListTile<String>(
-            title: Text(opt.value),
-            value: opt.key,
-            groupValue: _selectValues[name],
-            onChanged: (v) => setState(() => _selectValues[name] = v),
+        if (options.isNotEmpty) {
+          // Select/enum: show radio list (e.g. Disable / Enable, Lock Direction)
+          final displayLabel = label.split(' ').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1).toLowerCase()).join(' ');
+          children.add(Text(displayLabel, style: Theme.of(context).textTheme.titleSmall));
+          children.add(const SizedBox(height: 8));
+          for (final opt in options) {
+            children.add(RadioListTile<String>(
+              title: Text(opt.value),
+              value: opt.key,
+              groupValue: _selectValues[name],
+              onChanged: (v) => setState(() => _selectValues[name] = v),
+            ));
+          }
+        } else {
+          // Select type but no options parsed: show text field so user can enter value
+          children.add(TextField(
+            controller: _controllers[name],
+            decoration: InputDecoration(labelText: label),
           ));
         }
         children.add(const SizedBox(height: 16));
