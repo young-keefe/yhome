@@ -100,8 +100,14 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
   final Map<String, String> _selectedActions = {};
   
   // Store fetched device automation actions for each device
-  /// Full action objects from device_automation/action/list (for Z-Wave: type, subtype, endpoint, parameter, entity_id, etc.)
+  /// Full action objects from device_automation/action/list (same as frontend device_automation.ts)
   final Map<String, List<Map<String, dynamic>>> _deviceAutomationActions = {};
+
+  /// Identifier keys for device automation (match frontend device_automation.ts deviceAutomationIdentifiers + action-specific)
+  static const _deviceAutomationIdentifierKeys = [
+    'device_id', 'domain', 'entity_id', 'type', 'subtype', 'event',
+    'condition', 'trigger', 'endpoint', 'parameter', 'bitmask',
+  ];
 
   /// Which devices are included in the automation (checkbox checked). Key = device.id, value = true to include. Absent = not included (default unchecked).
   final Map<String, bool> _deviceIncluded = {};
@@ -233,19 +239,17 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
       // Get SelectDevicesViewModel to access device entities for matching
       final viewModel = Provider.of<SelectDevicesViewModel>(context, listen: false);
 
-      /// Parse code_slot / usercode from loaded action for set_lock_usercode / clear_lock_usercode.
-      Map<String, dynamic>? _parseLockActionParams(Map<String, dynamic> action) {
-        final codeSlot = action['code_slot']?.toString();
-        if (codeSlot == null || codeSlot.isEmpty) return null;
-        final type = action['type']?.toString();
-        if (type == 'set_lock_usercode') {
-          final usercode = action['usercode']?.toString();
-          return {'code_slot': codeSlot, 'usercode': usercode ?? ''};
+      /// Parse action params from loaded action (all keys that are not device automation identifiers).
+      /// Matches frontend approach: identifier keys identify the action; the rest are params (value, code_slot, usercode, etc.).
+      Map<String, dynamic>? _parseActionParams(Map<String, dynamic> action) {
+        final params = <String, dynamic>{};
+        for (final entry in action.entries) {
+          final key = entry.key;
+          if (_deviceAutomationIdentifierKeys.contains(key)) continue;
+          if (key == 'metadata' || key == 'enabled') continue;
+          if (entry.value != null) params[key] = entry.value;
         }
-        if (type == 'clear_lock_usercode') {
-          return {'code_slot': codeSlot};
-        }
-        return null;
+        return params.isEmpty ? null : params;
       }
 
       /// Resolve primary entity id for a device (same order as _buildDeviceActionItem).
@@ -306,11 +310,11 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                   deviceId: deviceId,
                   entityRegistryId: null,
                   actionType: actionType,
-                  domain: domain == 'zwave_js' ? 'lock' : domain,
+                  domain: domain,
                   state: state,
                   sliderValue: 0.0,
                   deviceType: DeviceType.toggle,
-                  actionParams: _parseLockActionParams(action),
+                  actionParams: _parseActionParams(action),
                   selectedActionData: Map<String, dynamic>.from(action),
                 );
                 _selectedActions[keyForSelectedActions] = _actionListKey(action);
@@ -387,7 +391,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
             final keyForSelectedActions = mediaPlayerEntityId ?? fullEntityId;
             // Check if device state already exists (created when building UI before actions loaded)
             final existingState = _deviceStatesMap[keyForSelectedActions];
-            final actionParams = _parseLockActionParams(action);
+            final actionParams = _parseActionParams(action);
             if (existingState != null) {
               existingState.actionType = actionType;
               existingState.state = state;
@@ -1458,31 +1462,6 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
 
       websocket.disconnect();
 
-      // Z-Wave lock: log full response to fix action format (payload uses domain zwave_js, type ping, etc.)
-      const zWaveLockDeviceId = '7d857bc51c8eedb8462e031a2ebb5467';
-      if (kDebugMode && deviceId == zWaveLockDeviceId) {
-        debugPrint(
-          'ActionsScreen _fetchDeviceAutomationActions Z-WAVE LOCK: deviceId=$deviceId '
-          'response success=${response?['success']} result length=${(response?['result'] as List?)?.length}',
-        );
-        final rawResult = response?['result'];
-        if (rawResult is List && rawResult.isNotEmpty) {
-          for (var i = 0; i < rawResult.length && i < 5; i++) {
-            final a = rawResult[i];
-            if (a is Map) {
-              debugPrint(
-                'ActionsScreen _fetchDeviceAutomationActions Z-WAVE LOCK action[$i]: $a',
-              );
-            }
-          }
-          if (rawResult.length > 5) {
-            debugPrint(
-              'ActionsScreen _fetchDeviceAutomationActions Z-WAVE LOCK: ... and ${rawResult.length - 5} more',
-            );
-          }
-        }
-      }
-
       if (response != null && response['success'] == true) {
         final raw = response['result'] as List<dynamic>?;
         if (raw != null && raw.isNotEmpty) {
@@ -1492,10 +1471,17 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
               actions.add(Map<String, dynamic>.from(action));
             }
           }
-          if (kDebugMode && deviceId == zWaveLockDeviceId) {
-            final types = actions.map((a) => a['type']?.toString()).toList();
+          // Sort like frontend device_automation.ts sortDeviceAutomations: secondary last
+          actions.sort((a, b) {
+            final aSecondary = a['metadata'] is Map && (a['metadata'] as Map)['secondary'] == true;
+            final bSecondary = b['metadata'] is Map && (b['metadata'] as Map)['secondary'] == true;
+            if (aSecondary && !bSecondary) return 1;
+            if (!aSecondary && bSecondary) return -1;
+            return 0;
+          });
+          if (kDebugMode) {
             debugPrint(
-              'ActionsScreen _fetchDeviceAutomationActions Z-WAVE LOCK extracted types: $types',
+              'ActionsScreen _fetchDeviceAutomationActions: deviceId=$deviceId count=${actions.length}',
             );
           }
           return actions;
@@ -1609,9 +1595,15 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
     );
   }
 
-  /// Unique key for an action (type + subtype + endpoint + parameter + entity_id) so we can match selection
+  /// Unique key for an action (identifier keys from frontend device_automation.ts deviceAutomationIdentifiers) so we can match selection
   String _actionListKey(Map<String, dynamic> action) {
-    return '${action['type']}_${action['subtype']}_${action['endpoint']}_${action['parameter']}_${action['entity_id']}';
+    final parts = <String>[];
+    for (final key in _deviceAutomationIdentifierKeys) {
+      if (action.containsKey(key) && action[key] != null) {
+        parts.add('${action[key]}');
+      }
+    }
+    return parts.isEmpty ? (action['type']?.toString() ?? '') : parts.join('_');
   }
 
   /// Fetch device_automation/action/capabilities for an action; returns { extra_fields: [ { name, type, required, ... } ] }
@@ -1850,42 +1842,7 @@ class _ActionsScreenContentState extends State<_ActionsScreenContent> {
                 deviceState.actionType = actionType;
                 _selectedActions[actionKey] = _actionListKey(actionMap);
 
-                // Actions that need extra params: show dialog first
-                if (actionType == 'set_lock_usercode') {
-                  final existing = deviceState.actionParams;
-                  final params = await _showSetLockUsercodeParamDialog(
-                    context,
-                    initialCodeSlot: existing?['code_slot']?.toString(),
-                    initialUsercode: existing?['usercode']?.toString(),
-                  );
-                  if (params == null || !mounted) {
-                    _revertActionSelection(deviceState, actionKey, previousSelectedActionData, previousActionType, previousActionParams, previousSelectedKey);
-                    setState(() {});
-                    return;
-                  }
-                  deviceState.actionParams = params;
-                  if (context.mounted) Navigator.pop(context);
-                  setState(() {});
-                  return;
-                }
-                if (actionType == 'clear_lock_usercode') {
-                  final existing = deviceState.actionParams;
-                  final params = await _showClearLockUsercodeParamDialog(
-                    context,
-                    initialCodeSlot: existing?['code_slot']?.toString(),
-                  );
-                  if (params == null || !mounted) {
-                    _revertActionSelection(deviceState, actionKey, previousSelectedActionData, previousActionType, previousActionParams, previousSelectedKey);
-                    setState(() {});
-                    return;
-                  }
-                  deviceState.actionParams = params;
-                  if (context.mounted) Navigator.pop(context);
-                  setState(() {});
-                  return;
-                }
-
-                // Fetch capabilities; if extra_fields present, show dynamic form
+                // Generic approach (frontend device_automation.ts): fetch capabilities; if extra_fields present, show dynamic form
                 final caps = await _fetchDeviceActionCapabilities(actionMap);
                 final extraFields = caps?['extra_fields'] as List<dynamic>?;
                 if (extraFields != null && extraFields.isNotEmpty) {
