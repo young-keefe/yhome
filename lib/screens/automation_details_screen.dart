@@ -620,9 +620,8 @@ class _AutomationDetailsScreenContentState
           }
           
           // Build action in device automation action format using remote entity
-          // API expects "action": "device" to identify device actions (like "trigger": "device" for triggers)
+          // API format: device_id, domain, entity_id (registry UUID), type — no "action" key
           final action = {
-            'action': 'device',
             'type': normalizedActionType,
             'device_id': deviceId,
             'entity_id': remoteEntityRegistryId, // Remote entity registry ID (UUID format)
@@ -666,20 +665,31 @@ class _AutomationDetailsScreenContentState
         };
         actions.add(action);
       } else {
-        // For all other domains (remote, light, switch, fan, cover, etc.), use device automation action format
-        // Use entity registry ID if available, otherwise fall back to entityId
-        String entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId;
+        // For all other domains (remote, light, switch, fan, cover, lock, etc.), use device automation action format
+        // API format: device_id, domain, entity_id (registry UUID), type — no "action" key
+        String entityRegistryId = deviceState.entityRegistryId ?? deviceState.entityId ?? '';
+        // If we don't have a registry UUID (e.g. device-only loaded action), resolve from viewModel
+        if (entityRegistryId.isEmpty || entityRegistryId.contains('.')) {
+          if (deviceId.isNotEmpty && selectDevicesViewModel != null) {
+            final deviceEntities = selectDevicesViewModel.getEntitiesForDevice(deviceId);
+            final entityIdToMatch = deviceState.entityId ?? '';
+            for (var e in deviceEntities) {
+              if ((e['ei']?.toString() ?? '') == entityIdToMatch) {
+                final regId = e['id']?.toString();
+                if (regId != null && regId.isNotEmpty && !regId.contains('.')) {
+                  entityRegistryId = regId;
+                  break;
+                }
+              }
+            }
+          }
+        }
         
         // Normalize action type for device automation actions
-        // Lock domain: API expects type in ['jammed', 'locked', 'locking', 'open', 'opening', 'unlocked', 'unlocking']
+        // Lock domain: web uses type "lock" / "unlock" (verbs) — keep as-is
         String normalizedActionType = actionType;
         if (domain == 'lock') {
-          if (actionType == 'lock') {
-            normalizedActionType = 'locked';
-          } else if (actionType == 'unlock') {
-            normalizedActionType = 'unlocked';
-          }
-          // open, opening, locked, unlocked, locking, unlocking, jammed already valid
+          // lock, unlock, open, opening, locked, unlocked, etc. — use as-is
         } else if (actionType == 'set_brightness' || (actionType == 'turn_on' && deviceState.deviceType == DeviceType.slider)) {
           // For lights with brightness, we still use turn_on but brightness would need to be handled separately
           // For now, use turn_on - brightness can be added as a separate action if needed
@@ -697,13 +707,11 @@ class _AutomationDetailsScreenContentState
         }
         // For other action types, keep as-is (e.g., 'toggle')
 
-        // Build action in device automation action format
-        // API expects "action": "device" to identify device actions (like "trigger": "device" for triggers)
+        // Build action in device automation action format (no "action" key — API rejects extra keys)
         final action = {
-          'action': 'device',
           'type': normalizedActionType,
           'device_id': deviceId,
-          'entity_id': entityRegistryId, // Entity registry ID (UUID format) or full entity_id
+          'entity_id': entityRegistryId, // Entity registry ID (UUID format)
           'domain': domain,
         };
         actions.add(action);
